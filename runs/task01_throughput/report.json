@@ -1,0 +1,33 @@
+{
+  "model": "qwen3:14b",
+  "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+  "prompt_version": "doc_enrich_v0.1",
+  "n": 100,
+  "seed": 1,
+  "run_at": "2026-09-04 14:05:48.027561",
+  "seconds_per_doc": {
+    "mean": 1.494,
+    "median": 1.44,
+    "p90": 2.122
+  },
+  "tokens_per_doc": {
+    "prompt_mean": 252.27,
+    "completion_mean": 117.04
+  },
+  "failure_rate": 0,
+  "invalid_json_rate": 0,
+  "n_llm_calls_run1": 97,
+  "n_llm_calls_run2": 0,
+  "extrapolation_hours": {
+    "per_doc_seconds": 1.494,
+    "n10k_all_hours": 4.1501,
+    "n110k_all_hours": 45.7262,
+    "n_total_full": 110182,
+    "n_unique_full": 94066,
+    "unique_fraction": 0.8537,
+    "n_unique_full_hours": 39.0379
+  },
+  "gpu": {
+    "ollama_ps": "NAME         ID              SIZE     PROCESSOR    CONTEXT    UNTIL              \nqwen3:14b    bdbd181c33f2    10 GB    100% GPU     8192       4 minutes from now    "
+  }
+}

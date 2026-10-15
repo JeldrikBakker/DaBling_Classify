@@ -1,0 +1,23 @@
+{
+  "prompt_version": "doc_enrich_v0.2",
+  "model": "qwen3:14b",
+  "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+  "num_ctx": 2048,
+  "n": 100,
+  "n_ok": 100,
+  "keywords": {
+    "mean": 2.45,
+    "median": 2,
+    "min": 1,
+    "max": 10
+  },
+  "ancillary": {
+    "mean": 0.96,
+    "median": 1
+  },
+  "seconds_per_doc": {
+    "mean": 1.5776,
+    "median": 1.56,
+    "p90": 2.2
+  }
+}

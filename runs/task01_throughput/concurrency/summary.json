@@ -1,0 +1,17 @@
+{
+  "measured_at": "2026-09-04",
+  "model": "qwen3:14b",
+  "num_ctx": 2048,
+  "n_docs": 100,
+  "seed": 1,
+  "note": "Same 100 test documents (D-B6), cache bypassed. Server restarted with OLLAMA_NUM_PARALLEL=N; client concurrency matched N. par1 is the sequential reference.",
+  "levels": [
+    {"num_parallel": 1, "docs_per_sec": 0.65, "wall_s": 153.25, "success": 100, "rows_diff_vs_par1": 0},
+    {"num_parallel": 4, "docs_per_sec": 1.48, "wall_s": 67.73, "success": 100, "rows_diff_vs_par1": 52},
+    {"num_parallel": 8, "docs_per_sec": 2.21, "wall_s": 45.21, "success": 100, "rows_diff_vs_par1": 57}
+  ],
+  "speedup_vs_sequential": {"par4": 2.27, "par8": 3.40},
+  "byte_for_byte_identical_to_sequential": {"par4": false, "par8": false},
+  "gpu_at_par8": {"processor": "100% GPU", "vram_used_mib": 15882, "vram_total_mib": 16303, "util_pct": 90},
+  "decision": "num_parallel = 1 for reproducible enrichment (only setting byte-for-byte identical to sequential). Parallelism is 2.3-3.4x faster but not reproducible and near-saturates VRAM at par8."
+}

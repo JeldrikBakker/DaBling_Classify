@@ -1,0 +1,5 @@
+﻿== ollama ps (N=8) ==
+NAME         ID              SIZE     PROCESSOR    CONTEXT    UNTIL              
+qwen3:14b    bdbd181c33f2    11 GB    100% GPU     2048       4 minutes from now    
+== nvidia-smi ==
+NVIDIA GeForce RTX 5070 Ti, 16303 MiB, 15882 MiB, 90 %
