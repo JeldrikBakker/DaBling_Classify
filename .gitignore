@@ -3,7 +3,7 @@
 *.zip
 *.bin
 # derived data
-data/processed/
+# data/processed/ is tracked (existing artefacts); only new local output is ignored below
 cache/*
 !cache/llm/
 # runs: prediction files and local run output stay out; tracked reference runs live in tests/reference/
