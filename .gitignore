@@ -1,0 +1,24 @@
+# raw data at project root (read-only, never committed)
+/*.parquet
+*.zip
+*.bin
+# derived data
+data/processed/
+cache/*
+!cache/llm/
+# runs: prediction files and local run output stay out; tracked reference runs live in tests/reference/
+runs/
+runs/*/predictions*
+# R / renv
+renv/library/
+.Rproj.user/
+.Rhistory
+# secrets
+config/*.yml
+!config/example.yml
+!config/schema.yml
+!config/norway_nace.yml
+!config/esco_isco.yml
+!config/esco_none.yml
+# pristine base prototype
+10867983/

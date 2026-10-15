@@ -8,13 +8,12 @@ The work is reviewed step by step by a methodological reviewer (via chat). You b
 
 ## Paths and environment
 
-- Project root (this folder): `C:\Users\Gebruiker\Documents\AIML4OS\`
+- Project root (this folder): the repository root; all paths below are relative to it.
 - Raw data (already here, **read-only, never move/modify/delete**):
   - `train_norwaydata_2026-01-13.parquet`
   - `test_norwaydata_2026-01-13.parquet`
 - **Base prototype to extend** — the unpacked zip inside this folder (expected name `10867983`, an R/Shiny app: `app.R`, `R/`, `config/`). This is the starting point. Its `R/` files are ported into the new structure and extended; the original folder is kept untouched as a pristine reference and is gitignored.
-- **Ollama reference code** (read-only): `C:\Users\Gebruiker\Documents\dabling\` — a related project that already talks to Ollama/`qwen3:14b` and has a small local embedding model under `models/`. Look here for how Ollama is called before writing your own client.
-- Machine: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`.
+- Reference machine for the committed runs: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`.
 - Stack: **R**. The base uses `shiny`, `shinyWidgets`, `DT`, `data.table`, `arrow`, `text2vec`, `Matrix`, `jsonlite`, `httr2`, `digest`, `stopwords` (optional `textcat`). Keep `text2vec` for tf-idf (it is proven in the base and sparse). Add: `quarto`, `testthat`, `renv`, `yaml`, `cli`. Use `renv` from the start and pin versions.
 
 ## What in the base is proven and should be reused
@@ -69,6 +68,7 @@ docs/              methodological notes, DECISIONS.md
 **Uniform output contract.** Every method returns, per document, a ranked table `(doc_id, code, score, rank)` — the base's `scores_long_dt` shape. Metrics, calibration and routing are computed by the shared harness, never inside a method.
 
 **LLM discipline (Ollama, qwen3:14b).**
+- **Token rule: no LLM call without explicit permission per task.** Always check `cache/llm/` first; before any call, state a token estimate (calls × prompt + output tokens); every task has a stated token budget and stops when it is reached. Offline tests and cached reruns make 0 fresh calls.
 - Temperature 0, fixed seed, thinking/reasoning **disabled** (Qwen3 is a hybrid reasoning model; thinking tokens are wasted here). Set `num_ctx` explicitly.
 - Structured JSON output against a fixed schema; invalid/failed responses are counted and reported, never silently dropped or filled.
 - Every call is cached in `cache/llm/` keyed by hash(prompt template version + model + parameters + input) — reuse the base's digest pattern. Reruns must be free.
