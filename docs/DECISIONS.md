@@ -2,6 +2,33 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-15 — Environment move to Linux/R 4.6.1; regression gate D-C1
+
+- **D-C1 Regression gate.** After any engine or environment change: all metrics equal within **1e-8**;
+  **byte-identical** (data, `all.equal(tolerance = 0)` on the ids) for split ids, hashes, predicted
+  codes and rank orderings. Timing/hardware fields (`eval_cost`, `hardware`, `run_meta`, `summary`,
+  `session_info`) are excluded; parquet/JSON *file* md5 is not used (writer metadata differs).
+- **Environment:** Ubuntu 24.04, R **4.6.1** (lockfile says 4.5.3; apt offers no 4.5; accepted),
+  packages restored from Posit Package Manager Linux binaries (noble); a few (Matrix 1.7-4, rpart,
+  nlme, ...) were built from source because no binary of that exact version exists.
+- **Locale is part of the environment.** Run with `LC_ALL=nl_NL.utf8` (the reference machine was
+  `Dutch_Netherlands.utf8`; generate with `locale-gen nl_NL.UTF-8`). With the container default
+  (`C`) YAML configs containing non-ASCII fail to load; with `C.UTF-8` M1_stem_maxcode drifts
+  (18 extra prediction rows, 16 top-1 codes, scores up to 0.25 off) - tokenisation is locale dependent.
+- **Result (Norwegian, full, `config/norway_nace.yml`):** M0a: all data identical (tolerance 0).
+  M1_stem_maxcode and M2a_full_maxcode: `eval_metrics`, per-division, bootstrap, confusion identical;
+  predicted codes and rankings identical, scores differ <= 3.4e-16 (BLAS summation order). That float
+  noise moves some isotonic bins / coverage-curve points beyond 1e-8 for M1 (`eval_calibration`
+  `n/w` of bins 10/11 and `reliability.mean_pred10`; `coverage_curve` 16 of 4000 points up to 1.2e-4);
+  cause: `calibrate.R` isotonic step / `coverage.R` thresholds on near-tied scores. M2a: 0 deviations.
+- **Split flag deviation:** `seen_in_train` differs for 2 of 110 182 test rows vs the committed split
+  (texts ending in U+00A0). Cause: `proj_normalise_text()` whitespace handling differs between
+  Windows ucrt and glibc. Committed splits were restored (`git checkout splits`); the harness
+  **rewrites `splits/` and `data/processed/` on every run** - restore them after gate runs.
+- **LLM:** M2a_full_maxcode reproduced with 0 LLM calls, 0 tokens (Ollama not reachable here);
+  `cache/llm` unchanged at 10 529 files.
+- Raw-data hashes (`config/data_checksums.tsv`) were computed at first download (no earlier record).
+
 ## 2026-09-06 — Task 08 Part C: generic class prompt, docs, parity; second dataset's ladder completed
 
 - **D-B28 The class-enrichment prompt is generic; the label-free ladder runs on the second dataset.**
