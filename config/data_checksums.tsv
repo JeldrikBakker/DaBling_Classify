@@ -1,0 +1,4 @@
+path	sha256
+train_norwaydata_2026-01-13.parquet	7c0866c8699754d7ff77a873029df575c353f79cb04d897d6bc0ca6205d051ea
+test_norwaydata_2026-01-13.parquet	8c1c25f43bc5656c6be7a3cf45745d738eff8975ddb3d7bd69d466098d0cec3d
+data/raw/esco/esco_occupations.jsonl	dec242a73229a58c36db466306489ef36c54851511be2ee4ed4a65422f6a900a
