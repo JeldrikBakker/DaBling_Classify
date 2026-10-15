@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Classification Workbench — clickable mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#FFFFFF; --ink:#1C2630; --muted:#5C6B78; --rule:#D9E0E4; --panel:#F3F6F7; --panel2:#E9EEF0;
+  --accent:#0E6B6B; --accent-ink:#FFFFFF; --warn:#B4731C; --flag:#B33A3A; --ok:#2E7D4F;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark;
+  --paper:#121A20; --ink:#E8EEF1; --muted:#A5B2BB; --rule:#2A3740; --panel:#1A242C; --panel2:#223039; --accent:#4FB3B3; --accent-ink:#0B1418; --warn:#E0A24A; --flag:#E07070; --ok:#6CC28F; } }
+:root[data-theme="dark"]{ color-scheme:dark; --paper:#121A20; --ink:#E8EEF1; --muted:#A5B2BB; --rule:#2A3740; --panel:#1A242C; --panel2:#223039; --accent:#4FB3B3; --accent-ink:#0B1418; --warn:#E0A24A; --flag:#E07070; --ok:#6CC28F; }
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:18px;padding:14px 28px;border-bottom:1px solid var(--rule)}
+header .brand{font-weight:600;font-size:17px}
+header .proj{color:var(--muted)}
+header .spacer{flex:1}
+select,input[type=text],input[type=password],textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:6px 8px}
+textarea{width:100%;min-height:150px;line-height:1.6}
+button{font:inherit;border-radius:6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:10px 18px}
+button.ghost{border-color:transparent;color:var(--muted)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stepper{display:flex;gap:0;padding:0 28px;border-bottom:1px solid var(--rule);overflow-x:auto}
+.step{padding:12px 18px 10px 0;margin-right:18px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.step.current{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.step .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--rule);vertical-align:baseline}
+.step.done .dot{background:var(--ok)} .step.current .dot{background:var(--accent)} .step.blocked .dot{background:var(--flag)}
+.status{display:flex;flex-wrap:wrap;gap:28px;padding:10px 28px;background:var(--panel);font-size:14px;color:var(--muted)}
+.status b{color:var(--ink);font-weight:500}
+.status .flag{color:var(--flag)}
+main{padding:24px 28px 60px;max-width:1240px}
+.screen{display:none} .screen.active{display:block}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:28px 0 10px}
+p.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--rule)}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.num,th.num{text-align:right}
+tr.best td{font-weight:600}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--panel2);font-size:12px;color:var(--ink);margin-right:4px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)} .pill.warn{background:color-mix(in srgb,var(--warn) 22%,transparent)} .pill.flag{background:color-mix(in srgb,var(--flag) 18%,transparent)}
+.flags li{margin:6px 0} .flags .f{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.f.ok{background:var(--ok)} .f.warn{background:var(--warn)} .f.flag{background:var(--flag)}
+.flags small{color:var(--muted);display:block;margin-left:18px}
+.action{margin-top:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.action .note{color:var(--muted);font-size:14px}
+.panel{background:var(--panel);border-radius:8px;padding:16px 18px}
+.subtabs{display:flex;gap:18px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.subtabs span{padding:8px 0;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent}
+.subtabs span.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
+.sub{display:none}.sub.on{display:block}
+.help{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:11px;text-align:center;line-height:16px;margin-left:6px;cursor:help}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{padding:3px 9px;border-radius:6px;background:var(--panel2);font-size:13px}
+.chip.learn{border-left:3px solid var(--warn)}
+.chip.llm{border-left:3px solid var(--accent)}
+.arrow{color:var(--muted)} .plus{color:var(--muted);font-weight:600}
+.cond{font-size:12px;color:var(--muted)}
+.prog{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.card{border:1px solid var(--rule);border-radius:8px;padding:18px}
+.card .text{font-size:17px;margin:6px 0 10px}
+.card .weight{color:var(--muted);font-size:13px}
+.sugg li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;margin:6px 0;cursor:pointer}
+.sugg li:hover{background:var(--panel)}
+.sugg .why{color:var(--muted);font-size:13px;display:block}
+.slider{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:260px;accent-color:var(--accent)}
+.big{font-size:26px;font-weight:600} .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}
+.toast{position:fixed;left:28px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;display:none}
+.muted{color:var(--muted)} .small{font-size:13px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:34px;padding-top:16px;border-top:1px solid var(--rule)}
+.nav .note{color:var(--muted);font-size:14px}
+.builder{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.builder button{padding:4px 9px;font-size:13px}
+.prow{padding:6px 8px;border-radius:6px;margin:6px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent) var(--p,0%),transparent var(--p,0%))}
+.form label{display:block;margin:6px 0}
+.rowcnt{color:var(--muted);font-size:12px;margin-right:8px}
+.purp{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;cursor:pointer}
+.purp.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.purp b{display:block}
+.purp span{color:var(--muted);font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Classification Workbench</span>
+  <span class="proj" id="projname">Project: norway_nace</span>
+  <span class="spacer"></span>
+  <select id="lang" aria-label="Interface language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select>
+  <button class="ghost" onclick="go('settings')">⚙ <span data-i="settings">Settings</span></button>
+</header>
+
+<nav class="stepper" id="stepper">
+  <div class="step done" data-s="data"><span class="dot"></span><span data-i="s1">1 Data & setup</span></div>
+  <div class="step done" data-s="enrich"><span class="dot"></span><span data-i="s2">2 Enrich</span></div>
+  <div class="step" data-s="label"><span class="dot"></span><span data-i="s3">3 Label</span></div>
+  <div class="step current" data-s="design"><span class="dot"></span><span data-i="s4">4 Design & run</span></div>
+  <div class="step" data-s="results"><span class="dot"></span><span data-i="s5">5 Results & report</span></div>
+  <div class="step" data-s="settings" style="margin-left:auto;margin-right:0"><span class="dot" style="background:transparent"></span>⚙ <span data-i="settings">Settings</span></div>
+</nav>
+
+<div class="status">
+  <span><span data-i="sets">Sets</span>: <b>train 440,746 · dev 44,080 · test 110,182 (locked)</b></span>
+  <span><span data-i="unique">Unique texts</span>: <b>286,587 / 440,746</b></span>
+  <span><span data-i="overlap">Test texts seen in train</span>: <b class="flag">39%</b></span>
+  <span><span data-i="flags">Open flags</span>: <b class="flag">2</b></span>
+  <span><span data-i="lockbox">Test set used</span>: <b><span id="lockcount">14</span>×</b><span class="help" title="How many times the locked test set has been used for a measurement. Every look makes the final figure a little more optimistic, so the counter stays visible.">?</span></span>
+</div>
+
+<main>
+
+<!-- ================= SCREEN 1 ================= -->
+<section class="screen" id="data">
+  <h1 data-i="h1">Data & setup</h1>
+  <p class="lead">Bring everything the project needs in one place: the texts, the labels, the classification and anything that describes the classes. Nothing is loaded into memory; the workbench works on counts and unique texts.</p>
+  <div class="subtabs"><span class="on" onclick="sub(this,'d1')">Data</span><span onclick="sub(this,'d2')">Setup</span></div>
+
+  <div class="sub on" id="d1">
+    <h2>Files <span class="help" title="Each file gets a role. One file with a split column is also fine.">?</span></h2>
+    <table><tr><th>File</th><th>Role</th><th class="num">Rows</th><th>Period / code version</th><th></th></tr>
+      <tr><td>train_norwaydata_2026-01-13.parquet</td><td><select><option>train</option><option>dev</option><option>test</option><option>reference</option><option>unlabelled</option><option>to split</option></select></td><td class="num">440,746</td><td class="muted">—</td><td><button class="ghost" onclick="toast('Choose a file to replace this one')">Replace</button><button class="ghost" onclick="toast('File removed from project')">Remove</button></td></tr>
+      <tr><td>test_norwaydata_2026-01-13.parquet</td><td><select><option>test</option><option>train</option><option>dev</option><option>reference</option></select></td><td class="num">110,182</td><td class="muted">—</td><td><button class="ghost">Replace</button><button class="ghost">Remove</button></td></tr>
+      <tr><td>coded_2019_2024.csv</td><td><select><option>reference</option><option>train</option></select></td><td class="num">1,204,311</td><td><input type="text" value="2019–2024 · NACE Rev. 2"></td><td><button class="ghost">Replace</button><button class="ghost">Remove</button></td></tr>
+    </table>
+    <div class="action"><button>Add file</button><button>Connect database…</button><span class="note">csv · txt · xlsx · parquet · rds · RData · SQL</span></div>
+
+    <h2>Columns <span class="help" title="Only mapped columns are read. Covariates must be available when a new record is coded.">?</span></h2>
+    <div class="row">
+    <table><tr><th>Column</th><th>Sample</th><th>Role</th></tr>
+      <tr><td>orgnr</td><td class="muted">924005661</td><td><select><option>id</option></select></td></tr>
+      <tr><td>company_activity</td><td class="muted">Kjøp/salg og distribusjon av olivenolje…</td><td><select><option>text (primary)</option><option>text (secondary)</option><option>name / identifier</option><option>ignore</option></select></td></tr>
+      <tr><td>company_purpose</td><td class="muted">Eie og utleie av næringseiendom…</td><td><select><option>text (secondary)</option><option>text (primary)</option><option>ignore</option></select></td></tr>
+      <tr><td>company_name</td><td class="muted">Nordlys Olivenolje AS</td><td><select><option>name / identifier</option><option>text (secondary)</option><option>ignore</option></select></td></tr>
+      <tr><td>nace_21_code</td><td class="muted">46.37</td><td><select><option>label (hierarchical code)</option><option>label</option><option>ignore</option></select></td></tr>
+      <tr><td>employees</td><td class="muted">12</td><td><select><option>covariate · numeric · available at coding ✔</option><option>covariate · not available at coding</option><option>ignore</option></select></td></tr>
+      <tr><td>language</td><td class="muted">nb</td><td><select><option>language</option><option>ignore</option></select></td></tr>
+      <tr><td>registered_at</td><td class="muted">2024-03-12</td><td><select><option>time</option><option>ignore</option></select></td></tr>
+    </table>
+    <div class="panel">
+      <b>Document text as the models will see it</b>
+      <p class="small muted">text (primary) + text (secondary), skipped when identical</p>
+      <p>Kjøp/salg og distribusjon av olivenolje på julemarked og Internett.</p>
+      <p>Byggevirksomhet, nybygg, rehabilitering og rådgivning. Byggevirksomhet, herunder å delta i andre selskaper.</p>
+      <p class="small muted">name / identifier is only used under the "production" information policy (Design).</p>
+    </div>
+    </div>
+
+    <h2>Classification <span class="help" title="Codes, hierarchy and titles. Richer descriptions become layers in Enrich.">?</span></h2>
+    <div class="row">
+      <div>
+        <label><input type="radio" name="src" checked> From the data — title columns <select><option>nace_21_name_nb (Norwegian)</option></select> <select><option>nace_21_name_en (English)</option></select></label><br>
+        <label><input type="radio" name="src"> From a file (code, title, parent) <button class="ghost" onclick="toast('Choose a classification file')">Upload…</button></label><br>
+        <label><input type="radio" name="src"> From an API (SSB Klass, Eurostat RAMON)</label><br>
+        <label><input type="radio" name="src"> No classification — explore categories later</label>
+        <p class="small">Levels found: section (21) · division (87) · group (623). Labels checked: all codes exist; code 00 "Uoppgitt" marked as not-a-class.</p>
+        <h2 style="margin-top:14px">Extra descriptions of the classes <span class="help" title="Official notes, handbooks, earlier keyword lists. They are not used yet; they appear as layers in Enrich.">?</span></h2>
+        <table><tr><th>File</th><th>Kind</th><th>Coverage</th><th></th></tr>
+          <tr><td>sn2025_notes_nb.json</td><td>official notes (includes / excludes)</td><td>622 of 623 codes</td><td><button class="ghost">Remove</button></td></tr>
+          <tr><td>nace_handbook_2025.pdf</td><td>document — split per code on upload</td><td>87 of 87 divisions</td><td><button class="ghost">Remove</button></td></tr>
+        </table>
+        <div class="action"><button onclick="toast('Choose a notes file, keyword list or document')">Add description source</button></div>
+      </div>
+      <table><tr><th>Code</th><th>Title</th><th class="num">Records</th></tr>
+        <tr><td>68</td><td>Real estate activities</td><td class="num">89,512</td></tr>
+        <tr><td>64</td><td>Financial service activities, except insurance</td><td class="num">61,240</td></tr>
+        <tr><td>41</td><td>Construction of buildings</td><td class="num">22,318</td></tr>
+        <tr><td>47</td><td>Retail trade</td><td class="num">31,007</td></tr>
+        <tr><td>19</td><td>Manufacture of refined petroleum products</td><td class="num">14</td></tr>
+        <tr><td colspan="3" class="muted">… 87 divisions · <a href="#" onclick="return false">show all</a></td></tr>
+      </table>
+    </div>
+
+    <h2>Data health</h2>
+    <div class="action" style="margin-top:4px"><button class="primary" onclick="health()">Run data health check</button><span class="note" id="hnote">Counts, duplicates, overlap between sets, label checks. Runs in the background; about a minute for this project.</span></div>
+    <div class="prog" id="hprog" style="display:none;max-width:420px"><i id="hbar"></i></div>
+    <ul class="flags" id="hflags" style="list-style:none;padding:0;margin:12px 0 0;max-width:80ch;display:none">
+      <li><span class="f flag"></span>39% of test texts also occur in train (42,957 records)<small>A supervised model can score well on these by memorisation. Results are reported seen/unseen. Fix in Setup.</small></li>
+      <li><span class="f flag"></span>3,210 unique texts carry more than one label<small>Ambiguity ceiling: no model can beat the coders on these. Shown per class in Enrich.</small></li>
+      <li><span class="f warn"></span>35% duplicate texts in train; "Holdingselskap." occurs 14,644 times<small>Deduplicated with weights: 286,587 unique texts, nothing lost.</small></li>
+      <li><span class="f warn"></span>7 divisions with fewer than 50 training records<small>Per-class figures will be imprecise; the evaluation sample keeps all of them.</small></li>
+      <li><span class="f ok"></span>Language: 96% Bokmål, 4% Nynorsk — matches the setting</li>
+      <li><span class="f ok"></span>Empty texts: 17; shorter than 3 tokens: 16%</li>
+    </ul>
+    <div class="nav"><span class="note">Saved automatically as config/norway_nace.yml — runnable without the dashboard.</span><button class="primary" onclick="sub(document.querySelector('#data .subtabs span:nth-child(2)'),'d2')">Next: Setup →</button></div>
+  </div>
+
+  <div class="sub" id="d2">
+    <h2>Fix what the health check found</h2>
+    <table><tr><th>Finding</th><th>Proposal</th><th>What it means</th><th></th></tr>
+      <tr><td>Overlap train ↔ test</td><td>Re-split group-wise: identical texts stay in one set</td><td class="muted">Original sets kept as version 1. Supervised results will drop; they become honest.</td><td><label><input type="checkbox"> apply</label></td></tr>
+      <tr><td>Duplicates</td><td>Deduplicate with weights</td><td class="muted">Weighted metrics equal those on the full set.</td><td><span class="pill ok">applied</span></td></tr>
+      <tr><td>Small classes</td><td>Stratified evaluation sample, min. per class, weighted back</td><td class="muted">Weights sum to the population.</td><td><label><input type="checkbox" checked> apply</label></td></tr>
+      <tr><td>Time column present</td><td>Temporal split (train before 2024, test 2024)</td><td class="muted">Closer to production; measures drift. Recommended under the "production" policy.</td><td><label><input type="checkbox"> apply</label></td></tr>
+      <tr><td>Reference ↔ test overlap</td><td>Exclude 8,114 overlapping texts from reference</td><td class="muted">Otherwise you measure a lookup table.</td><td><label><input type="checkbox" checked> apply</label></td></tr>
+    </table>
+    <div class="action"><button class="primary" onclick="toast('2 fixes applied · splits v2 written · original kept as v1')">Apply selected fixes</button><span class="note">Shows what changed; the original sets stay as a version.</span></div>
+
+    <h2>Evaluation rules</h2>
+    <div class="row">
+      <div class="panel form">
+        <label>Target level <select><option>division (2 digits)</option><option>group (4 digits)</option><option>section</option></select></label>
+        <label>Levels used by the methods <select><option>target level only</option><option>target and all levels below (hierarchy-aware)</option><option>all levels</option></select></label>
+        <label>Exclude codes <input type="text" value="00"></label>
+        <label>Evaluation sample size <input type="text" value="10000" style="width:90px"> <span class="small muted">advice: 10,000 gives ±1 pt on accuracy; min. 200 per class keeps rare classes</span></label>
+        <label>Uncertainty: bootstrap B <input type="text" value="1000" style="width:70px"> · Calibration <select><option>isotonic on dev</option><option>Platt on dev</option></select></label>
+        <p class="small muted">Locked test set: 110,182 records, hash 1066…8cd, used 14× so far.</p>
+      </div>
+      <div class="panel form">
+        <p><b>Reference set use</b></p>
+        <label><input type="checkbox" checked> Lookup baseline (exact / fuzzy)</label>
+        <label><input type="checkbox" checked> Example pool for RAG and kNN</label>
+        <label><input type="checkbox"> Extra training data</label>
+        <p><b>Information policy</b> <span class="help" title="Research: no identifying fields, results are claims about methods. Production: everything available at coding time may be used.">?</span></p>
+        <label><input type="radio" name="pol" checked> research (strict)</label>
+        <label><input type="radio" name="pol"> production (best model for this register)</label>
+      </div>
+    </div>
+    <div class="nav"><button onclick="sub(document.querySelector('#data .subtabs span:nth-child(1)'),'d1')">← Previous</button><span class="note">Next locks the setup: splits are versioned and never overwritten.</span><button class="primary" onclick="toast('Setup locked');go('enrich')">Next: Enrich →</button></div>
+  </div>
+</section>
+
+<!-- ================= SCREEN 2 ================= -->
+<section class="screen" id="enrich">
+  <h1 data-i="h2">Enrich</h1>
+  <p class="lead">Two different things: cleaning the texts (free, helps the big classes) and enriching the classes (helps the small ones). Every layer has a source, a version, a cost and an inspection; layers are switched on per run in Design.</p>
+  <div class="subtabs"><span class="on" onclick="sub(this,'e1')">Classes</span><span onclick="sub(this,'e2')">Texts</span></div>
+
+  <div class="sub on" id="e1">
+    <h2>Classes <span class="help" title="Edit a description, add text, create a class, or ask for synthetic examples. Changes are a human layer with your name and date.">?</span></h2>
+    <table><tr><th>Division</th><th class="num">Records</th><th class="num">Unique</th><th>Description (editable)</th><th>Needs</th><th></th></tr>
+      <tr><td>68 Real estate</td><td class="num">89,512</td><td class="num">31,004</td><td class="small">Kjøp og salg av egen fast eiendom; utleie; eiendomsmegling… <span class="muted">(412 tokens, 3 layers)</span></td><td><span class="pill ok">cleaning</span></td><td><button class="ghost">Edit</button></td></tr>
+      <tr><td>64 Financial holding</td><td class="num">61,240</td><td class="num">4,117</td><td class="small">Holdingselskaper; finansieringsvirksomhet… <span class="muted">(380 tokens)</span></td><td><span class="pill ok">cleaning</span></td><td><button class="ghost">Edit</button></td></tr>
+      <tr><td>41 Construction of buildings</td><td class="num">22,318</td><td class="num">9,870</td><td class="small">Oppføring av bygninger <span class="muted">(24 tokens — thin)</span></td><td><span class="pill warn">enrichment</span></td><td><button class="ghost">Edit</button></td></tr>
+      <tr><td>19 Refined petroleum</td><td class="num">14</td><td class="num">12</td><td class="small">Produksjon av raffinerte petroleumsprodukter… <span class="muted">(96 tokens)</span></td><td><span class="pill flag">synthetic examples</span></td><td><button class="ghost" onclick="toast('30 synthetic texts requested for 19 · go to Label → check synthetic texts')">Generate 30</button></td></tr>
+      <tr><td colspan="6"><button class="ghost">+ Add class</button> <span class="muted small">· 87 divisions · show all</span></td></tr>
+    </table>
+
+    <h2>Layers of class descriptions <span class="help" title="Switch a layer on and apply. Overlap = terms shared with other classes; resolve before use.">?</span></h2>
+    <table><tr><th></th><th>Layer</th><th>Source · version</th><th>Cost</th><th>Overlap</th><th>Inspected</th></tr>
+      <tr><td><input type="checkbox" checked></td><td>Titles</td><td class="muted">data · v1</td><td class="muted">—</td><td><span class="pill ok">12 terms</span></td><td>✔</td></tr>
+      <tr><td><input type="checkbox" checked></td><td>Official notes (includes)</td><td class="muted">SSB Klass 3218 · v1</td><td class="muted">—</td><td><span class="pill warn">340 terms</span> <button class="ghost">resolve</button></td><td>✔</td></tr>
+      <tr><td><input type="checkbox" checked></td><td>Negative evidence (excludes)</td><td class="muted">SSB Klass 3218 · v1</td><td class="muted">—</td><td class="muted">n/a</td><td>✔</td></tr>
+      <tr><td><input type="checkbox" checked></td><td>Terms from labelled data</td><td class="muted">train · log-odds · v1</td><td class="muted">—</td><td><span class="pill ok">41 terms</span></td><td>✔</td></tr>
+      <tr><td><input type="checkbox"></td><td>LLM keywords</td><td class="muted">class_enrich v0.2 · qwen3:14b</td><td>623 calls · ~1 h</td><td><span class="pill flag">1,208 terms</span> <button class="ghost">resolve</button></td><td><label><input type="checkbox"> seen</label></td></tr>
+      <tr><td><input type="checkbox"></td><td>LLM embeddings</td><td class="muted">Qwen3-Embedding · v1</td><td>623 texts · 2 min</td><td class="muted">n/a</td><td>—</td></tr>
+      <tr><td><input type="checkbox" checked></td><td>Human additions</td><td class="muted">J. — 3 classes · v2</td><td class="muted">—</td><td><span class="pill ok">2 terms</span></td><td>✔</td></tr>
+      <tr><td><input type="checkbox"></td><td>Synthetic examples</td><td class="muted">class_synth v0.1 · 2 classes</td><td>60 calls · 2 min</td><td class="muted">n/a</td><td>awaiting coder check</td></tr>
+    </table>
+    <div class="action"><button class="primary" onclick="toast('Applying 5 layers · LLM layers run in the background')">Apply layers</button><span class="note">Builds the class descriptions for the ticked layers; LLM layers run in the background with progress.</span></div>
+
+    <h2>Inspection — LLM keywords v0.2</h2>
+    <div class="row">
+      <table><tr><th>Code</th><th>Before</th><th>After</th></tr>
+        <tr><td>64.20</td><td>Holdingselskaper</td><td>holdingselskap, eie aksjer, morselskap, konsern, eierselskap</td></tr>
+        <tr><td>41.20</td><td>Oppføring av bygninger</td><td>byggevirksomhet, nybygg, entreprenør, husbygging, tilbygg</td></tr>
+        <tr><td>96.02</td><td>Frisering og annen skjønnhetspleie</td><td>frisør, frisering, hårpleie, skjønnhetssalong, negledesign</td></tr>
+      </table>
+      <ul class="flags" style="list-style:none;padding:0;margin:0">
+        <li><span class="f ok"></span>Language: 623/623 Bokmål</li>
+        <li><span class="f ok"></span>No codes or classification terms in output</li>
+        <li><span class="f warn"></span>Padding: 38 codes repeat a term<small>Harmless for TF-IDF; prompt v0.3 removes the floor.</small></li>
+        <li><span class="f flag"></span>1,208 terms shared between classes<small>"eiendom" in 11 classes, "drift" in 23 — resolve before use.</small></li>
+      </ul>
+    </div>
+    <div class="nav"><button onclick="go('data')">← Previous: Setup</button><span class="note"></span><button class="primary" onclick="sub(document.querySelector('#enrich .subtabs span:nth-child(2)'),'e2')">Next: Texts →</button></div>
+  </div>
+
+  <div class="sub" id="e2">
+    <h2>Cleaning (free — do this first)</h2>
+    <div class="panel form">
+      <label><input type="checkbox" checked> Lower-case</label>
+      <label><input type="checkbox" checked> Stemming (Snowball, nb)</label>
+      <label><input type="checkbox"> Lemmatisation</label>
+      <label><input type="checkbox"> Split compounds — for Norwegian, Dutch, German</label>
+      <p class="small muted">Derived from train only. Preview: <code>byggevirksomhet</code> → <code>bygge virksomhet</code> (split) → <code>bygg virksomhet</code> (stem)</p>
+      <div class="action"><button class="primary" onclick="toast('Cleaning applied to 286,587 unique texts · 40 s')">Apply cleaning</button></div>
+    </div>
+
+    <h2>Enrich the texts with an LLM</h2>
+    <div class="panel">
+      <div class="row">
+        <div><b>Target</b>: <select><option>evaluation sample — 9,379 unique texts</option><option>full test — 94,065 unique texts (needs confirmation)</option></select>
+          &nbsp; <b>Prompt</b>: <select><option>doc_enrich v0.3</option><option>doc_enrich v0.2</option></select>
+          <p class="small muted">Classification-agnostic (checked). Output in Bokmål. Fields: main activity, normalised text, keywords, ancillary, language.</p></div>
+        <div><span class="big">4.4 h<small>projected · 8,891 fresh calls · 488 cached · 5.8 M tokens · $0.00 (local)</small></span></div>
+      </div>
+      <div class="action"><button class="primary" onclick="toast('Text enrichment started on the evaluation sample')">Enrich texts</button><span class="note">On the Norwegian data this bought +0.01 top-1 — check Results before paying for more.</span></div>
+    </div>
+    <div class="nav"><button onclick="sub(document.querySelector('#enrich .subtabs span:nth-child(1)'),'e1')">← Previous: Classes</button><span class="note"></span><button class="primary" onclick="go('label')">Next: Label →</button></div>
+  </div>
+</section>
+
+<!-- ================= SCREEN 3 ================= -->
+<section class="screen" id="label">
+  <h1 data-i="h3">Label</h1>
+  <p class="lead">Every batch has a purpose, and the purpose decides how it is drawn and what the labels may be used for. Quality is only ever measured on probability samples, coded blind.</p>
+  <div class="subtabs"><span class="on" onclick="sub(this,'l1')">Batches (manager)</span><span onclick="sub(this,'l2')">Coding (coder)</span></div>
+
+  <div class="sub on" id="l1">
+    <table><tr><th>Batch</th><th>Purpose</th><th>Design</th><th class="num">Size</th><th>Coders · overlap</th><th>Agreement</th><th>Progress</th></tr>
+      <tr><td>Round 2 audit</td><td><span class="pill">measure quality</span></td><td>threshold-weighted · p = 1 below 0.80</td><td class="num">1,200</td><td>3 · 20%</td><td>κ 0.81 · LLM–coder 0.78</td><td>64%<div class="prog"><i style="width:64%"></i></div></td></tr>
+      <tr><td>Round 2 train</td><td><span class="pill">improve the model</span></td><td>model disagreement + rare classes</td><td class="num">2,000</td><td>2 · 10%</td><td>κ 0.74</td><td>100%<div class="prog"><i style="width:100%"></i></div></td></tr>
+      <tr><td>Synthetic check 19, 05</td><td><span class="pill">check synthetic texts</span></td><td>all 60 generated texts</td><td class="num">60</td><td>1</td><td>—</td><td>0%<div class="prog"><i style="width:0"></i></div></td></tr>
+      <tr><td>Gold set</td><td><span class="pill">gold set</span></td><td>from round 1</td><td class="num">3,000</td><td>— </td><td>adjudicated</td><td>locked</td></tr>
+    </table>
+    <div class="action"><button class="primary" onclick="document.getElementById('nb').style.display='block'">New batch</button></div>
+    <div id="nb" style="display:none" class="panel">
+      <p><b>What is this batch for?</b></p>
+      <div class="grid3">
+        <div class="purp on" onclick="pick(this)"><b>Measure quality (audit)</b><span>A random sample of what the model coded, labelled blind. Tells you how good the model really is and whether the threshold is right. Never used for training.</span></div>
+        <div class="purp" onclick="pick(this)"><b>Improve the model (train)</b><span>The records the model is unsure about, or rare classes. Suggestions allowed. Never counted in a quality figure.</span></div>
+        <div class="purp" onclick="pick(this)"><b>Build a gold set</b><span>Carefully adjudicated records to check coders and the LLM against. Blind.</span></div>
+        <div class="purp" onclick="pick(this)"><b>Check synthetic texts</b><span>Texts an LLM generated for rare classes. Accept, reject or edit; only accepted ones go to training.</span></div>
+      </div>
+      <div class="form" style="margin-top:12px">
+        <label>Size <input type="text" value="1200" style="width:80px"> <span class="small muted">advice: ±1.2 pt on accuracy; rare classes ±9 pt</span></label>
+        <label>Coders <select><option>3</option><option>1</option><option>2</option></select> · overlap <select><option>20%</option><option>10%</option><option>0%</option></select> · gold items mixed in <select><option>5%</option><option>0%</option></select></label>
+      </div>
+      <div class="action"><button class="primary" onclick="toast('Batch created · 1,200 records · blind')">Create batch</button><button class="ghost" onclick="document.getElementById('nb').style.display='none'">Cancel</button></div>
+    </div>
+    <h2>Iteration</h2>
+    <div class="panel"><p><b>Round 2</b> — audit at threshold 0.80: accuracy in auto-coded part 95.3% [94.1, 96.4] · coverage 41% · round 1 threshold confirmed on fresh audit ✔<br>Labels spent: 6,200 of budget 10,000 · gain per 1,000 labels, last round: +0.6 pt top-1 — approaching the stop rule.</p></div>
+    <div class="nav"><button onclick="go('enrich')">← Previous: Enrich</button><span class="note"></span><button class="primary" onclick="go('design')">Next: Design →</button></div>
+  </div>
+
+  <div class="sub" id="l2">
+    <div class="action" style="margin:0 0 14px"><span>Preview mode:</span><select id="cmode" onchange="cmode()"><option value="blind">blind (audit batch)</option><option value="after">decide first, then see suggestions</option><option value="first">suggestions first (train batch)</option></select></div>
+    <div class="row">
+      <div class="card">
+        <div class="weight" id="cmhead">Round 2 audit · 412 of 1,200 · mode: <b>blind</b> — suggestions hidden for audit batches</div>
+        <div class="text">Graving og transport, utleie av anleggsmaskiner. Selskapet kan også drive med kjøp/drift av fast eiendom.</div>
+        <div class="weight">This text occurs 3 times in the data — one label covers all three. Set: unlabelled population, 2024. Employees: 6.</div>
+        <div id="llmbox" style="display:none">
+          <h2>LLM suggestions <span class="help" title="Top 5 from the current best pipeline, with the model's reasoning. Recorded as 'shown' on this label.">?</span></h2>
+          <ul class="sugg" style="list-style:none;padding:0">
+            <li><span><b>43 Specialised construction activities</b> · 0.71<span class="why">Excavation ("graving") and machine rental with operator point to site preparation; property clause is boilerplate.</span></span><span class="muted">choose</span></li>
+            <li><span><b>77 Rental and leasing</b> · 0.18<span class="why">"utleie av anleggsmaskiner" — but rental without operator only; the text implies operating the machines.</span></span><span class="muted">choose</span></li>
+            <li><span><b>49 Land transport</b> · 0.07<span class="why">"transport" is mentioned, but as part of excavation work.</span></span><span class="muted">choose</span></li>
+            <li><span><b>68 Real estate</b> · 0.03<span class="why">Only from the ancillary clause.</span></span><span class="muted">choose</span></li>
+            <li><span><b>42 Civil engineering</b> · 0.01<span class="why">No road or utility works mentioned.</span></span><span class="muted">choose</span></li>
+          </ul>
+        </div>
+        <h2>Find a division</h2>
+        <input type="text" value="graving anleggsmaskiner" style="width:100%">
+        <ul class="sugg" style="list-style:none;padding:0">
+          <li><span>43 Specialised construction activities<span class="why">lexical: graving, anleggsmaskiner · 4 similar reference records coded 43</span></span><span class="muted">choose</span></li>
+          <li><span>77 Rental and leasing<span class="why">semantic: utleie av anleggsmaskiner</span></span><span class="muted">choose</span></li>
+          <li><span>49 Land transport<span class="why">lexical: transport</span></span><span class="muted">choose</span></li>
+        </ul>
+        <p class="small"><b>43 — includes:</b> site preparation, demolition, earth moving; <b>excludes:</b> renting of construction machinery without operator (77).</p>
+        <div class="action"><button class="primary" onclick="toast('Labelled 43 · next record')">Label 43</button><button>Add second label</button><button>Cannot code</button><button>Ambiguous</button><button class="ghost">Later</button></div>
+      </div>
+      <div>
+        <h2>What is recorded per label</h2>
+        <p class="small muted">coder, time, batch, purpose, mode, suggestions shown and their rank, chosen vs. typed, duration, codebook version, comment.</p>
+        <h2>LLM as extra rater</h2>
+        <p class="small">On the 20% overlap the LLM codes blind as well. Coder–coder κ 0.81, LLM–coder κ 0.78, both vs. gold: coders 0.86, LLM 0.79. Disagreements LLM–coder feed the next train batch.</p>
+      </div>
+    </div>
+    <div class="nav"><button onclick="sub(document.querySelector('#label .subtabs span:nth-child(1)'),'l1')">← Batches</button><span class="note"></span><button class="primary" onclick="go('design')">Next: Design →</button></div>
+  </div>
+</section>
+
+<!-- ================= SCREEN 4 ================= -->
+<section class="screen" id="design">
+  <h1 data-i="h4">Design & run</h1>
+  <p class="lead">Write the rows of your results table before running anything. One line per pipeline: <code>-&gt;</code> for one after another, <code>+</code> for in parallel (followed by a combiner), <code>(&lt; 0.8)</code> for a condition. The design is saved before it runs.</p>
+  <div class="row">
+    <div>
+      <h2>Design <span class="help" title="Steps that learn are fitted on train; thresholds and combiners on dev. You do not have to know which.">?</span></h2>
+      <div class="action" style="margin:0 0 8px"><span class="small">Preset</span><select id="preset" onchange="preset()"><option value="ladder">Standard ladder</option><option value="norway">Norwegian deliverable</option><option value="base">Baselines only</option><option value="mine">My design (unsaved)</option></select><button class="ghost" onclick="toast('Saved as preset \"My design\" · presets are versioned design files')">Save as preset</button></div>
+      <textarea id="dsl" oninput="parse()">majority
+register
+stemming -> tf-idf
+stemming -> layers[titles+notes+llm] -> tf-idf(max over codes)
+fastText
+logreg
+cosine(top 10) -> RAG
+register -> logreg -> RAG (< 0.8)
+logreg + fastText + BM25 -> reranker(llm)</textarea>
+      <p class="small muted" style="margin:6px 0 2px">Builder — click to add to the current line:</p>
+      <div class="builder">
+        <button onclick="add('stemming')">stemming</button><button onclick="add('split compounds')">split compounds</button><button onclick="add('tf-idf')">tf-idf</button><button onclick="add('BM25')">BM25</button><button onclick="add('embeddings')">embeddings</button><button onclick="add('layers[titles+notes]')">layers[…]</button><button onclick="add('register')">register</button><button onclick="add('logreg')">logreg</button><button onclick="add('fastText')">fastText</button><button onclick="add('kNN')">kNN</button><button onclick="add('RAG')">RAG</button><button onclick="add('reranker(llm)')">reranker</button><button onclick="add('->')">→</button><button onclick="add('+')">+</button><button onclick="add('(< 0.8)')">(&lt; 0.8)</button><button onclick="add('(top 10)')">(top 10)</button>
+      </div>
+      <h2>Automatic search</h2>
+      <div class="panel"><div class="slider"><span>Time budget</span><input type="range" min="10" max="240" value="60" oninput="document.getElementById('tb').textContent=this.value+' min'"><b id="tb">60 min</b><button onclick="toast('Searching on dev with successive halving…')">Search best pipeline</button></div>
+      <p class="small muted">Runs all candidates on a small dev sample, drops the weakest half, doubles the sample, repeats. Every candidate is logged. The winner still has to be promoted to the test set.</p></div>
+    </div>
+    <div>
+      <h2>What will run</h2>
+      <div id="parsed"></div>
+      <div class="panel" style="margin-top:14px" id="statusbox"><span class="big" id="cost">—<small>estimated on dev · from throughput measurements</small></span></div>
+      <div class="action"><button class="primary" id="runbtn" onclick="run()">Run design (dev)</button><span class="note">Test-set evaluations only after promotion in Results. Test set used: <b id="lock2">14</b>×.</span></div>
+    </div>
+  </div>
+  <div class="nav"><button onclick="go('label')">← Previous: Label</button><span class="note">Information policy: research (set in Setup)</span><button class="primary" onclick="go('results')">Next: Results →</button></div>
+</section>
+
+<!-- ================= SCREEN 5 ================= -->
+<section class="screen" id="results">
+  <h1 data-i="h5">Results & report</h1>
+  <p class="lead">The table as you designed it. Explore on dev; promote a short list to the locked test set; the report carries only promoted rows.</p>
+  <table id="restable">
+    <tr><th>Pipeline</th><th>Split</th><th class="num">Top-1</th><th class="num">Top-10</th><th class="num">Auto-coded at 95%</th><th class="num">Macro-F1</th><th class="num">s / 1,000</th><th class="num">LLM / record</th><th>Promote <span class="help" title="One measurement on the locked test set. Dev and test figures are then shown side by side; the gap is the optimism of exploring.">?</span></th></tr>
+    <tr><td>majority</td><td>test</td><td class="num">0.203</td><td class="num">0.203</td><td class="num">0%</td><td class="num">0.004</td><td class="num">&lt;1</td><td class="num">0</td><td></td></tr>
+    <tr><td>register (lookup)</td><td>dev</td><td class="num">0.642 <span class="muted small">(43% found)</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">&lt;1</td><td class="num">0</td><td><input type="checkbox" onchange="pcount()"></td></tr>
+    <tr><td>stemming → tf-idf</td><td>test</td><td class="num">0.333</td><td class="num">0.572</td><td class="num">0%</td><td class="num">0.220</td><td class="num">&lt;1</td><td class="num">0</td><td></td></tr>
+    <tr><td>stemming → layers[titles+notes+llm] → tf-idf</td><td>dev → test</td><td class="num">0.378 → 0.371</td><td class="num">0.731 → 0.728</td><td class="num">0%</td><td class="num">0.245</td><td class="num">&lt;1</td><td class="num">≈0 (623 once)</td><td></td></tr>
+    <tr><td>logreg</td><td>test</td><td class="num">0.704</td><td class="num">0.938</td><td class="num">31%</td><td class="num">0.503</td><td class="num">0.1</td><td class="num">0</td><td></td></tr>
+    <tr class="best"><td>fastText</td><td>test</td><td class="num">0.723</td><td class="num">0.959</td><td class="num">39%</td><td class="num">0.539</td><td class="num">0.3</td><td class="num">0</td><td></td></tr>
+    <tr><td>cosine(top 10) → RAG</td><td>dev</td><td class="num">0.611</td><td class="num">0.728</td><td class="num">12%</td><td class="num">0.448</td><td class="num">1,500</td><td class="num">1</td><td><input type="checkbox" onchange="pcount()"></td></tr>
+    <tr><td>register → logreg → RAG (&lt; 0.8)</td><td>dev</td><td class="num">0.748</td><td class="num">0.951</td><td class="num">44%</td><td class="num">0.561</td><td class="num">410</td><td class="num">0.27</td><td><input type="checkbox" checked onchange="pcount()"></td></tr>
+  </table>
+  <p class="small muted">Weighted, 83 divisions, 00 excluded. Dev rows are exploratory; promoted rows show dev → test.</p>
+
+  <div class="row" style="margin-top:22px">
+    <div class="panel">
+      <h2 style="margin-top:0">Routing — fastText</h2>
+      <div class="slider"><span>Threshold on calibrated score</span><input type="range" min="50" max="99" value="90" id="thr" oninput="route()"><b id="thrv">0.90</b></div>
+      <div class="row" style="margin-top:10px">
+        <span class="big" id="autop">60%<small>coded automatically</small></span>
+        <span class="big" id="err">4.6%<small>expected error in the auto part</small></span>
+        <span class="big" id="man">40,000<small>records to manual coding</small></span>
+      </div>
+      <div class="action"><button onclick="toast('Audit batch of 1,200 created in Label')">Create audit batch for this threshold</button></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">Paired difference</h2>
+      <p>register → logreg → RAG (&lt; 0.8) − fastText<br><b>+0.025 top-1</b> [0.018, 0.032] · same sign in 100% of resamples (dev)</p>
+      <h2>Aggregate level</h2>
+      <p class="small">Predicted vs. true division shares: largest bias +1.8 pt (68), −1.1 pt (64). Corrected totals in the report.</p>
+    </div>
+  </div>
+  <div class="action"><button class="primary" id="promo" onclick="promote()">Promote 1 row to the test set</button><button onclick="toast('Report rendered: reports/norway_nace_v3.html')">Make report</button></div>
+  <div class="panel" style="margin-top:12px"><b>What the report contains</b><p class="small" style="margin:6px 0 0">the design verbatim (pipeline lines, versions of layers and splits, information policy) · the table for promoted rows, dev and test side by side · seen/unseen, per-class table, confusion matrix, calibration, coverage curve · paired differences · aggregate shares and corrected totals · prompts verbatim · the error framework filled in · hardware and model fingerprints · sign-off (analyst, methodologist). Export: HTML, PDF, Word.</p></div>
+  <div class="nav"><button onclick="go('design')">← Previous: Design</button><span class="note"></span><span></span></div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="screen" id="settings">
+  <h1 data-i="settings">Settings</h1>
+  <p class="lead">Which model does the work, and whether this project's data may leave the institute.</p>
+  <div class="row">
+    <div>
+      <h2>LLM provider</h2>
+      <select id="prov" onchange="models()"><option value="openai">OpenAI API</option><option value="ollama">Ollama (local)</option><option value="ssp">SSPCloud llm.lab</option></select>
+      <h2>API key</h2>
+      <p class="small">Found in environment variable <code>OPENAI_API_KEY</code> ✔ — never stored in a project file.</p>
+      <input type="password" placeholder="Paste a key for this session only" style="width:100%"> <label class="small"><input type="checkbox"> keep in OS keyring</label>
+      <div class="action"><button onclick="toast('Connected · 410 ms · JSON schema ✔ · seed ✔')">Test connection</button></div>
+      <h2>This project</h2>
+      <label><input type="checkbox"> Data may be sent to an external provider</label>
+      <p class="small muted">Off: external providers are refused for this project, whatever is configured.</p>
+    </div>
+    <div>
+      <h2>Models <span class="help" title="Fetched from the provider; nothing is hard-coded.">?</span></h2>
+      <p class="small">Chat model <select id="chatm"></select></p>
+      <p class="small">Embedding model <select id="embm"></select></p>
+      <p class="small muted" id="mnote">Fetched just now from /v1/models.</p>
+      <div class="action"><button onclick="toast('100 texts: 1.1 s/text · 310 tokens · $0.42 per 1,000 texts')">Measure throughput on 100 texts</button></div>
+      <h2>Interface language</h2>
+      <p class="small muted">English, Nederlands, Deutsch — translation tables; data language is set per project.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const i18n={
+ en:{s1:"1 Data & setup",s2:"2 Enrich",s3:"3 Label",s4:"4 Design & run",s5:"5 Results & report",settings:"Settings",sets:"Sets",unique:"Unique texts",overlap:"Test texts seen in train",flags:"Open flags",lockbox:"Test-set evaluations",h1:"Data & setup",h2:"Enrich",h3:"Label",h4:"Design & run",h5:"Results & report",save:"Save project"},
+ nl:{s1:"1 Data & opzet",s2:"2 Verrijken",s3:"3 Labelen",s4:"4 Ontwerpen & draaien",s5:"5 Resultaten & rapport",settings:"Instellingen",sets:"Sets",unique:"Unieke teksten",overlap:"Testteksten gezien in train",flags:"Open vlaggen",lockbox:"Testset-evaluaties",h1:"Data & opzet",h2:"Verrijken",h3:"Labelen",h4:"Ontwerpen & draaien",h5:"Resultaten & rapport",save:"Project opslaan"},
+ de:{s1:"1 Daten & Aufbau",s2:"2 Anreichern",s3:"3 Kodieren",s4:"4 Entwerfen & ausführen",s5:"5 Ergebnisse & Bericht",settings:"Einstellungen",sets:"Sets",unique:"Eindeutige Texte",overlap:"Testtexte im Training gesehen",flags:"Offene Hinweise",lockbox:"Testset-Auswertungen",h1:"Daten & Aufbau",h2:"Anreichern",h3:"Kodieren",h4:"Entwerfen & ausführen",h5:"Ergebnisse & Bericht",save:"Projekt speichern"}
+};
+document.getElementById('lang').addEventListener('change',e=>{const d=i18n[e.target.value];document.querySelectorAll('[data-i]').forEach(el=>{if(d[el.dataset.i])el.textContent=d[el.dataset.i]});});
+
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.step').forEach(s=>s.classList.toggle('current',s.dataset.s===id));window.scrollTo(0,0);}
+document.querySelectorAll('.step').forEach(s=>s.addEventListener('click',()=>go(s.dataset.s)));
+function sub(el,id){const box=el.closest('section');box.querySelectorAll('.subtabs span').forEach(x=>x.classList.toggle('on',x===el));box.querySelectorAll('.sub').forEach(x=>x.classList.toggle('on',x.id===id));}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600);}
+
+const LEARN=['logreg','fasttext','reranker','stacking','register'];const LLM=['rag','reranker(llm)','llm'];
+function parse(){
+  const lines=document.getElementById('dsl').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  let html='',calls=0,mins=0;
+  lines.forEach(l=>{
+    const stages=l.split('->').map(s=>s.trim());
+    let row='<div class="prow"><div class="chips">';
+    stages.forEach((st,i)=>{
+      const par=st.split('+').map(x=>x.trim());
+      par.forEach((p,j)=>{
+        const m=p.match(/^(.*?)(\(.*\))?$/);const name=(m[1]||p).trim();const cond=m[2]||'';
+        const low=p.toLowerCase();const isLearn=LEARN.some(k=>low.startsWith(k));const isLLM=/rag|llm/.test(low);
+        if(isLLM){calls+=cond.includes('<')?0.27:1;mins+=cond.includes('<')?70:250;}else mins+=isLearn?12:1;
+        row+='<span class="chip'+(isLLM?' llm':isLearn?' learn':'')+'">'+name+(cond?' <span class="cond">'+cond+'</span>':'')+'</span>';
+        if(j<par.length-1)row+='<span class="plus">+</span>';
+      });
+      if(i<stages.length-1)row+='<span class="arrow">→</span>';
+    });
+    html+=row+'</div></div>';
+  });
+  document.getElementById('parsed').innerHTML=html+'<p class="small muted">Orange edge: fitted on train. Teal edge: uses the LLM (threshold/combiner on dev). '+lines.length+' rows.</p>';
+  document.getElementById('cost').innerHTML=(mins/60).toFixed(1)+' h<small>'+lines.length+' rows · ≈'+Math.round(calls*10000).toLocaleString()+' LLM calls on the dev sample</small>';
+}
+const PRESETS={ladder:"majority\nstemming -> tf-idf\nstemming -> layers[titles+notes] -> tf-idf(max over codes)\nstemming -> layers[titles+notes+llm] -> tf-idf(max over codes)\nlogreg\nfastText",norway:"majority\ntf-idf\nstemming -> tf-idf(max over codes)\nstemming -> layers[titles+notes] -> tf-idf(max over codes)\nstemming -> layers[titles+notes+llm] -> tf-idf(max over codes)\nlogreg\nfastText",base:"majority\nregister\nlogreg"};
+function preset(){const v=document.getElementById('preset').value;if(PRESETS[v]){document.getElementById('dsl').value=PRESETS[v];parse();}}
+function add(t){const ta=document.getElementById('dsl');const v=ta.value;const pos=ta.selectionStart||v.length;const before=v.slice(0,pos),after=v.slice(pos);const sep=(before.endsWith('\n')||before==='')?'':' ';ta.value=before+sep+t+after;ta.focus();document.getElementById('preset').value='mine';parse();}
+function run(){const rows=[...document.querySelectorAll('#parsed .prow')];const names=document.getElementById('dsl').value.split('\n').filter(Boolean);const box=document.getElementById('cost');const btn=document.getElementById('runbtn');btn.disabled=true;const steps=['fitting on train','tuning on dev','predicting','computing metrics'];let i=0,w=0,sec=0;const t0=Date.now();
+  const iv=setInterval(()=>{w+=4;sec=Math.round((Date.now()-t0)/1000);rows.forEach((r,k)=>r.style.setProperty('--p',(k<i?100:k===i?w:0)+'%'));
+    box.innerHTML='<span class="big">'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'<small>row '+(i+1)+' of '+names.length+' · '+names[i]+' · '+steps[Math.min(3,Math.floor(w/25))]+' · '+Math.min(100,w)+'% · ETA '+Math.max(0,Math.round((names.length-i)*2-w/50))+' min</small></span>';
+    if(w>=100){w=0;i++;if(i>=names.length){clearInterval(iv);rows.forEach(r=>r.style.setProperty('--p','100%'));box.innerHTML='<span class="big">Done<small>'+names.length+' rows on dev · '+sec+' s · rows are in Results</small></span>';btn.disabled=false;}}},90);}
+function pick(el){el.parentNode.querySelectorAll('.purp').forEach(x=>x.classList.toggle('on',x===el));}
+function pcount(){const n=document.querySelectorAll('#restable input:checked').length;document.getElementById('promo').textContent='Promote '+n+' row'+(n===1?'':'s')+' to the test set';}
+function cmode(){const v=document.getElementById('cmode').value;document.getElementById('llmbox').style.display=v==='blind'?'none':'block';document.getElementById('cmhead').innerHTML=v==='blind'?'Round 2 audit · 412 of 1,200 · mode: <b>blind</b> — suggestions hidden for audit batches':v==='after'?'Round 2 train · 88 of 2,000 · mode: <b>decide first</b> — your choice is recorded, then the suggestions appear':'Round 2 train · 88 of 2,000 · mode: <b>suggestions first</b> — label recorded as "with prior knowledge"';}
+function health(){const p=document.getElementById('hprog');p.style.display='block';let w=0;const iv=setInterval(()=>{w+=5;document.getElementById('hbar').style.width=w+'%';document.getElementById('hnote').textContent='Checking… duplicates, overlap, labels ('+w+'%)';if(w>=100){clearInterval(iv);p.style.display='none';document.getElementById('hflags').style.display='block';document.getElementById('hnote').textContent='Done in 48 s · 2 red flags, 2 warnings.';}},60);}
+function route(){const v=document.getElementById('thr').value/100;document.getElementById('thrv').textContent=v.toFixed(2);
+  const cov=Math.max(0,Math.min(100,Math.round(100-(v-0.5)*122)));const err=(100-(v*100))*0.46+0.2;
+  document.getElementById('autop').firstChild.textContent=cov+'%';document.getElementById('err').firstChild.textContent=err.toFixed(1)+'%';document.getElementById('man').firstChild.textContent=Math.round(99874*(1-cov/100)).toLocaleString();}
+function promote(){const n=document.querySelectorAll('#restable input:checked').length;if(!n){toast('Tick the rows to promote first');return;}const c=document.getElementById('lockcount');c.textContent=+c.textContent+n;document.getElementById('lock2').textContent=c.textContent;toast(n+' row(s) measured on the locked test set — counter now '+c.textContent);}
+const MODELS={openai:{chat:['gpt-5.2','gpt-5-mini','gpt-4.1'],emb:['text-embedding-3-large','text-embedding-3-small']},ollama:{chat:['qwen3:14b','qwen3:8b','llama3.3:70b'],emb:['dengcao/Qwen3-Embedding-0.6B:Q8_0','nomic-embed-text']},ssp:{chat:['Qwen3-32B','Mistral-Small-3.2'],emb:['bge-m3']}};
+function models(){const p=document.getElementById('prov').value;const f=(id,arr)=>{const s=document.getElementById(id);s.innerHTML='';arr.forEach(m=>{const o=document.createElement('option');o.textContent=m;s.appendChild(o);});};f('chatm',MODELS[p].chat);f('embm',MODELS[p].emb);document.getElementById('mnote').textContent='Fetched just now from '+(p==='ollama'?'/api/tags':'/v1/models')+' — '+(MODELS[p].chat.length+MODELS[p].emb.length)+' models.';}
+models();parse();route();pcount();go('data');
+</script>
+</body>
+</html>
