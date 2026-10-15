@@ -56,8 +56,9 @@ make_splits <- function(cfg,
   write_json(manifest, file.path(out_dir, "manifest.json"), auto_unbox = TRUE, pretty = TRUE)
 
   # ---- 2. seen/unseen flag vs FULL train (D-B1) ----
-  train_norm <- unique(proj_normalise_text(tr$ptext))
-  te[, seen_in_train := proj_normalise_text(ptext) %in% train_norm]
+  loc <- proj_text_locale(cfg)
+  train_norm <- unique(proj_normalise_text(tr$ptext, loc))
+  te[, seen_in_train := proj_normalise_text(ptext, loc) %in% train_norm]
   write_parquet(te[, .(orgnr, div2, seen_in_train)], file.path(out_dir, "test_ids.parquet"))
 
   list(train = tr, test = te, manifest = manifest, out_dir = out_dir,

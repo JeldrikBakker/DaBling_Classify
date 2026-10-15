@@ -161,10 +161,22 @@ proj_doc_text <- function(cfg, values, variant = cfg$text$default_variant) {
 
 # text-normalisation for the seen/unseen flag (D-B1): lower-case, collapse whitespace, strip trailing
 # punctuation. Applied to the primary role. (Kept dataset-neutral; was normalise_activity.)
-proj_normalise_text <- function(x) {
-  x <- ifelse(is.na(x), "", x); x <- tolower(x)
-  x <- gsub("\\s+", " ", x, perl = TRUE); x <- trimws(x)
-  sub("[[:punct:][:space:]]+$", "", x)
+# Text key for exact-duplicate / "seen in train" matching. Locale-independent (stringi, explicit
+# locale; D-C3): NFC -> lower-case -> every Unicode white-space (incl. U+00A0, U+202F, U+3000) to one
+# plain space -> trim -> strip trailing punctuation/symbols/space. `locale` is the project's language
+# code (cfg$language$code); "root" when none is given.
+proj_normalise_text <- function(x, locale = "root") {
+  x <- as.character(x); x[is.na(x)] <- ""
+  x <- stringi::stri_trans_nfc(x)
+  x <- stringi::stri_trans_tolower(x, locale = locale)
+  x <- stringi::stri_trans_nfc(x)
+  x <- stringi::stri_replace_all_regex(x, "[\\p{White_Space}\\p{Z}]+", " ")
+  x <- stringi::stri_trim_both(x)
+  stringi::stri_replace_last_regex(x, "[\\p{P}\\p{S}\\p{White_Space}\\p{Z}]+$", "")
+}
+proj_text_locale <- function(cfg) {
+  l <- cfg$language$code
+  if (is.null(l) || !nzchar(l)) "root" else as.character(l)
 }
 
 # resolve a project path: absolute paths are used as-is; relative paths are taken from the project

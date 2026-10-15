@@ -1,0 +1,16 @@
+{
+  "route": "CRAN fastText 1.0.8",
+  "params": {
+    "dim": 100,
+    "epoch": 15,
+    "lr": 0.5,
+    "wordNgrams": 2,
+    "minn": 3,
+    "maxn": 6,
+    "bucket": 2000000,
+    "loss": "softmax"
+  },
+  "fit_seconds": 55.18,
+  "model_size_bytes": 891421611,
+  "model_size_mb": 891.4
+}

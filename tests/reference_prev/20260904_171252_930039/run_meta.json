@@ -1,0 +1,9 @@
+{
+  "method": "M0b_tfidf_logreg",
+  "mode": "full",
+  "label": "activity_purpose",
+  "seed": 1,
+  "config_path": "C:/Users/Gebruiker/Documents/AIML4OS/config/example.yml",
+  "git_commit": "21f7023693bf84eab3c37521a0fb3e3e668dbb89",
+  "started": "2026-09-04 17:12:52.376558"
+}

@@ -2,6 +2,20 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part B: Unicode-safe text key (D-C3)
+
+- **D-C3 `proj_normalise_text()` is locale-independent.** stringi, explicit: NFC -> `stri_trans_tolower`
+  with the project language code (`cfg$language$code`, "root" if absent) -> NFC -> every
+  `\p{White_Space}`/`\p{Z}` (incl. U+00A0, U+202F, U+3000) to one plain space -> trim -> strip trailing
+  `\p{P}\p{S}`/space. Before: base `tolower`, `\s` and `[[:punct:][:space:]]`, whose behaviour on NBSP
+  depends on the OS/locale (Windows ucrt vs glibc). Tests: `tests/testthat/test-normalise.R`.
+- **`seen_in_train` regenerated** (`splits/test_ids.parquet`): exactly **2 of 110 182** test rows change,
+  both FALSE -> TRUE: orgnr 951192147 and 930777080. Train and dev ids are identical. Neither row is in
+  `eval_subsample` (10 000) or `eval_subsample_v1_incl00`, so no benchmark number moves.
+- **tests/reference needs no update:** M0a, M1_stem_maxcode and M2a_full_maxcode re-run with the new
+  key give metrics identical to `tests/reference_prev` (the pre-08b copy); the only M1 deviations are the
+  known float-noise ones in calibration/coverage curves, addressed by D-C2 (part C).
+
 ## 2026-10-15 — Environment move to Linux/R 4.6.1; regression gate D-C1
 
 - **D-C1 Regression gate.** After any engine or environment change: all metrics equal within **1e-8**;

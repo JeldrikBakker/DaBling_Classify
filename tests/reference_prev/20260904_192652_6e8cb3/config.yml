@@ -1,0 +1,55 @@
+llm:
+  provider: ollama
+  base_url: http://localhost:11434
+  model: qwen3:14b
+  temperature: 0
+  seed: 1
+  num_ctx: 2048
+  think: no
+  keep_alive: 5m
+  request_timeout_sec: 120
+  openai_compat:
+    base_url: http://localhost:11434/v1
+    api_key_env: OPENAI_API_KEY
+embeddings:
+  provider: ollama
+  base_url: http://localhost:11434
+  model: dengcao/Qwen3-Embedding-0.6B:Q8_0
+run:
+  seed: 1
+  sample_size: 10000
+  nace_level: 2
+  dev_fraction: 0.1
+  subsample_target: 10000
+eval:
+  valid_divisions: ~
+  exclude_divisions: '00'
+  topk:
+  - 1
+  - 5
+  - 10
+m0b:
+  solver: LiblineaR_L2LR_ovr
+  cost_grid:
+  - 1.0
+  - 3.0
+  - 10.0
+  - 30.0
+  - 100.0
+  tune_subsample_n: 100000
+  vocab:
+    ngram_max: 2
+    min_df: 5
+    max_terms: 200000
+bootstrap:
+  B: 1000
+  seed: 1
+calibrate:
+  method: isotonic
+  n_bins: 10
+paths:
+  train: train_norwaydata_2026-01-13.parquet
+  test: test_norwaydata_2026-01-13.parquet
+  processed: data/processed
+  cache_llm: cache/llm
+  runs: runs
