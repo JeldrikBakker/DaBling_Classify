@@ -1,0 +1,178 @@
+# R/project.R -- the PROJECT ABSTRACTION (task 08). A project is one text-to-code problem expressed
+# entirely as configuration (see config/schema.yml). validate_project() checks a loaded config against
+# the schema; the proj_*() accessors are the single place the engine reads a project's column names and
+# rules, so no dataset-specific column name or rule is hard-wired anywhere else. The engine's internal
+# canonical columns stay `orgnr` (id) and `div2` (derived eval label); a project maps its own columns
+# onto them via data.id_col and labels.target_rule. No side effects at source time.
+
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+
+# ---- validation -------------------------------------------------------------------------------
+# Returns the (unchanged) cfg invisibly when valid; otherwise stops with every problem found. Kept
+# permissive about the harness sections that already have method-level defaults; strict about the
+# genericity-critical sections (data, labels, classification, language, text) the engine now reads.
+validate_project <- function(cfg) {
+  errs <- character()
+  need <- function(cond, msg) if (!isTRUE(cond)) errs <<- c(errs, msg)
+  has  <- function(x) !is.null(x) && length(x) > 0L && !all(is.na(x))
+
+  # data
+  d <- cfg$data
+  need(!is.null(d), "data: section missing")
+  if (!is.null(d)) {
+    need(has(d$id_col), "data.id_col: required (unique record id column)")
+    need(is.list(d$text_roles) && has(d$text_roles$primary),
+         "data.text_roles.primary: required (main text column)")
+  }
+  # labels
+  lb <- cfg$labels
+  need(!is.null(lb), "labels: section missing")
+  if (!is.null(lb)) {
+    need(is.logical(lb$labelled %||% NA) && !is.na(lb$labelled %||% NA), "labels.labelled: required (true/false)")
+    if (isTRUE(lb$labelled)) {
+      need(has(cfg$data$label_col), "data.label_col: required when labels.labelled is true")
+      tr <- lb$target_rule
+      need(!is.null(tr) && has(tr$kind), "labels.target_rule.kind: required (as_is | truncate | map)")
+      if (!is.null(tr) && identical(tr$kind, "truncate")) need(has(tr$n_chars), "labels.target_rule.n_chars: required for truncate")
+      if (!is.null(tr) && identical(tr$kind, "map"))      need(has(tr$map_file), "labels.target_rule.map_file: required for map")
+      if (!is.null(tr)) need(tr$kind %in% c("as_is", "truncate", "map"),
+                             sprintf("labels.target_rule.kind '%s' invalid (as_is | truncate | map)", tr$kind %||% "NA"))
+    }
+  }
+  # classification
+  cl <- cfg$classification
+  need(!is.null(cl) && has(cl$source), "classification.source: required (from_data | file | api | none)")
+  if (!is.null(cl) && has(cl$source)) {
+    need(cl$source %in% c("from_data", "file", "api", "none"),
+         sprintf("classification.source '%s' invalid", cl$source))
+    if (identical(cl$source, "from_data")) {
+      need(has(cl$from_data$code_col), "classification.from_data.code_col: required")
+      need(length(cl$from_data$title_variants) > 0L, "classification.from_data.title_variants: required (>=1)")
+    }
+    if (identical(cl$source, "file")) need(has(cl$file$path), "classification.file.path: required")
+    if (identical(cl$source, "api"))  need(identical(cl$api$provider, "klass"), "classification.api.provider: only 'klass' supported")
+  }
+  # language
+  lg <- cfg$language
+  need(!is.null(lg) && has(lg$code), "language.code: required (ISO code)")
+  # YAML trap: an unquoted language code such as `no` parses as boolean false. Codes must be strings.
+  need(is.null(lg$code) || is.character(lg$code),
+       "language.code must be a quoted string (unquoted `no` is YAML boolean false -> write \"no\")")
+  if (!is.null(lg)) {
+    need(!is.null(lg$stemmer) && (has(lg$stemmer$snowball) || isTRUE(lg$stemmer$none)),
+         "language.stemmer: required ({snowball: <name>} or {none: true})")
+    need(has(lg$stopwords), "language.stopwords: required (stopwords language code, e.g. no/en)")
+    # YAML trap: an unquoted `no` parses as boolean false. Stopwords/stemmer codes must be strings.
+    need(is.null(lg$stopwords) || is.character(lg$stopwords),
+         "language.stopwords must be a quoted string (unquoted `no` is YAML boolean false -> write \"no\")")
+    if (!is.null(lg$stopwords_by_variant))
+      need(all(vapply(lg$stopwords_by_variant, is.character, logical(1))),
+           "language.stopwords_by_variant values must be quoted strings (quote `no`)")
+  }
+  # text
+  tx <- cfg$text
+  need(!is.null(tx) && is.list(tx$variants) && length(tx$variants) > 0L, "text.variants: required (>=1 variant)")
+  need(!is.null(tx) && has(tx$default_variant), "text.default_variant: required")
+  if (!is.null(tx) && has(tx$default_variant))
+    need(tx$default_variant %in% names(tx$variants),
+         sprintf("text.default_variant '%s' not among text.variants", tx$default_variant))
+  # harness essentials
+  need(has(cfg$run$seed), "run.seed: required")
+  need(has(cfg$run$dev_fraction), "run.dev_fraction: required")
+  need(has(cfg$run$subsample_target), "run.subsample_target: required")
+  need(length(cfg$eval$topk) > 0L, "eval.topk: required")
+  # data source: either a split column, or train+test paths
+  if (is.null(cfg$data$split_col) || !has(cfg$data$split_col))
+    need(has(cfg$paths$train) && has(cfg$paths$test),
+         "paths.train + paths.test: required unless data.split_col is set")
+
+  if (length(errs)) stop("invalid project config:\n  - ", paste(errs, collapse = "\n  - "), call. = FALSE)
+  invisible(cfg)
+}
+
+# ---- accessors (the ONLY place the engine reads a project's columns / rules) -------------------
+proj_id_col     <- function(cfg) cfg$data$id_col
+proj_label_col  <- function(cfg) cfg$data$label_col
+proj_role_col   <- function(cfg, role) cfg$data$text_roles[[role]]      # NULL if the project has no such role
+proj_labelled   <- function(cfg) isTRUE(cfg$labels$labelled)
+proj_split_col  <- function(cfg) { s <- cfg$data$split_col; if (is.null(s) || !nzchar(s)) NULL else s }
+proj_lang_col   <- function(cfg) { s <- cfg$data$language_col; if (is.null(s) || !nzchar(s)) NULL else s }
+proj_exclude    <- function(cfg) cfg$eval$exclude_divisions %||% cfg$labels$exclude_codes %||% character()
+proj_prompt_language <- function(cfg) cfg$language$prompt_language %||% cfg$language$code
+proj_classification_source <- function(cfg) cfg$classification$source %||% "from_data"
+# human name of the classification and the domain of the units it classifies -- injected into the
+# generic class-enrichment prompt (class_enrich_v0.2) so nothing dataset-specific lives in the prompt.
+proj_classification_name   <- function(cfg) cfg$classification$name %||% "an official classification"
+proj_classification_domain <- function(cfg) cfg$classification$domain %||% "units"
+
+# derive the evaluation label (div2) from a raw code vector, per labels.target_rule.
+proj_target <- function(cfg, code, root = cfg$.root) {
+  tr <- cfg$labels$target_rule %||% list(kind = "as_is")
+  switch(tr$kind %||% "as_is",
+    as_is    = as.character(code),
+    truncate = substr(as.character(code), 1L, as.integer(tr$n_chars)),
+    map = {
+      mp <- .proj_read_table(file.path(root, tr$map_file))
+      setNames(as.character(mp$to), as.character(mp$from))[as.character(code)]
+    },
+    stop("unknown labels.target_rule.kind: ", tr$kind))
+}
+
+# stemmer name for the stemmed cosine variant (NULL disables stemming).
+proj_stemmer <- function(cfg) { st <- cfg$language$stemmer
+  if (is.null(st) || isTRUE(st$none)) NULL else st$snowball }
+# stopwords language for a class-text variant key (falls back to the default).
+proj_stopwords <- function(cfg, variant_key = NULL) {
+  by <- cfg$language$stopwords_by_variant
+  if (!is.null(variant_key) && !is.null(by) && !is.null(by[[variant_key]])) by[[variant_key]] else cfg$language$stopwords
+}
+
+# ordered list of class-text variants ({key, title_col}) for from_data / file sources.
+proj_class_variants <- function(cfg) {
+  src <- proj_classification_source(cfg)
+  tv <- if (src == "file") cfg$classification$file$title_variants else cfg$classification$from_data$title_variants
+  lapply(tv, function(v) list(key = v$key, title_col = v$title_col))
+}
+proj_class_variant_keys <- function(cfg) vapply(proj_class_variants(cfg), function(v) v$key, character(1))
+proj_default_variant_key <- function(cfg) proj_class_variant_keys(cfg)[1]
+
+# ---- document-text rule (D-B6 generalised) ----------------------------------------------------
+# roles: ordered character vector of role names (from text.variants[[variant]]); values: a named list
+# role -> character vector. The first role is taken as-is; the second is appended only when non-empty
+# AND (skip_if_identical) not equal to the first (case-insensitive) -- this is the D-B6 rule; any
+# further roles are appended when non-empty. Vectorised over the columns.
+proj_doc_text <- function(cfg, values, variant = cfg$text$default_variant) {
+  roles <- cfg$text$variants[[variant]]
+  if (is.null(roles)) stop("unknown text variant: ", variant)
+  roles <- as.character(unlist(roles))                    # yaml may give a list; want a char vector
+  join <- cfg$text$join %||% "\n"
+  skip <- cfg$text$skip_if_identical %||% TRUE
+  tv <- function(r) { v <- values[[r]]; if (is.null(v)) "" else ifelse(is.na(v), "", trimws(v)) }
+  out <- tv(roles[1])
+  if (length(roles) >= 2L) {
+    v2 <- tv(roles[2]); keep <- nzchar(v2) & (if (skip) tolower(v2) != tolower(out) else TRUE)
+    out <- ifelse(keep, paste0(out, join, v2), out)
+  }
+  for (r in roles[-(seq_len(min(2L, length(roles))))]) {
+    v <- tv(r); out <- ifelse(nzchar(v), paste0(out, join, v), out)
+  }
+  out
+}
+
+# text-normalisation for the seen/unseen flag (D-B1): lower-case, collapse whitespace, strip trailing
+# punctuation. Applied to the primary role. (Kept dataset-neutral; was normalise_activity.)
+proj_normalise_text <- function(x) {
+  x <- ifelse(is.na(x), "", x); x <- tolower(x)
+  x <- gsub("\\s+", " ", x, perl = TRUE); x <- trimws(x)
+  sub("[[:punct:][:space:]]+$", "", x)
+}
+
+# resolve a project path: absolute paths are used as-is; relative paths are taken from the project
+# root (the engine convention). Relative paths behave exactly as before (file.path(root, p)).
+proj_path <- function(root, p) if (grepl("^([A-Za-z]:[\\\\/]|[\\\\/])", p)) p else file.path(root, p)
+
+.proj_read_table <- function(path) {
+  if (!file.exists(path)) stop("project file not found: ", path)
+  if (grepl("\\.parquet$", path, ignore.case = TRUE)) as.data.frame(arrow::read_parquet(path))
+  else utils::read.csv(path, stringsAsFactors = FALSE)
+}

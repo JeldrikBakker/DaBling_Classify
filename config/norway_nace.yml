@@ -1,0 +1,116 @@
+# config/norway_nace.yml -- the Norwegian NACE case as ONE project configuration (task 08).
+# This reproduces every committed Norwegian result byte-for-byte: the harness sections carry exactly
+# the values the committed runs used (the former config/example.yml defaults); the data/labels/
+# classification/language/text sections map the register's columns and rules onto the generic engine.
+# Conforms to config/schema.yml (validate_project). No secrets (LLM keys come from env only).
+
+# ============================ project mapping (task 08) ============================
+data:
+  id_col: orgnr                      # unique record id -> internal `orgnr`
+  label_col: nace_21_code            # raw code column
+  split_col: null                    # separate train/test files (paths.train/paths.test)
+  language_col: null
+  text_roles:
+    primary: company_activity        # D-B6 main text (also the seen/unseen basis)
+    secondary: company_purpose
+    name: company_name
+
+labels:
+  labelled: true
+  target_rule:
+    kind: truncate                   # div2 = first 2 characters of nace_21_code (2-digit division)
+    n_chars: 2
+  exclude_codes: ["00"]              # D-B7: "Uoppgitt" is not a class
+  hierarchy: null
+
+classification:
+  source: from_data                  # class texts built from the register's own title columns
+  name: "Norwegian NACE (SN 2025)"   # for the generic class-enrichment prompt (class_enrich_v0.2)
+  domain: "economic activities"
+  from_data:
+    code_col: nace_21_code           # 4-digit NACE group code (D-B12)
+    title_variants:                  # first key = default class text; each becomes text_<key>
+      - {key: nb, title_col: nace_21_name_nb}   # Norwegian titles (default)
+      - {key: en, title_col: nace_21_name_en}   # English titles (M1_en)
+  notes: "data/raw/klass/sn2025_v3218_nb.json"           # SN2025 official notes (M1_notes_*; Klass provider)
+  enrich: "data/processed/class_enrich_v0.1.parquet"     # LLM class enrichment (M2a_*)
+
+language:
+  code: nb
+  stemmer: {snowball: norwegian}     # M1_stem_* / M1_notes_* / M2a_* tokeniser
+  stopwords: "no"                    # stopwords::stopwords("no") for the default (nb) variant
+                                     # (quote it: unquoted `no` is YAML boolean false)
+  stopwords_by_variant: {nb: "no", en: "en"}
+  prompt_language: "Norwegian Bokmål"
+
+text:
+  variants:
+    activity: [primary]
+    activity_purpose: [primary, secondary]           # D-B6
+    activity_purpose_name: [primary, secondary, name]
+  default_variant: activity_purpose
+  join: "\n"
+  skip_if_identical: true
+
+# ============================ harness (values as the committed runs used) ============================
+llm:
+  provider: ollama
+  base_url: "http://localhost:11434"
+  model: "qwen3:14b"
+  temperature: 0
+  seed: 1
+  num_ctx: 2048
+  think: false
+  keep_alive: "5m"
+  request_timeout_sec: 120
+  openai_compat:
+    base_url: "http://localhost:11434/v1"
+    api_key_env: "OPENAI_API_KEY"
+
+embeddings:
+  provider: ollama
+  base_url: "http://localhost:11434"
+  model: "dengcao/Qwen3-Embedding-0.6B:Q8_0"
+
+run:
+  seed: 1
+  sample_size: 10000
+  nace_level: 2
+  dev_fraction: 0.10
+  subsample_target: 10000
+
+eval:
+  valid_divisions: null
+  exclude_divisions: ["00"]
+  topk: [1, 5, 10]
+
+m0b:
+  solver: LiblineaR_L2LR_ovr
+  cost_grid: [1.0, 3.0, 10.0, 30.0, 100.0]
+  tune_subsample_n: 100000
+  vocab:
+    ngram_max: 2
+    min_df: 5
+    max_terms: 200000
+
+m1:
+  max_terms: 50000                   # cosine tf-idf vocabulary cap (the committed default)
+
+bootstrap:
+  B: 1000
+  seed: 1
+
+calibrate:
+  method: isotonic
+  n_bins: 10
+
+paths:
+  train: "train_norwaydata_2026-01-13.parquet"
+  test: "test_norwaydata_2026-01-13.parquet"
+  klass_notes: "data/raw/klass/sn2025_v3218_nb.json"
+  class_enrich: "data/processed/class_enrich_v0.1.parquet"
+  text_enrich: "data/processed/doc_enrich_v0.3_subsample.parquet"
+  fasttext_tuning: "data/processed/fasttext_tuning.json"
+  processed: "data/processed"
+  cache_llm: "cache/llm"
+  runs: "runs"

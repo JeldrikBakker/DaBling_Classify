@@ -1,0 +1,27 @@
+# R/load_engine.R -- the SINGLE explicit load order for the whole project. Shiny's automatic R/
+# sourcing is disabled (R/_disable_autoload.R) because it is alphabetical and order-blind; here the
+# order is fixed once: registry + helpers first, then the method_*.R files (which call
+# register_method() at source time and so need registry loaded), then gui_actions and the mod_*.R
+# GUI modules last. app.R, scripts/*.R and the tests all call load_engine() instead of keeping their
+# own source lists, so the load order lives in exactly one place. No side effects at source time.
+
+load_engine <- function(root = NULL) {
+  if (is.null(root)) {
+    root <- getwd()
+    while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
+  }
+  order <- c(
+    # --- base / helpers (define functions only; no register_method() at source time) ---
+    "config", "project", "doc_text", "splits", "class_text", "contract", "registry", "runs", "proc_guard",
+    "metrics", "bootstrap", "calibrate", "coverage", "cost", "klass_notes", "text_enrich",
+    "llm_ollama", "hardware", "class_enrich", "report_views", "run_benchmark",
+    # --- methods (register_method() runs at source time -> registry must already be loaded) ---
+    "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext",
+    # --- GUI action layer + modules (last) ---
+    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark")
+  for (f in order) {
+    p <- file.path(root, "R", paste0(f, ".R"))
+    if (file.exists(p)) source(p, local = FALSE)   # into the global environment
+  }
+  invisible(root)
+}

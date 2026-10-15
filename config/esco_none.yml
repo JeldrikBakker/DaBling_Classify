@@ -1,0 +1,83 @@
+data:
+  id_col: esco_id
+  label_col: isco_code
+  split_col: ~
+  language_col: lang
+  text_roles:
+    primary: occupation
+    secondary: description
+labels:
+  labelled: yes
+  target_rule:
+    kind: truncate
+    n_chars: 2
+  exclude_codes: []
+classification:
+  source: none
+language:
+  code: en
+  stemmer:
+    snowball: english
+  stopwords: en
+  prompt_language: English
+text:
+  variants:
+    primary:
+    - primary
+    primary_secondary:
+    - primary
+    - secondary
+    full:
+    - primary
+    - secondary
+  default_variant: primary_secondary
+  join: |2+
+
+  skip_if_identical: yes
+run:
+  seed: 1
+  dev_fraction: 0.1
+  subsample_target: 1000
+  sample_size: 10000
+eval:
+  valid_divisions: ~
+  exclude_divisions: []
+  topk:
+  - 1
+  - 5
+  - 10
+bootstrap:
+  B: 1000
+  seed: 1
+calibrate:
+  method: isotonic
+  n_bins: 10
+m1:
+  max_terms: 50000
+m0b:
+  cost_grid:
+  - 1.0
+  - 3.0
+  - 10.0
+  - 30.0
+  - 100.0
+  vocab:
+    ngram_max: 2
+    min_df: 5
+    max_terms: 200000
+llm:
+  provider: ollama
+  base_url: http://localhost:11434
+  model: qwen3:14b
+  temperature: 0.0
+  seed: 1
+  num_ctx: 2048
+  think: no
+paths:
+  train: data/processed/esco/train.parquet
+  test: data/processed/esco/test.parquet
+  splits: splits/esco_none
+  class_text: data/processed/esco_none/class_text.parquet
+  processed: data/processed
+  cache_llm: cache/llm
+  runs: runs

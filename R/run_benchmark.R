@@ -1,0 +1,231 @@
+# R/run_benchmark.R -- the shared benchmark core. Both scripts/02_harness.R (CLI) and
+# gui_run_benchmark() call this, so the GUI and the CLI cannot drift apart (the parity test guards
+# the wiring: config, seed, order). Engine files + method files must be sourced before calling.
+# Behaviour is identical to the previous inline harness body; nothing here changed but the wrapping.
+# No side effects at source time.
+
+suppressMessages({library(arrow); library(data.table)})
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+
+# Runs one method/variant end-to-end and writes a run folder. Returns the run id, dir and metrics.
+run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
+                          mode = c("sample", "full"), sample_n = 10000L, predict_text = NA_character_,
+                          root = project_root()) {
+  mode <- match.arg(mode)
+  # the document-text variant defaults to the project's configured default variant (not a hard-wired
+  # "activity_purpose", which only exists for the Norwegian project).
+  if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- cfg$text$default_variant %||% "activity_purpose"
+  # refresh the hardware fingerprint's Ollama model block; robust if Ollama is down (NA fields).
+  if (exists("ensure_hardware_fingerprint"))
+    try(ensure_hardware_fingerprint(file.path(root, "runs", "hardware.json"),
+          cfg$llm$model %||% "qwen3:14b", cfg$llm$api_base %||% "http://localhost:11434"), silent = TRUE)
+  method <- get_method(method_id)
+  # classification.source = none: no class texts exist, so only supervised methods (needs_labels) run;
+  # the label-free methods score documents against class texts and cannot (point 7).
+  has_class <- proj_classification_source(cfg) != "none"
+  if (!has_class && !isTRUE(method$needs_labels))
+    stop(sprintf("method '%s' needs class texts, but classification.source is 'none' for this project; only supervised methods run.",
+                 method_id), call. = FALSE)
+  t_all <- proc.time()[["elapsed"]]
+  run <- start_run(cfg, method = method_id, mode = mode, label = text_variant)
+  cfg$.run_dir <- run$dir   # methods that persist a model on disk (e.g. fastText) write it here
+  cat(sprintf("run %s  method=%s  text=%s  mode=%s%s\n", run$id, method_id, text_variant, mode,
+              if (mode == "sample") sprintf(" (n=%d)", sample_n) else ""))
+
+  train_path <- proj_path(root, cfg$paths$train); test_path <- proj_path(root, cfg$paths$test)
+  if (mode == "sample") {
+    set.seed(cfg$run$seed)
+    samp_one <- function(path, out) {
+      d <- as.data.table(read_parquet(path)); if (nrow(d) > sample_n) d <- d[sample(.N, sample_n)]
+      write_parquet(d, out); out
+    }
+    train_path <- samp_one(train_path, file.path(run$dir, "sample_train.parquet"))
+    test_path  <- samp_one(test_path,  file.path(run$dir, "sample_test.parquet"))
+  }
+
+  # read the id + the text-role columns from config, map id -> internal orgnr, and build the document
+  # text with the project's rule (proj_doc_text); the variant selects which roles are concatenated.
+  id_col <- proj_id_col(cfg)
+  role_cols <- Filter(Negate(is.null),
+                      setNames(lapply(c("primary","secondary","name"),
+                                      function(r) proj_role_col(cfg, r)), c("primary","secondary","name")))
+  load_text <- function(path) {
+    d <- as.data.table(read_parquet(path,
+           col_select = tidyselect::all_of(c(id_col, unlist(role_cols, use.names = FALSE)))))
+    setnames(d, id_col, "orgnr")
+    vals <- lapply(role_cols, function(col) d[[col]])
+    d[, text := proj_doc_text(cfg, vals, text_variant)]
+    d[, .(orgnr, text)]
+  }
+
+  # ---- splits + valid divisions (D-B7 exclusion) ----
+  # Full-mode splits + class text are project-scoped so a second project cannot clobber the first's.
+  # cfg$paths$splits / cfg$paths$class_text default to the historical shared locations, so the
+  # Norwegian project (which sets neither) is byte-identical; other projects set project-specific paths.
+  splits_dir <- if (mode == "full") file.path(root, cfg$paths$splits %||% "splits") else file.path(run$dir, "splits")
+  ct_path    <- if (mode == "full") file.path(root, cfg$paths$class_text %||% "data/processed/class_text.parquet") else file.path(run$dir, "class_text.parquet")
+  t <- proc.time()[["elapsed"]]
+  sp <- make_splits(cfg, train_path = train_path, test_path = test_path, out_dir = splits_dir)
+  excl <- cfg$eval$exclude_divisions %||% character()
+  all_truth <- sort(unique(sp$test$div2))
+  valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
+  sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = splits_dir)
+  log_stage(run, "splits", proc.time()[["elapsed"]] - t)
+  cat(sprintf("splits: train=%d dev=%d test=%d | valid divisions=%d (excl %s) | subsample n=%d sum_w=%.0f\n",
+              sp$manifest$counts$train, sp$manifest$counts$dev, sp$manifest$counts$test,
+              length(valid_div), paste(excl, collapse = ","), sub$n, sub$sum_weights))
+
+  # ---- class texts (skipped entirely when classification.source = none) ----
+  t <- proc.time()[["elapsed"]]
+  ct <- if (has_class) build_class_text(cfg, train_path = train_path, out_path = ct_path)
+        else list(class_text = NULL, class_codes = NULL)
+  cfg$.class_codes <- ct$class_codes   # fine-code titles for the max-over-codes method
+  if (has_class) {
+    key <- proj_default_variant_key(cfg)          # the variant column the cosine methods read
+    klass_path <- proj_path(root, cfg$paths$klass_notes %||% "")
+    has_notes  <- nzchar(cfg$paths$klass_notes %||% "") && file.exists(klass_path)
+    if (has_notes) {                              # the Klass provider: official includes/excludes notes
+      cn <- build_class_codes_notes(ct$class_codes, klass_path, key)
+      cfg$.class_codes_notes      <- class_text_from_notes(cn, "notes_full", key)
+      cfg$.class_codes_notes_incl <- class_text_from_notes(cn, "notes_incl", key)
+      if (mode == "full") write_parquet(cn, file.path(root, "data/processed/class_notes_split.parquet"))
+    } else {                                      # no notes: M2a still works from titles + enrichment
+      cn <- codes_notes_from_titles(ct$class_codes, key)
+    }
+    ce_path <- proj_path(root, cfg$paths$class_enrich %||% "")
+    if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ce_path)) {
+      enrich <- as.data.table(read_parquet(ce_path))
+      cfg$.class_codes_m2a_kw   <- build_m2a_class_text(cn, enrich, "kw", key)
+      cfg$.class_codes_m2a_full <- build_m2a_class_text(cn, enrich, "full", key)
+    }
+  }
+  log_stage(run, "class_text", proc.time()[["elapsed"]] - t)
+
+  # ---- document text tables ----
+  train_text <- load_text(train_path); test_text <- load_text(test_path)
+  train_core <- merge(sp$train[split == "train" & div2 %in% valid_div], train_text, by = "orgnr")
+  dev_valid  <- merge(sp$train[split == "dev"   & div2 %in% valid_div], train_text, by = "orgnr")
+  cfg$.tuning <- list(docs = dev_valid[, .(doc_id = orgnr, text)], labels = dev_valid$div2)
+  cfg$.valid_div <- valid_div
+
+  # ---- fit ----
+  t <- proc.time()[["elapsed"]]
+  model <- method$fit(train_core[, .(doc_id = orgnr, text)], train_core$div2, ct$class_text, cfg)
+  log_stage(run, "fit", proc.time()[["elapsed"]] - t)
+
+  # ---- predict on the evaluation subsample (TEST read -> lockbox) ----
+  t <- proc.time()[["elapsed"]]
+  log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample")
+  if (!is.na(predict_text)) {
+    variant <- sub("^enriched_", "", predict_text)
+    enr <- as.data.table(read_parquet(file.path(root, cfg$paths$text_enrich %||%
+             "data/processed/doc_enrich_v0.3_subsample.parquet")))
+    raw_fb <- merge(sub$subsample[, .(orgnr)], test_text, by = "orgnr")
+    enr_sub <- merge(sub$subsample[, .(orgnr)], enr, by = "orgnr")
+    etext <- enriched_doc_text(enr_sub, variant, raw_fb)
+    sub_docs <- merge(sub$subsample[, .(orgnr)], etext, by = "orgnr")[, .(doc_id = orgnr, text)]
+  } else {
+    sub_docs <- merge(sub$subsample, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
+  }
+  pred <- method$predict(model, sub_docs, top_k = 10L)
+  code_universe <- setdiff(sort(unique(c(sp$train$div2, sp$test$div2))), excl)
+  validate_contract(pred, valid_codes = code_universe)
+  write_parquet(pred, file.path(run$dir, "predictions.parquet"))
+  log_stage(run, "predict", proc.time()[["elapsed"]] - t)
+
+  # ---- predict on the full valid test set (skipped in --predict-text mode) ----
+  t <- proc.time()[["elapsed"]]
+  if (is.na(predict_text)) {
+    log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid")
+    full_valid <- merge(sp$test[div2 %in% valid_div], test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
+    pred_full <- method$predict(model, full_valid, top_k = 10L)
+    write_parquet(pred_full, file.path(run$dir, "predictions_full.parquet"))
+    excl_recs <- sp$test[div2 %in% excl]
+    if (nrow(excl_recs)) {
+      excl_docs <- merge(excl_recs, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
+      pred_excl <- method$predict(model, excl_docs, top_k = 1L)
+      write_parquet(pred_excl[rank == 1L, .(doc_id, code, score)], file.path(run$dir, "predictions_excluded.parquet"))
+    }
+  } else pred_full <- pred
+  log_stage(run, "predict_full", proc.time()[["elapsed"]] - t)
+  cat(sprintf("%s: predictions subsample=%d full=%d (contract OK)\n", method_id, nrow(pred), nrow(pred_full)))
+
+  # ---- evaluation: metrics, uncertainty, calibration, coverage, cost ----
+  t <- proc.time()[["elapsed"]]
+  topk <- as.integer(cfg$eval$topk %||% c(1L, 5L, 10L))
+  truth <- sub$subsample[, .(doc_id = orgnr, true_code = div2)]
+  meta  <- sub$subsample[, .(doc_id = orgnr, weight, seen_in_train)]
+  dd <- build_eval_table(pred, truth, meta, topk)
+  mets <- compute_metrics_strata(dd, valid_div, topk)
+  boot <- bootstrap_metrics(dd, valid_div, B = as.integer(cfg$bootstrap$B),
+                            seed = cfg$bootstrap$seed, topk = topk)
+
+  dev_pred <- method$predict(model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L)
+  dev_tab <- merge(dev_pred[rank == 1L, .(doc_id, score, pred = code)],
+                   dev_valid[, .(doc_id = orgnr, true = div2)], by = "doc_id")
+  dev_cal  <- data.table(score = dev_tab$score,
+                         correct = as.integer(!is.na(dev_tab$pred) & dev_tab$pred == dev_tab$true), weight = 1)
+  test_cal <- data.table(score = dd$score1, correct = as.integer(dd$hit1), weight = dd$weight)
+  calrep <- calibration_report(dev_cal, test_cal, method = cfg$calibrate$method %||% "isotonic",
+                               n_bins = cfg$calibrate$n_bins %||% 10L)
+  cov <- coverage_curve(calrep$calibrated_score, dd$hit1, dd$weight)
+  mtim <- model$timings
+  cost <- cost_summary(run$stages, n_docs = data.table::uniqueN(pred$doc_id), llm = NULL,
+                       hardware_path = file.path(run$dir, "hardware.json"))
+  cost$fit_seconds <- unname(vapply(run$stages, function(s) if (s$stage == "fit") s$seconds else NA_real_, numeric(1)))
+  cost$fit_seconds <- cost$fit_seconds[!is.na(cost$fit_seconds)][1]
+  cost$method_timings <- mtim
+  log_stage(run, "evaluate", proc.time()[["elapsed"]] - t)
+
+  wshare <- dd[, .(w = sum(weight)), by = true][, .(true, share = w / sum(w))]
+  pop_share_largest <- max(wshare$share)
+  acc_w <- mets$overall$weighted$accuracy
+  check_ok <- if (method_id == "M0a_majority") isTRUE(abs(acc_w - pop_share_largest) < 1e-8) else NA
+
+  wj <- function(x, name) jsonlite::write_json(x, file.path(run$dir, name),
+                                               auto_unbox = TRUE, pretty = TRUE, null = "null")
+  if (!is.null(model$model_size_bytes)) cost$model_size_bytes <- model$model_size_bytes
+  wj(mets, "eval_metrics.json"); wj(boot, "eval_bootstrap.json"); wj(cost, "eval_cost.json")
+  wj(list(before = calrep$before[c("table","ece","brier")], after = calrep$after[c("table","ece","brier")],
+          calibrator_kind = calrep$calibrator$kind,
+          coverage_at_95 = cov$coverage_at_95, coverage_at_90 = cov$coverage_at_90), "eval_calibration.json")
+  write_parquet(cov$curve, file.path(run$dir, "coverage_curve.parquet"))
+  write_parquet(dd, file.path(run$dir, "eval_docs.parquet"))
+  write_parquet(dd[, .(w = sum(weight)), by = .(true, pred1)], file.path(run$dir, "confusion.parquet"))
+  write_parquet(mets$overall$weighted$per_division, file.path(run$dir, "per_division.parquet"))
+  if (!is.null(model$best_cost)) wj(list(best_cost = model$best_cost, cost_grid = model$cost_grid,
+       dev_accuracy = model$dev_accuracy, vocab_size = model$vocab_size,
+       n_train = model$n_train, timings = model$timings), "model_tuning.json")
+  if (!is.null(model$params))
+    wj(list(route = "CRAN fastText 1.0.8", params = model$params,
+            fit_seconds = model$fit_seconds, model_size_bytes = model$model_size_bytes,
+            model_size_mb = round((model$model_size_bytes %||% NA) / 1e6, 1)), "model_tuning.json")
+
+  cat(sprintf("metrics(weighted): acc=%.4f top5=%.4f top10=%.4f macroF1=%.4f wF1=%.4f | classes=%d\n",
+              acc_w, mets$overall$weighted$topk$top5, mets$overall$weighted$topk$top10,
+              mets$overall$weighted$macro_f1, mets$overall$weighted$weighted_f1,
+              length(mets$overall$valid_divisions)))
+  if (method_id == "M0a_majority")
+    cat(sprintf("HARD CHECK weighted-acc == pop share largest valid div: %.6f == %.6f -> %s\n",
+                acc_w, pop_share_largest, if (isTRUE(check_ok)) "OK" else "FAIL"))
+  if (!is.null(model$best_cost))
+    cat(sprintf("M0b: best_cost=%.3g grid=[%s] vocab=%d fit=%.1fs tune=%.1fs vec=%.1fs\n",
+                model$best_cost, paste(model$cost_grid, collapse = ","), model$vocab_size,
+                model$timings$fit, model$timings$tune, model$timings$vectorize))
+  cat(sprintf("calib=%s ECE %.4f->%.4f | coverage@>=95%%=%.3f @>=90%%=%.3f\n",
+              calrep$calibrator$kind, calrep$before$ece, calrep$after$ece,
+              cov$coverage_at_95, cov$coverage_at_90))
+
+  total <- proc.time()[["elapsed"]] - t_all
+  finish_run(run, extra = list(
+    method = method_id, text_variant = text_variant,
+    predict_text = predict_text %||% NA,
+    n_predictions = nrow(pred), subsample_n = sub$n,
+    subsample_sum_weights = sub$sum_weights, seen_share = sp$seen_share,
+    n_valid_divisions = length(mets$overall$valid_divisions),
+    weighted_accuracy = acc_w, weighted_macro_f1 = mets$overall$weighted$macro_f1,
+    pop_share_largest = pop_share_largest, hard_check_ok = check_ok,
+    best_cost = model$best_cost %||% NA, wall_seconds = total))
+  cat(sprintf("DONE %s %s in %.1fs -> %s\n", method_id, mode, total, run$dir))
+  invisible(list(run_id = run$id, run_dir = run$dir, metrics = mets, weighted_accuracy = acc_w))
+}

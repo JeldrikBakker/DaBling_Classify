@@ -1,0 +1,173 @@
+# config/schema.yml -- the PROJECT SCHEMA for the Classification Workbench (task 08).
+#
+# A "project" is one text-to-code classification problem expressed entirely as configuration:
+# which columns hold the id / text / label, how the evaluation label is derived, where the class
+# texts come from, the language + stemmer, the document-text rule, the evaluation settings and the
+# LLM. Nothing dataset-specific lives in the engine; it all lives in a config/<name>.yml that
+# conforms to this schema. `R/project.R::validate_project()` enforces it; the intake tab (task 08
+# part B) writes configs that conform to it; `config/norway_nace.yml` is the reference instance and
+# reproduces every committed Norwegian result byte-for-byte.
+#
+# This file is DOCUMENTATION (field -> meaning, allowed values, default). It is not itself a runnable
+# config. Every field marked (required) must be present; (optional) may be omitted and takes the
+# documented default. Types: str, int, num, bool, list, map, path (relative to project root), enum.
+#
+# The engine's internal canonical columns are `orgnr` (the document id) and `div2` (the derived
+# evaluation label / "division"); these names are historical and dataset-neutral -- a project maps
+# its OWN id/label columns onto them through `data.id_col` and `labels.target_rule`.
+
+# ============================================================================================
+# data -- where the records are and which columns carry which role
+# ============================================================================================
+data:
+  id_col: str            # (required) column holding a unique record id (mapped to internal `orgnr`)
+  label_col: str         # (required if labels.labelled) column holding the raw code/label
+  split_col: str|null    # (optional) column with values train/dev/test; null => use paths.train + paths.test
+  language_col: str|null # (optional) per-record ISO language code; null => language.code for all
+  text_roles:            # (required) map role -> source column. `primary` is required; others optional.
+    primary: str         # (required) the main description column (mapped internally; used for seen/unseen)
+    secondary: str|null  # (optional) supporting description
+    name: str|null       # (optional) the entity/company name
+    aux: list|null       # (optional) any further text columns, concatenated last
+
+# ============================================================================================
+# labels -- whether the data is labelled and how the evaluation label is derived
+# ============================================================================================
+labels:
+  labelled: bool         # (required) true if label_col carries a usable class; false => supervised methods only, run label-free? (no: label-free need class texts, supervised need labels -- see classification.source)
+  target_rule:           # (required if labelled) how div2 (the eval label) is derived from label_col
+    kind: enum           #   as_is | truncate | map
+    n_chars: int         #   (truncate) keep the first n characters of the code (NACE 2-digit => 2)
+    map_file: path       #   (map) a parquet/csv with columns (from, to) mapping raw code -> eval label
+  exclude_codes: list    # (optional) raw label values that are NOT a class (the "00" rule); default []
+  hierarchy: path|null   # (optional) parquet/csv (child, parent) parent map for future hierarchical eval
+
+# ============================================================================================
+# classification -- where the class texts come from (the class-text builder accepts any of these)
+# ============================================================================================
+classification:
+  source: enum           # (required) from_data | file | api | none
+  # Injected into the generic class-enrichment prompt (class_enrich_v0.2), so the prompt text stays
+  # dataset-neutral. name = the classification's human name; domain = what the units are.
+  name: str              # (optional) e.g. "Norwegian NACE (SN 2025)", "ISCO-08"
+  domain: str            # (optional) e.g. "economic activities", "occupations"
+  # source: from_data -- build class texts from title columns already in the training data
+  from_data:
+    code_col: str        #   the fine code column (e.g. the 4-digit NACE group code)
+    title_variants: list #   ordered list of {key: str, title_col: str}; the first key is the default
+                         #   class text. Each key becomes a class-text column `text_<key>` and a
+                         #   selectable variant for the cosine methods.
+  # source: file -- read class texts from a prepared file
+  file:
+    path: path           #   parquet/csv with columns: code, and one title column per variant
+    code_col: str
+    title_variants: list #   {key, title_col} as above
+    notes_incl_col: str  #   (optional) includes-notes column
+    notes_excl_col: str  #   (optional) excludes-notes column
+  # source: api -- fetch class texts from a classification API (currently: Statistics Norway Klass)
+  api:
+    provider: enum       #   klass
+    id: str              #   Klass classification id (e.g. sn2025)
+    version: str         #   Klass version id
+    language: str        #   Klass language code
+  # source: none -- no class texts; label-free methods are unavailable (greyed out in the GUI)
+
+  # optional enrichment layers stacked on the code titles (used by M1_notes_* and M2a_*)
+  notes: path|null       # (optional) official notes file (e.g. SN2025 notes json); only meaningful when notes exist
+  enrich: path|null      # (optional) LLM class-enrichment parquet (built by scripts/03_class_enrich.R)
+
+# ============================================================================================
+# language -- ISO code, stemmer, stopwords, prompt language name
+# ============================================================================================
+language:
+  # QUOTE every language code: unquoted `no` (Norwegian) is YAML boolean false, likewise `on`/`off`.
+  # Always write "no", "nb", "en", "nl" as quoted strings. validate_project() rejects a boolean here.
+  code: str              # (required) ISO code of the default text language, quoted (e.g. "nb", "en", "nl")
+  stemmer:               # (required) how to stem tokens for the stemmed cosine variant
+    snowball: str        #   a SnowballC language name (e.g. norwegian, english, dutch); OR
+    none: bool           #   {none: true} to disable stemming
+  stopwords: str         # (required) stopwords::stopwords() language for the default variant, QUOTED (e.g. "no", "en")
+  stopwords_by_variant: map  # (optional) per variant key -> stopwords language, values QUOTED (e.g. {nb: "no", en: "en"})
+  prompt_language: str   # (required if any LLM method) human name inserted for {language} in the prompts (e.g. "Norwegian Bokmål")
+
+# ============================================================================================
+# text -- the document-text rule (which roles are concatenated, in which order)
+# ============================================================================================
+text:
+  variants: map          # (required) variant name -> ordered list of roles, e.g.
+                         #   activity: [primary]
+                         #   activity_purpose: [primary, secondary]
+                         #   activity_purpose_name: [primary, secondary, name]
+  default_variant: str   # (required) which variant is the main one (the D-B6 text)
+  join: str              # (optional) separator between concatenated roles; default "\n"
+  skip_if_identical: bool # (optional) drop a role whose (lower-cased) value equals the previous kept role; default true
+
+# ============================================================================================
+# run -- harness / split defaults (existing section; documented here)
+# ============================================================================================
+run:
+  seed: int              # (required) master seed
+  dev_fraction: num      # (required) fraction of TRAIN carved into dev, stratified on div2
+  subsample_target: int  # (required) evaluation subsample target size (D-B5)
+  sample_size: int       # (optional) default N for --sample mode
+
+# ============================================================================================
+# eval -- evaluation label universe + top-k (existing section)
+# ============================================================================================
+eval:
+  valid_divisions: list|null  # (optional) explicit valid label set; null => all truth labels
+  exclude_divisions: list     # (optional) labels excluded from every metric (the 00 rule); default []
+  topk: list                  # (required) k values for top-k accuracy, e.g. [1, 5, 10]
+
+# ============================================================================================
+# bootstrap / calibrate -- uncertainty + calibration (existing sections)
+# ============================================================================================
+bootstrap:
+  B: int                 # (required) bootstrap resamples
+  seed: int              # (required) bootstrap seed
+calibrate:
+  method: enum           # (optional) isotonic | platt; default isotonic
+  n_bins: int            # (optional) reliability bins; default 10
+
+# ============================================================================================
+# m0b / m1 -- method hyper-parameters (existing sections; optional, methods have defaults)
+# ============================================================================================
+m0b:
+  cost_grid: list        # LiblineaR cost grid (tuned on dev)
+  tune_subsample_n: int
+  vocab: {ngram_max: int, min_df: int, max_terms: int}
+m1:
+  max_terms: int         # tf-idf vocabulary cap for the cosine methods; default 50000
+
+# ============================================================================================
+# llm / embeddings -- provider, model, options, prompt versions (existing sections)
+# ============================================================================================
+llm:
+  provider: enum         # ollama | openai_compat
+  base_url: str
+  model: str
+  temperature: num       # must be 0
+  seed: int
+  num_ctx: int
+  think: bool            # must be false
+  prompt_versions: map   # (optional) {class_enrich: v0.1, doc_enrich: v0.3}
+embeddings:
+  provider: enum
+  base_url: str
+  model: str
+
+# ============================================================================================
+# paths -- files relative to project root (existing section)
+# ============================================================================================
+paths:
+  train: path            # (required unless data.split_col) training file (parquet)
+  test: path             # (required unless data.split_col) test file (parquet)
+  data: path             # (optional) single file when data.split_col is set (else train/test)
+  splits: path           # (optional) project-scoped full-mode splits dir; default "splits"
+  class_text: path       # (optional) project-scoped class-text parquet; default data/processed/class_text.parquet
+  klass_notes: path      # (optional) official notes file (mirror of classification.notes)
+  class_enrich: path     # (optional) LLM class enrichment parquet
+  text_enrich: path      # (optional) LLM text enrichment parquet
+  processed: path        # (optional) default data/processed
+  cache_llm: path        # (optional) default cache/llm
+  runs: path             # (optional) default runs
