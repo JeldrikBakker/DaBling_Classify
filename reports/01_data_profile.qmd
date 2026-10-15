@@ -1,0 +1,193 @@
+---
+title: "01 — Data profile (S1): Norwegian business register"
+subtitle: "NACE rev 2.1 classification — descriptive profile of train/test"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    df-print: kable
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+# Quarto runs chunks from the .qmd's directory; walk up to the project root
+# (marked by renv.lock) so relative paths to scripts/ and the parquet files resolve.
+root <- getwd()
+while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
+setwd(root)
+library(data.table)
+library(knitr)
+source("scripts/01_profile.R")
+rds <- "data/processed/profile_01.rds"
+P <- if (file.exists(rds)) readRDS(rds) else run_profile()
+pc <- function(x) sprintf("%.2f%%", 100 * x)
+f  <- function(x) formatC(x, format = "d", big.mark = " ")
+```
+
+This report describes the data only. It draws **no** conclusions about which
+classification method to use. Anything that could bias evaluation is flagged.
+
+## 1. Schema (17 columns)
+
+```{r schema}
+interp <- c(
+  orgnr                 = "Norwegian org. number — unique register ID (not a feature).",
+  company_name          = "Registered company name — short text feature.",
+  company_activity      = "Free-text description of activity — primary text feature.",
+  company_purpose       = "Stated purpose / objects clause — longer text, sometimes empty.",
+  language              = "Written form of Norwegian used (Bokmål / Nynorsk).",
+  number_of_employees   = "Employee headcount (integer).",
+  orgform               = "Legal-form code (e.g. AS, ENK).",
+  orgform_name_nb       = "Legal-form name (Norwegian).",
+  orgform_name_en       = "Legal-form name (English).",
+  date_of_incorporation = "Incorporation date (stored as string).",
+  website               = "Company website URL (often missing).",
+  sector_code           = "Institutional (national-accounts) sector code.",
+  sector_name_nb        = "Institutional sector name (Norwegian).",
+  sector_name_en        = "Institutional sector name (English).",
+  nace_21_code          = "NACE rev 2.1 industry code, full depth NN.NN — the TARGET.",
+  nace_21_name_nb       = "NACE class title (Norwegian Bokmål).",
+  nace_21_name_en       = "NACE class title (English)."
+)
+sch <- copy(P$schema)
+sch[, interpretation := interp[column]]
+kable(sch, col.names = c("Column", "Type", "One-line interpretation"))
+```
+
+## 2. Row counts
+
+- **Train:** `r f(P$rows$train)` rows
+- **Test:** `r f(P$rows$test)` rows
+
+## 3. NACE target (`nace_21_code`)
+
+- Format: `NN.NN` (regex `` `r P$nace$format_regex` ``), e.g. `r paste(P$nace$example_codes, collapse=", ")`.
+- Distinct **full-depth** codes: train **`r P$nace$n_distinct_full_train`**, test **`r P$nace$n_distinct_full_test`**.
+- Codes failing to parse: train **`r P$nace$n_fail_parse_train`**, test **`r P$nace$n_fail_parse_test`**.
+- The 2-digit **division** is the two digits before the dot. Distinct 2-digit divisions:
+  train **`r P$nace$n_div2_train`**, test **`r P$nace$n_div2_test`**.
+
+## 4. 2-digit class distribution
+
+- Share of the **10 largest** divisions (train): **`r pc(P$class$top10_share_train)`** — highly imbalanced.
+- Divisions with **< 50** train records: **`r P$class$n_lt50`**; **< 100**: **`r P$class$n_lt100`**; **< 500**: **`r P$class$n_lt500`**.
+- Train and test share the same 2-digit class set: **`r P$class$same_class_set`**.
+  `r if (length(P$class$in_train_not_test)) paste0("Only in train: ", paste(P$class$in_train_not_test, collapse=", "), ".") else ""`
+  `r if (length(P$class$in_test_not_train)) paste0("Only in test: ", paste(P$class$in_test_not_train, collapse=", "), ".") else "No division occurs in test but not train (test ⊆ train)."`
+
+```{r barplot, fig.width=11, fig.height=5}
+op <- par(mar = c(5,4,2,1))
+barplot(P$dist2$n_train, names.arg = P$dist2$div2, las = 2, cex.names = 0.55,
+        col = "steelblue", border = NA, ylab = "n records (train)",
+        main = "2-digit NACE division frequency (train, sorted)")
+par(op)
+```
+
+Full distribution (train vs test), top 25 by train frequency:
+
+```{r disttable}
+d <- copy(P$dist2)
+d[, `:=`(share_train = pc(share_train), share_test = pc(share_test))]
+kable(head(d, 25), col.names = c("Div", "n train", "share train", "n test", "share test"))
+```
+
+## 5. Text fields (train)
+
+```{r texttable}
+tf <- rbindlist(lapply(names(P$text), function(nm) {
+  x <- P$text[[nm]]
+  data.table(field = nm,
+             blank = pc(x$share_blank),
+             `<3 tokens` = pc(x$share_under3),
+             `tok p25` = round(x$tok_quantiles[3]),
+             `tok p50` = round(x$tok_quantiles[4]),
+             `tok p75` = round(x$tok_quantiles[5]),
+             `tok p90` = round(x$tok_quantiles[6]),
+             `tok p99` = round(x$tok_quantiles[7]),
+             `tok max` = round(x$tok_quantiles[8]))
+}))
+kable(tf)
+```
+
+### Language
+
+The dataset's own `language` field (written form of Norwegian):
+
+```{r langfield}
+kable(P$lang_field, col.names = c("language", "n"))
+```
+
+Independent detector — **`r P$lang_detect$detector`** — on `r P$lang_detect$n` random activity texts:
+
+```{r langdetect}
+if (!is.null(P$lang_detect$table)) {
+  dd <- copy(P$lang_detect$table); dd[, share := pc(share)]
+  kable(head(dd, 10), col.names = c("detected", "n", "share"))
+}
+```
+
+> **Caveat:** textcat's n-gram profiles do not separate Norwegian Bokmål from Danish
+> (the two are orthographically very close), so most Bokmål text is labelled "danish".
+> The signal to take from this is that the corpus is ~99% a mainland-Scandinavian language
+> (Danish/Norwegian/Swedish cluster) with **negligible English** — consistent with the
+> `language` field. It is not evidence of actual Danish content.
+
+## 6. Duplicates (activity text)
+
+```{r duptable}
+d <- P$dup
+dt <- data.table(
+  scope = c("Train — exact", "Test — exact", "Train — near (normalised)", "Test — near (normalised)"),
+  `dup records` = c(d$train_exact$n_dup_records, d$test_exact$n_dup_records,
+                    d$train_near$n_dup_records, d$test_near$n_dup_records),
+  share = c(pc(d$train_exact$share_dup_records), pc(d$test_exact$share_dup_records),
+            pc(d$train_near$share_dup_records), pc(d$test_near$share_dup_records)))
+kable(dt)
+```
+
+**Cross-split (evaluation leakage flag).** Test rows whose activity text also occurs in train:
+
+- exact: **`r f(d$cross$n_test_rows_in_train_exact)`** rows = **`r pc(d$cross$share_test_in_train_exact)`** of test;
+- normalised: **`r f(d$cross$n_test_rows_in_train_near)`** rows = **`r pc(d$cross$share_test_in_train_near)`** of test;
+- distinct activity strings shared by both splits: **`r f(d$cross$n_shared_distinct_exact)`**.
+
+> ⚠️ **This directly affects evaluation.** ~`r pc(d$cross$share_test_in_train_exact)` of test
+> records carry an activity text that is verbatim present in train. Much of this is short
+> boilerplate shared across many firms (see §7). A pure lookup/memorisation method could
+> score deceptively high; metrics must be read with this in mind, and de-duplication or
+> boilerplate handling considered in later tasks.
+
+## 7. Oddities
+
+- Records with a company **name** matching the word "test": **`r P$odd$test_looking_name`**; with such **activity** text: **`r P$odd$test_looking_act`**.
+- Max tokens in an activity text: **`r P$odd$max_tokens_activity`**.
+- Full-depth codes with no English name: **`r P$odd$na_name_en_codes`**.
+
+Most frequent activity texts (train) — boilerplate that drives the duplicate rate:
+
+```{r topact}
+kable(head(P$odd$top_activity_train, 10), col.names = c("activity text", "n"))
+```
+
+## 8. NACE class descriptions available
+
+A search of the base prototype folder (`10867983/`) and the reference project
+(`C:/Users/Gebruiker/Documents/dabling/`) for description sources (xlsx/csv/parquet with
+NACE titles or explanatory notes) found **none**: the base holds only OpenAI smoke-test
+JSON, and dabling holds only test fixtures and benchmark JSON — nothing NACE-related.
+
+The only class descriptions available are **embedded in the parquet files**:
+
+- `nace_21_name_nb` — NACE class **title** in Norwegian Bokmål,
+- `nace_21_name_en` — NACE class **title** in English,
+
+both at **full depth (NN.NN)** for **NACE rev 2.1**. These are short titles only — there
+are **no explanatory notes / inclusion-exclusion texts**, and (per instructions) nothing
+new was downloaded. `r P$odd$na_name_en_codes` full-depth code(s) have a missing English title.
+```

@@ -1,0 +1,835 @@
+# DECISIONS
+
+Methodological and setup decisions a reviewer might question. Newest first.
+
+## 2026-09-06 — Task 08 Part C: generic class prompt, docs, parity; second dataset's ladder completed
+
+- **D-B28 The class-enrichment prompt is generic; the label-free ladder runs on the second dataset.**
+  - **Point 8** — `prompts/class_enrich_v0.2.md` removes the keyword **floor** ("as many as the title
+    and notes support, at most 25; never repeat or pad") and takes the **classification name, the unit
+    domain and the output language from the project config** (`classification.name`,
+    `classification.domain`, `language.prompt_language`) — the prompt text itself is dataset-neutral.
+    `scripts/03_class_enrich.R` is now config/prompt-driven (`--config` / `--prompt`): codes come from
+    `build_class_text()` (the codes that occur in the data), notes are attached only when the project
+    has a Klass notes file, else "None". The M2a assembly (`build_m2a_class_text` /
+    `class_text_from_notes`) now writes the project's **default-variant** column and works **without
+    notes** (`codes_notes_from_titles`), so `run_benchmark` builds M2a for any project. Ran v0.2 on
+    **ESCO** (417 fresh calls over 420 ISCO codes, **0 invalid JSON**, 282k tokens, 22.4 min → cached);
+    added **M2a_kw (0.344)** and **M2a_full (0.364)** to the ESCO run and report, completing the
+    label-free ladder there (M0a 0.092 → M1_nb 0.111 → M1_nb_maxcode 0.124 → M1_stem 0.351 → M2a_kw
+    0.344 → M2a_full 0.364; supervised M0b 0.610). The **Norwegian v0.1 artefact is untouched**;
+    Norway M2a_full re-verified **byte-identical** (acc 0.3708) after the M2a refactor. The doc-enrich
+    (M2b/M2c) prompt takes language via `render_user({language})` from the config too; the committed
+    Norwegian `doc_enrich_v0.3` spells the language out (reference) and the text side is not run for ESCO.
+  - **Point 9** — `README.md` gains a "Projects" section (the concept, how to create a project through
+    the intake, what a config declares); `CLAUDE.md` gains the **genericity hard rule** (nothing
+    dataset-specific outside `config/`, the Klass provider and the fixture; method ids are identifiers).
+  - **Point 10** — `test-gui-parity.R` gains the **ESCO** project (sample-mode CLI vs GUI parity);
+    `test-configs.R` loads **every** `config/*.yml`, validates it against the schema, and builds document
+    text and class text without error.
+- **Acceptance criteria.** (1) The genericity grep over the **live engine** (`R/*.R` minus the Klass
+  provider) is **clean**; the only remaining dataset-specific text is in `config/*.yml`, `R/klass_notes.R`
+  (Klass provider), the tests' fixture, the gated Norway-analysis chunks of the report, and the one-off
+  Norwegian reproducibility scripts in `scripts/`. (2) All four Norwegian regression methods reproduce
+  **byte-identically** from `config/norway_nace.yml` and the canonical splits sha256 is unchanged.
+  (3) A second, non-NACE dataset goes **file → report through the GUI without a code change** — the
+  genericity fixes are complete, so a fresh project now needs no engine edit (ESCO's full ladder,
+  including the M2a rung, runs and renders). (4) `classification.source = none` works. (5) The intake
+  writes a config `validate_project()` accepts that a script runs without the GUI.
+
+## 2026-09-06 — Task 08 Part B: data-intake tab + a second (non-NACE) dataset end-to-end
+
+- **D-B27 The Project & data tab is a data-intake flow on the engine.** `R/intake.R` holds the
+  testable core — read a preview (csv/parquet, path or upload), infer a column mapping, build a
+  schema-conforming project config from the intake choices (`intake_build_config`), save it as
+  `config/<name>.yml` (`intake_save_config`, validated), a **generic profiler** (`profile_project`,
+  the task-01 profiler made dataset-agnostic: row counts, label distribution via the target rule,
+  per-role text stats, cross-split leakage), and `make_project_splits` (respects a `split` column,
+  else the two files). `R/mod_project.R` is a thin GUI over these (existing projects open from the
+  selector); `R/gui_actions.R` adds `gui_new_project` / `gui_profile_project` / `gui_project_splits`.
+  Acceptance met: the intake writes a config `validate_project()` accepts and a script runs it without
+  the GUI (`tests/testthat/test-intake.R`).
+- **Second dataset — candidates considered (point 5).** Requirement: public, labelled, non-NACE,
+  ideally a survey-answer coding set; synthetic BOTU only as a last-resort smoke test.
+  - *ISCO/COICOP labelled survey answers* — the ideal, but public **microdata is confidential** and not
+    downloadable; SurveyCodings.org offers coding *tools*, not labelled answers.
+  - *Class dictionaries* (ISCO-08 structure, `occupationMeasurement::isco_08_en`, COICOP titles) — one
+    text per code ⇒ **degenerate splits** (no multiple documents per class), rejected.
+  - *AG News* (the prototype demo) — public + labelled but **topic** classification, not official-
+    statistics coding, not WP10; rejected.
+  - *Synthetic BOTU* — the fallback smoke test, not needed here.
+  - **Chosen: ESCO occupations → ISCO-08** (`danieldux/ESCO` on Hugging Face, `esco_occupations.jsonl`).
+    It won because it is public, labelled, non-NACE, official-statistics-relevant, has **many
+    occupations per code** (real imbalance), a **different language** (English) and **entirely different
+    column names** — exactly what a genericity test needs. Provenance: URL
+    `https://huggingface.co/datasets/danieldux/ESCO/resolve/main/esco_occupations.jsonl`, fetched
+    2026-09-06, sha256 `dec242a73229a58c…`, 3017 records. `scripts/prepare_esco.R` builds document =
+    occupation (+ description), label = 4-digit ISCO code (target rule truncates to the 2-digit
+    sub-major group, as NACE→2-digit), class titles = official ISCO group titles → 2276 train / 741
+    test, 436 codes, 43 groups. The config was created **through the intake** (`config/esco_isco.yml`);
+    the data are gitignored (`data/raw/`, `data/processed/`), only the config is committed.
+- **Point 6 — ran the ladder + M0b on ESCO full-mode and rendered the report; genericity bugs found
+  (each missed in Part A), all fixed:**
+  1. Full-mode splits + class text were written to the shared `root/splits` / `data/processed/` → now
+     **project-scoped** (`cfg$paths$splits` / `cfg$paths$class_text`; default = the old shared paths, so
+     Norway stays byte-identical).
+  2. `run_benchmark`/`gui_run_benchmark` defaulted `text_variant = "activity_purpose"` (nonexistent for
+     other projects) → default to `cfg$text$default_variant`.
+  3. `M0b` required an `m0b` config section (tf-idf ngram) → `fit_m0b` now defaults the params (Norway
+     sets them, so unchanged); the intake also writes an `m0b` block.
+  4. `gui_render_report` **ignored** its `run_dirs` argument and always rendered every run (mixing
+     projects) → it now passes `execute_params(runs=…)`; `resolve_report_runs(NULL)` filters to the
+     newest run's project so an unfiltered report is coherent.
+  5. `benchmark_report.qmd` was pervasively Norway-specific → "83 divisions" made dynamic; the setup
+     table reads the run's **project** manifest (from the run's own `config.yml`); confusion / per-label
+     / reliability use `find_any` (variant-agnostic); the enrichment-ladder, 2×2 text-design, ablation,
+     learning-curve and register error-analysis chunks are gated behind `norway_report`; the paired and
+     hardcoded-test-parquet chunks are guarded. The ESCO report renders with the generic panels only
+     (43 labels, ESCO splits, no Norwegian methods).
+  6. The benchmark tab's Text-field selector was hard-wired to the NACE variants → an app-wide
+     `active_cfg` now flows from the Project tab to the Benchmark tab, which offers the **active
+     project's** variants and runs the active project's config.
+  7. Paths were assumed root-relative → `proj_path()` accepts absolute paths too (relative unchanged).
+  8. The **LLM class-enrichment rung** (M2a) needs a generic class prompt; the committed
+     `class_enrich_v0.1` is Norwegian (NACE/Bokmål). This prompt-genericity gap is deferred to Part C
+     point 8 (a generic `v0.2`, run on the second dataset), as the task specifies. ESCO ladder (weighted
+     acc): M0a 0.092, M1_nb 0.111, M1_nb_maxcode 0.124, M1_stem_maxcode 0.351, M0b 0.610.
+- **Point 7 — `classification.source = none` works.** `config/esco_none.yml` (created via the intake)
+  loads, profiles, splits and runs the **supervised** methods (M0a 0.092, M0b 0.610); the **label-free**
+  methods (which score against class texts) are refused by the engine with a clear reason and **greyed
+  out** in the benchmark picker (`available_methods()$needs_class_text` + the shared `active_cfg`).
+- **Norway byte-identity preserved throughout:** every engine change kept relative-path behaviour, so
+  the Norwegian M0a stays md5-identical and the canonical splits sha256 is unchanged.
+
+## 2026-09-06 — Task 08 Part A: project abstraction + config-driven engine (genericity restored)
+
+- **D-B26 A project is a config; the engine reads columns and rules from it.** `config/schema.yml`
+  documents every field; `R/project.R::validate_project()` enforces it and the `proj_*()` accessors are
+  the single place the engine reads a project's id/label/text columns, target rule, class-text variants,
+  stemmer, stopwords and prompt language. The engine keeps two **internal canonical columns** — `orgnr`
+  (id) and `div2` (derived eval label) — onto which a project maps its own columns (`data.id_col`,
+  `labels.target_rule`); these two names are dataset-neutral placeholders, not in the genericity grep set.
+- **Refactored to read from config (point 2):** `doc_text` rule → `proj_doc_text()` (the D-B6 fold
+  generalised: first role as-is, second skipped when identical, further roles appended when non-empty —
+  verified byte-identical to the old `build_doc_text_variant`); `splits.R` id/label/target + seen/unseen
+  (`proj_normalise_text`); `class_text.R` builds `text_<key>` columns from `classification.*.title_variants`;
+  the cosine methods select the class-text column and stopwords **by variant key** and take the stemmer from
+  `language.stemmer`; `run_benchmark` reads the role columns from config; the `{language}` prompt slot is
+  filled from `language.prompt_language` (additive — committed prompts that spell out the language have no
+  slot, so cache keys are unchanged).
+- **Grep (point 2) — remaining dataset-specific occurrences, all justified:** (a) `R/klass_notes.R` — the
+  **Klass provider** (SN2025 note parsing, `text_nb/text_en`, Bokmål), explicitly exempt; (b) method **ids**
+  `M1_nb`, `M1_en`, `*_maxcode` — historical identifiers runs/tests key on (logic is config-driven); (c)
+  `config/norway_nace.yml` — the project config, exempt; (d) the tests' **fixture** and the fixture-derived
+  test configs, exempt; (e) one-off `scripts/*.R` (task 00/01/04/05/07/08, `gen_results_*`) that produced the
+  already-committed Norwegian artefacts — reproducibility scripts, not the engine/GUI runtime. The live
+  engine (`R/*.R` minus the Klass provider) is otherwise clean; the enrichment-tab class-text preview was
+  made generic (shows every `text_*` column).
+- **Regression gate (point 3): 4/4 byte-identical.** Running `M0a_majority`, `M1_nb_maxcode`,
+  `M1_stem_maxcode`, `M2a_full_maxcode` in full mode from `config/norway_nace.yml` reproduces the committed
+  runs' `eval_metrics.json` **byte-for-byte** (md5-identical).
+- **YAML gotcha found + guarded.** Unquoted `no` is YAML 1.1 boolean `false`, so `stopwords: no` silently
+  became `FALSE` and disabled stopwords (M1 acc 0.284 → 0.261 on the first run). Fixed by quoting `"no"` in
+  `norway_nace.yml`; `validate_project()` now rejects a non-string `language.stopwords` with a message that
+  names the trap. `config/norway_nace.yml` and `config/schema.yml` are committed exceptions to the
+  `config/*.yml` gitignore (they carry no secrets).
+
+## 2026-09-06 — Report link served over http (browser-safe)
+
+- **D-B25 The "open report" link is served over http, not `file://`.** The rendered report lives on
+  disk, and the GUI link used a bare `href="benchmark_report.html"` which the browser resolved to a
+  `file://` URL — blocked from an http page, so it opened two empty popups (RStudio viewer + browser)
+  and never the report. Fix: `app.R` registers `shiny::addResourcePath("reports", <root>/reports)` at
+  start-up, the link is now `/reports/<file>.html` with `target="_blank"`, and a `downloadButton`
+  offers the same file (browser-safe fallback via a `downloadHandler` that copies the rendered HTML).
+  Verified headless against a running app (not the RStudio viewer): `GET /reports/benchmark_report.html`
+  returns **200** with the full 1 631 039-byte report; the app root also serves 200.
+
+## 2026-09-05 — Dashboard & report performance (precomputed views + paired-bootstrap cache)
+
+- **D-B24 Views are precomputed once; paired bootstraps are cached.** The Results panels and the
+  report re-derived every view from the raw per-doc predictions on each read, and the 32 paired
+  bootstraps (`B=1000`) were re-run on every render / GUI interaction (~35 s each). In the GUI that
+  paired bootstrap ran on the single Shiny thread, which is what made the confusion panel "hang" — it
+  waited behind the bootstrap. Fixes:
+  - **P1** `finish_run()` writes six small JSON views per run (strata / per_division / confusion_top20
+    / coverage_curve / reliability / block00.json) via `build_run_views()`; the `rv_` functions read
+    only these. An old run with no JSON builds it once on first read, then reuses it. Written at
+    `digits = 10` (faithful to the raw double). The full confusion stays available as
+    `confusion.parquet`; view artefacts live in the (gitignored) run folders.
+  - **P2** each paired bootstrap is cached under `runs/paired_cache/<hash>.json`, keyed on
+    `(run A, run B, metric, B, seed, valid divisions)`; `cached_paired_bootstrap()` reads the cache and
+    computes only on a miss. `valid_divisions` defaults to run A's `eval_metrics` so the GUI and the
+    report produce the **same key** and share cache entries. The report's run resolution and the exact
+    pair list now live in `report_views.R` (`resolve_report_runs`, `report_run_index`, `report_pairs`)
+    so `scripts/09_perf_precompute.R` primes exactly the runs / keys the report reads.
+  - **P3** measured on this machine (28 full runs): report render **1045.3 s → 13.4 s** (well under the
+    1-minute target); confusion view ~12 ms → ~4 ms; the paired panel (the freeze's real cause)
+    ~34 530 ms live → ~10 ms on a cache hit. Details in `docs/perf_dashboard.md`.
+  - **P4** the change must not move a single number — it only relocates computation. `scripts/
+    10_report_repro_check.R` diffs every table cell of the before/after renders: **IDENTICAL, 0
+    differences across 11 tables**. (Plots are base64 images, not compared; the report's per-division /
+    confusion tables are still computed inline from parquet.)
+
+## 2026-09-05 — Dashboard hardening (background-job hygiene, robust results panels)
+
+- **D-B23 One background job at a time, app-wide, and no half-written run can wedge a panel.** The
+  Benchmark tab could be broken three ways: Run with no method selected, several runs started back to
+  back, or an app restart while a `callr` process was still writing a run folder. Fixes:
+  - **F1** `R/proc_guard.R::abort_incomplete_runs()` marks every timestamped run folder that has no
+    `summary.json` (and no marker yet) with an `ABORTED` file; run after killing orphans and at app
+    start. On the machine this round it marked **9** half-written folders after 7 orphaned `callr`
+    workers (children of a dead VS Code R session) were terminated.
+  - **F2** a shared `job` reactiveValues plus a pid file (`runs/gui_job.pid`) enforce **one** GUI job
+    at a time: a status bar `busy: <action> since <time>` shows on every tab, all Run buttons are
+    disabled while a job runs (`shinyjs::toggleState` gated on `job_busy()`), and at start
+    `find_live_job()` detects a job still alive from a previous session (tasklist by pid) and offers
+    **wait** or **terminate** (terminate also aborts its folder).
+  - **F3** the Benchmark Run button is enabled only with ≥1 method selected; `output$methodpick`
+    says *"Select at least one method above to enable Run."* when none is.
+  - **F4** the shared report views (`R/report_views.R`) now guard on `.run_ok(dir)` — present
+    `eval_metrics.json` **and** no `ABORTED` marker — so an incomplete/aborted folder is **skipped
+    with a visible `run <id>: incomplete (aborted)` note** (a note row in tables, a note in plots)
+    instead of erroring or leaving an eternal spinner. This holds for comparison, seen/unseen,
+    paired, per-division, confusion, 00-block and the coverage/reliability plots. Each `rv_` function
+    has a test against an empty **and** an ABORTED run-map (`tests/testthat/test-report-views.R`).
+    Full suite **45/0** (16 benign warnings: `git`/`ollama` absent in the parity temp dir).
+  - **F5** "Render report" **always** gives feedback. A `rstate` reactive holds `idle` → `busy` →
+    the `gui_render_report()` result. The link area shows *"Not rendered yet."* **only** in `idle`
+    (before the first click); a click flips it to a spinner (`busy`), then to the link+path on
+    success or a red `render failed: <message>` on failure. `gui_render_report()` is wrapped in
+    `tryCatch` so even a thrown error becomes an error-with-message, never a silent no-op; a click
+    with no runs selected warns instead of rendering an empty report.
+  - **F6** every registered method now carries a **human-readable label** (`register_method`'s label
+    field), e.g. `M2a_full_maxcode` → *"+ LLM keywords, notes and examples"*, `M1_nb` → *"Title
+    similarity (TF-IDF cosine)"*. The GUI and the report show `name (id)` — the readable name leads,
+    the technical id stays visible (the method picker puts the id in small grey text under the name;
+    tables put it in parentheses, the kable/DT equivalent of a tooltip). `.method_label()` in
+    `report_views.R` reads the label from the registry (`available_methods()`); the report sources
+    `load_engine()` so those names resolve there too, falling back to the bare id if the registry is
+    absent. **Run folders, `summary.json$method`, the lockbox and every test still key on the id** —
+    only the display changed. Labels asserted in `test-report-views.R`.
+
+## 2026-09-05 — Single explicit engine load order (Shiny autoload bug fix)
+
+- **D-B22 One load order in one place.** Shiny's `runApp()` auto-sources `R/` **alphabetically**
+  (`loadSupport`), which loaded `method_fasttext.R` (it calls `register_method()` at source time)
+  **before** `registry.R` → error. Fix: `R/_disable_autoload.R` disables that auto-loading, and
+  `R/load_engine.R::load_engine()` sources the engine in one fixed order — registry + helpers first,
+  then the `method_*.R` files, then `gui_actions` and the `mod_*.R` modules last. **`app.R`,
+  `scripts/*.R` and the full-engine tests all call `load_engine()`** instead of keeping their own
+  source lists, so the order lives in exactly one place. Verified headless: `load_engine()` runs
+  clean (11 methods register) and `shiny::shinyAppDir(".")` returns a valid app object; full test
+  suite 130/0. (Also fixed the Benchmark method picker: `available_methods()` returns a data.table,
+  not ids.)
+- **renv out-of-sync resolved.** `renv::status()` showed one real mismatch — **RColorBrewer**
+  recorded as `1.1.3` but installed as `1.1-3` (a bad version string from an earlier `renv::record`).
+  `renv::snapshot(type = "all")` rewrote the lockfile to match the installed library (RColorBrewer
+  1.1.3 → 1.1-3, plus 5 previously-unrecorded installed packages, 167 → 172). The remaining
+  `renv::status` "inconsistent (used = n)" note lists recommended R packages (MASS, survival, …) and
+  test/dev tools (testthat, waldo, …) that are correctly recorded but not auto-detected as direct
+  dependencies — benign, left as is.
+
+## 2026-09-05 — Task 04 Part C: Benchmark tab, shared core, reproducibility proof
+
+- **D-B21 The harness core is a shared `run_benchmark()`** (`R/run_benchmark.R`). `scripts/02_harness.R`
+  is now a thin CLI wrapper that parses args and calls it; `gui_run_benchmark()` calls the same
+  function. So the GUI and the CLI cannot drift apart, and the **parity test**
+  (`tests/testthat/test-gui-parity.R`) guards the wiring (config, seed, order): a CLI-core run and a
+  `gui_run_benchmark()` run produce **byte-identical `eval_metrics.json`** — verified on the synthetic
+  fixture (M0a, M1_nb) and on the real data in sample mode (M0a, M0b, M1_nb), **PASS 5 / FAIL 0**.
+- **`R/report_views.R`: read-only run-folder views shared by the Benchmark tab and the Quarto report**
+  (`rv_comparison`, `rv_strata`, `rv_per_division`, `rv_confusion`, `rv_block00`, `rv_coverage_plot`,
+  `rv_reliability_plot`, `rv_paired`, `rv_lockbox`). The GUI panels and the report's comparison /
+  seen-unseen tables now call the same functions.
+- **Benchmark tab (`R/mod_benchmark.R`).** A method picker showing each registry method's
+  `needs_labels` / `needs_llm` flags; run any selected subset (`sample N` or `full`, with text-field
+  and predict-text variants) — each selected method becomes its own run folder via
+  `gui_run_benchmark()` in a `callr` background process. Results panels read the selected run folders
+  (comparison with CIs + cost, seen/unseen, paired difference between two chosen runs, coverage,
+  reliability, per-division, confusion, 00-block), a run browser for earlier runs, a *render report*
+  button, and the **lockbox counter** (test-set evaluations per method from
+  `runs/lockbox_access.jsonl`).
+- **Report `resolve_runs` now keeps only `mode == "full"` runs** so the sample-mode parity/GUI-test
+  runs (which are newer) don't shadow the full runs in the report tables.
+
+## 2026-09-05 — Task 04 Part B: Enrichment tab
+
+- **D-B20 The Enrichment tab drives the LLM enrichment through `gui_enrich_classes()` /
+  `gui_enrich_texts()`; every enrichment is a run folder** with the prompt text (`prompt.md`),
+  the model digest (via the copied `hardware.json` `ollama_model` block), and the LLM statistics
+  (`llm_stats.json`) — exactly as from the script. The heavy calls are cached, so a GUI run is
+  fast and its run folder honestly shows all-cache stats. **The canonical one-time cost record is
+  preserved**: `.gui_enrich_run()` backs up `runs/*_metrics.json`, lets the script rewrite it with
+  this run's stats, copies those into the run folder, then restores the canonical file (so the
+  documented 55.9-min / 623-call one-time cost is never overwritten by a cached re-run).
+- **Three panels** (`R/mod_enrichment.R`): (a) division descriptions from `class_text.parquet`
+  (nb/en + `n_codes`); (b) enrich divisions — class-side prompt picker (handles "no class prompt
+  yet" gracefully), cached run, before/after per division from the enrichment artefact; (c) enrich
+  text data — `doc_enrich` prompt picker, target = evaluation subsample by default, **full test
+  only behind an explicit confirmation showing the projected ~44.5 h** from the throughput
+  measurement; shows cache-hit rate, calls, tokens, seconds/record, failure count, and twenty
+  random input→output examples. Actions run in a `callr` background process (non-freezing,
+  cancellable); nothing is computed in the module.
+- **Review decision:** the app keeps loading the method files at startup (one line in the README).
+
+## 2026-09-05 — Task 04 Part A: dashboard structure over the engine
+
+- **D-B19 The Shiny app is a thin shell over the engine; nothing is computed in the GUI.** The
+  old prototype modules (`modules-data.R`, `modules-enrichment.R`, `modules-scoring.R`,
+  `modules-settings.R` — which carried the CLAUDE.md problems: threshold tuning on eval labels,
+  seeds from all labels, OpenAI transport) are **moved to `R/legacy/` and sourced nowhere**
+  (grep-proven; `test-gui-build.R` asserts it).
+- **`R/gui_actions.R`: one function per GUI action** (`gui_load_project`, `gui_make_splits`,
+  `gui_run_benchmark`, `gui_render_report`, `gui_enrich_classes`, `gui_enrich_texts`). Each wraps
+  existing engine functions and (for the computing ones) goes through `start_run()`/`finish_run()`,
+  so a GUI action produces exactly the artefacts a script run would. The CLI scripts call the same
+  functions, so GUI and CLI cannot drift apart.
+- **`app.R`: `navbarPage` with four tabs** — Project & data, Enrichment, Labelling (phase-2
+  placeholder), Benchmark — keeping the module structure `R/mod_*.R`. Enrichment/Benchmark are
+  stubs here, built in Parts B/C.
+- **Project & data tab (`R/mod_project.R`).** Read-only overview: config selector, data paths +
+  row counts, the `docs/01_data_profile_summary.md` profile, the splits manifest (counts, seed,
+  hashes), the evaluation-subsample summary (n, sum of weights, smallest/largest division), the
+  valid-division setting (00 excluded), and a read-only test-id table. One action:
+  **regenerate splits with a new seed** → `gui_make_splits()` writes a **new versioned set** under
+  `splits/versions/seed<seed>_<ts>/` and **never overwrites the canonical `splits/`** (verified:
+  the canonical manifest's md5 is unchanged after a regen). It runs in a **`callr` background
+  process** so the UI never freezes, streams its log live, and **Cancel** kills it and marks the
+  run folder `ABORTED`. `splits/versions/` is gitignored.
+
+## 2026-09-05 — Ollama model fingerprint captured per run
+
+- **D-B18 The exact Ollama model identity is recorded in `runs/hardware.json` on every run.**
+  `R/hardware.R::ensure_hardware_fingerprint()` refreshes an `ollama_model` block via
+  `ollama show` + `/api/tags` at the start of each harness run: **`qwen3:14b`, quantisation
+  **Q4_K_M**, parameters **14.8B**, architecture qwen3, context length 40960, manifest digest
+  `bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8`. This makes every LLM run
+  (M2a class enrichment, M2b/M2c text enrichment, task-01 throughput) reproducible down to the
+  exact quantised weights, not just the tag. Robust if Ollama is down (NA fields).
+
+## 2026-09-05 — Task 07 Part B: learning curve and the complete main table
+
+- **D-B17 Learning curve (M3 & M0b) on nested stratified train subsets** {10,000, 50,000,
+  100,000, all = 359,559}, **full-size settings, no re-tuning** (a known simplification, agreed
+  with the reviewer). Evaluated on the full valid test (weight 1 = population, 83 divisions),
+  bootstrap CIs (B=1000); seen share reported per subset (seen = test activity text occurs in the
+  training subset, so it falls as the subset shrinks). `scripts/08_learning_curve.R`,
+  `data/processed/learning_curve.parquet`, figure `reports/figures/learning_curve.png`. The
+  "all" point reuses the stored M3/M0b activity_purpose runs (identical fit).
+  - **M3 beats M0b at every training size**, on top-1 and top-10, and the gap is **larger at
+    small sizes** (top-1 +0.062 at 10k → +0.025 at 359k): fastText is the more data-efficient
+    supervised model. Top-1 by size — M0b 0.573 / 0.651 / 0.676 / 0.706; M3 0.635 / 0.697 / 0.712
+    / 0.731. Top-10 — M0b 0.856 / 0.907 / 0.923 / 0.939; M3 0.900 / 0.943 / 0.952 / 0.961.
+  - **Break-even vs the label-free M2a_full_maxcode** (top-1 0.3666, top-10 0.7342): both
+    supervised methods already exceed it at the **smallest tested size (10,000 labels)** on both
+    metrics, so the label-free method is overtaken with **fewer than 10,000 labelled records**;
+    the exact crossing is below the tested range (4-point curve — read with caution).
+  - **Seen share** rises 0.223 → 0.277 → 0.303 → 0.353 with training size; M3 is better on
+    **unseen** records at every size (e.g. at 10k: M3 unseen 0.575 vs M0b 0.502), reinforcing the
+    Part-A finding that char n-grams generalise to novel text.
+- **Main table complete.** `docs/results_task07.md` carries the full method list (M0a, M0b, M1
+  variants, M2a_kw/full, M2c_kw best enriched, M3) plus the fastText ablation and the learning
+  curve, and the Intermediate-Report blocks **NL-1 (accuracy)** and **NL-2 (cost)** in one block.
+  (NL-1/NL-2 are interpreted as the results table and the cost table; the exact IR layout can be
+  adjusted if the reviewer's template differs.) M3 is the top row on top-1 (0.7230), ahead of M0b
+  (0.7037); the best label-free rung remains M2a_full/M2c_kw (~0.37).
+
+
+- **D-B16 Route = (a) CRAN `fastText` 1.0.8** (bundled facebook binary, **no compilation**),
+  installed with `renv::install("fastText")` and recorded in `renv.lock`. The registry method
+  `M3_fasttext` (`R/method_fasttext.R`) calls `fastText::fasttext_interface()` for supervised
+  training and `predict-prob`; output goes through the standard contract and harness.
+  **autotune is not usable** in this wrapper (its `autotune_*` args fall through to the CLI usage
+  text and produce no model), so per the task fallback the settings come from a small **dev grid**.
+- **Input & fit.** D-B6 text (activity+purpose), **lower-cased**, single-line; labels = 2-digit
+  division, **00 excluded**. The harness fits on **train-core = 359,559** records (dev carved out,
+  the same convention M0b uses — not the literal 396,666, since dev is held out for tuning) and
+  tunes on **dev = 39,957**; test is never touched in fitting.
+- **Tuning (dev grid, `scripts/07_fasttext_tune.R`).** Fixed `dim=100, lr=0.5, bucket=2e6,
+  loss=softmax`; grid `epoch∈{5,15,25} × wordNgrams∈{1,2} × (minn,maxn)∈{(0,0),(3,6)}`. Char
+  n-grams clearly help (dev acc 0.72–0.73 with (3,6) vs 0.69–0.70 without). **Chosen: epoch=15,
+  wordNgrams=2, minn/maxn=3/6** (dev acc **0.7314**). Grid + choice in
+  `data/processed/fasttext_tuning.json`; per-run settings + `ft_train_log.txt` in the run folder.
+- **M3 results (full test, activity_purpose, weighted, 83 divisions).** acc **0.7230**, top-5
+  0.9241, top-10 **0.9591**, macro-F1 **0.5392**; fastText fit **55 s**, model on disk **891 MB**
+  (char n-grams), predict **0.32 s/1,000**. **M3 beats the supervised M0b** (0.7037): paired
+  M3−M0b on the subsample acc **+0.0193** CI[+0.0119,+0.0268], top-10 +0.0212, macro-F1 +0.0359
+  (all sign 1.000); on the full test acc **+0.0244** CI[+0.0223,+0.0265]. The edge is on **unseen**
+  records (M3 0.660 vs M0b 0.630; ≈ equal on seen, 0.835 vs 0.834) — char n-grams generalise to
+  novel text. M3 is also better calibrated/routable (ECE 0.052→0.017, coverage@≥90% **0.604** vs
+  M0b 0.524). Text-field ablation: **purpose adds nothing** (activity_purpose−activity +0.0007,
+  CI straddles 0), **name helps** (+name +0.0083, sign 1.000; acc 0.7312). This makes fastText the
+  strongest supervised row and lets the report relate to Statistics Norway's own use of fastText.
+
+## 2026-09-05 — Task 06 Part C: the 2×2 design (M2b / M2c) and text-side cost-benefit
+
+- **D-B15 Text representations and methods.** Three enriched document-text builders
+  (`R/text_enrich.R`, tested): `T_kw` = main_activity + keywords; `T_norm` = normalised_text;
+  `T_all` = main_activity + keywords + normalised_text. **`ancillary` never enters any text**
+  (acceptance test `test-text-enrich.R`). M2b/M2c reuse the *fitted* division-side model
+  (`M1_stem_maxcode` / `M2a_full_maxcode`) and only change the **prediction** text via the
+  harness `--predict-text` flag — **no new fit**, and only the subsample is predicted (enrichment
+  exists there only; full-valid/00 predictions are skipped in that mode).
+- **The 2×2 (weighted subsample, top-1).** raw/raw 0.3327, raw/M2a_full 0.3708, enriched-kw/raw
+  0.3383, enriched-kw/M2a_full 0.3804. **Enriched-best text = `kw`** (highest top-1 in the M2c
+  column). Paired (B=1000): the **division effect** is large and robust (+0.0381 top-1 / +0.1558
+  top-10 at raw text; +0.0421 / +0.1979 at enriched text, sign 1.000). The **text effect** is
+  marginal on top-1 (+0.0056 at raw div, CI straddles 0; +0.0096 at M2a div, sign 0.99) and
+  **robustly negative on top-10** (−0.0547 / −0.0127, sign 1.000): keyword text is shorter and
+  concentrates top-1 slightly at the cost of ranked recall. The two effects **roughly add**
+  (diagonal +0.0477 vs sum of mains +0.0437 → interaction +0.0040). Seen/unseen: enrichment
+  helps seen and unseen about equally (~+0.01 each), **not** preferentially unseen (the
+  hypothesised effect is absent here).
+- **D-B15b The supervised model is compared on RAW text only.** `M0b` is **not** fitted on
+  enriched text: training-side enrichment would need **396,666 LLM calls** (the whole train
+  split), far outside budget. The report states the resulting asymmetry — the supervised
+  reference sees raw text while M2b/M2c see enriched text — but since text-side enrichment
+  barely moves top-1 and hurts top-10, the asymmetry does not materially flatter the lexical/LLM
+  methods.
+- **D-B15c Cost-benefit: text-side enrichment does not earn its cost at this text length.** The
+  best enriched cell (M2c_kw) gains **+0.0096 top-1 and −0.0127 top-10** over raw × M2a_full, for
+  **8,891 subsample LLM calls (4.4 h)** — ≈ +0.001 top-1 per 1,000 calls, and top-10 *worse*.
+  Projected text-side cost: full valid test **≈44.5 h**, whole register **≈213 h**, versus the
+  one-time **623-call / 55.9-min** division side that delivered +0.038 top-1. Conclusion: at
+  register text length (short activity clauses), spend the LLM budget on the **division side**;
+  text-side enrichment is not worth ~48× the cost for a marginal, recall-negative top-1 change.
+
+## 2026-09-05 — Task 06 Part B: text-side enrichment of the subsample + representativeness
+
+- **D-B14 Text enrichment runs on the evaluation subsample only (10,000 records), unique texts.**
+  `doc_enrich_v0.3` (v02 schema) on the 10,000 subsample records via **9,379 unique texts**
+  (`scripts/05_text_enrich_subsample.R`, sequential `num_parallel=1`, cached/resumable). Cost:
+  **8,891 fresh calls + 488 cache, 1 invalid JSON**, **5,783,059 tokens**, **4.25 h** wall-clock
+  (1.70 s/record). Artefact `data/processed/doc_enrich_v0.3_subsample.parquet` — one row per
+  subsample record with `main_activity, normalised_text, keywords_text, ancillary_text,
+  input_language, n_keywords, valid_json, prompt_version, model_digest` (the 1 invalid record has
+  NA fields and `valid_json=FALSE`). `ancillary` is stored separately and, per the acceptance
+  criterion, never enters a document text (enforced + tested in Part C).
+  - **Projected cost of text-side enrichment (unique texts, 1.70 s/call):** full valid test
+    ≈ **94,065** unique texts ≈ **44.5 h**; whole register (train+test) ≈ **449,509** unique
+    texts ≈ **213 h** (an upper bound — sum of per-split unique counts, not the cross-split union).
+    This is the price of the text side, versus the one-time 623-call (55.9 min) division side.
+- **D-B14b The subsample is representative.** The stored full-test predictions of `M0b`,
+  `M1_stem_maxcode` and `M2a_full_maxcode`, restricted to the 99,874 valid test records
+  (weight 1), give weighted top-1 / top-10 / macro-F1 that fall **inside the subsample's 95%
+  bootstrap CI in all 3×3 = 9 comparisons** (e.g. M2a_full acc: full-test 0.3666 within subsample
+  0.3708 CI[0.3607, 0.3812]). So the 2×2 cells measured on the 10,000-record subsample are a
+  sound stand-in for the full valid test.
+
+## 2026-09-05 — Task 05 Part C: LLM division-side enrichment (M2a)
+
+- **D-B13 M2a = LLM-enriched class side, no per-record LLM at predict time.** One cached
+  `qwen3:14b` call per unique four-digit code (`prompts/class_enrich_v0.1.md`; think off,
+  temperature 0, seed 1, num_ctx 2048 with the guard). Input = division title, code title,
+  the code's **includes** notes; the **excludes** notes are passed separately as `Excluded: …`
+  (D-B12(4)) so the model knows what not to add. Output (keywords, typical_descriptions,
+  excluded) stored in `data/processed/class_enrich_v0.1.parquet`; the LLM `excluded` field is
+  stored, **never** used in a class vector.
+  - **Enrichment cost (one-time):** 623 calls, **647,652 tokens** (389,360 prompt + 258,292
+    completion), **≈55.9 min** wall-clock. Invalid JSON: **0** in the final artefact (one code
+    returned invalid on the first pass and valid on the deterministic retry). 123 codes had
+    their includes-notes truncated at the 1500-char cap. A cached re-run is free (~6 s). (The
+    metrics json's wall-clock was corrected to the one-time generation cost, not the cached
+    re-run; the token counts are exact per-call sums read back from the cache.)
+  - **Representations (both stemmed, max over codes):** `M2a_kw_maxcode` = title + keywords;
+    `M2a_full_maxcode` = title + includes-notes + keywords + typical_descriptions (never the
+    excludes text nor the LLM `excluded`). Keywords are attached per unique code to all of that
+    code's title-variant vectors.
+  - **Results (full test, activity_purpose, weighted, 83 divisions).** M2a_kw: acc 0.3415,
+    top-5 0.6347, top-10 0.7186, macro-F1 0.2241. **M2a_full: acc 0.3708, top-5 0.6424, top-10
+    0.7282, macro-F1 0.2448 — the best label-free (cosine) rung on every metric.**
+  - **Paired (B=1000).** `M2a_kw − M1_stem`: top-5 **+0.1267**, top-10 **+0.1463** (sign 1.000)
+    but accuracy +0.0088 CI[−0.0017,+0.0193] (not robust) — **keywords buy recall**.
+    `M2a_full − M2a_kw`: accuracy **+0.0294**, macro-F1 **+0.0207** (sign 1.000) — **includes-
+    notes + descriptions buy precision**. `M2a_full − M1_notes_incl`: accuracy **+0.0504**,
+    top-5 **+0.0690**, macro-F1 **+0.0370**, weighted-F1 **+0.0518** (all sign 1.000).
+  - **Bottom line.** The division-side ladder (label-free) climbs 0.2705 → 0.2840 → 0.3327 →
+    0.3205 → 0.3415 → **0.3708** top-1 and 0.4686 → … → **0.7282** top-10. The supervised M0b
+    (0.7037 top-1) is still ahead on top-1, but M2a_full closes much of the gap with no labels
+    and a one-time division-side LLM cost. Biggest single free lift is stemming/normalisation;
+    LLM keywords add both recall and precision.
+
+## 2026-09-04 — D-B12: granularity, terminology, includes/excludes split, Part C pre-registration
+
+- **D-B12(1) Classification granularity = NACE level 4 (the register's 623 codes).** The
+  register column `nace_21_code` is the NACE **four-digit group** (`DD.DD`); everywhere in
+  code, docs and the report "five-digit / 5-digit code" is replaced by **"four-digit code
+  (NACE group)"**. (SN2025's true five-digit national level, 738 codes, is a finer level the
+  register does not use; it is only named as such when describing the Klass file itself.)
+  Implementation detail worth noting: the max-over-codes representation builds **704**
+  code-title vectors from the **623** unique codes because 81 codes carry more than one
+  `nace_21_name_nb` spelling in the register; division aggregation is unaffected.
+- **D-B12(2) Two-stage design (recall shortlist → top-1 re-ranker) = phase 1b, deferred.**
+  The notes rungs' recall/precision split (D-B11) motivates it, but it is not built now.
+- **D-B12(3) Includes/excludes split (point 6b).** `R/klass_notes.R` splits each code's notes
+  at the first excludes heading (`Ekskluderer` | `Omfatter ikke` | `Ekskl.`) into `notes_incl`
+  and `notes_excl`; **557 of 623 codes (89.4%)** have an excludes part (median 50 tokens). The
+  excludes text is kept as a separate field in `data/processed/class_notes_split.parquet` and
+  **never receives positive weight** in a class vector. New rung `M1_notes_incl_maxcode` =
+  `M1_notes_maxcode` but title + **includes-notes only**.
+  - **Evidence (full test, activity_purpose, paired B=1000).** `M1_notes_incl_maxcode −
+    M1_notes_maxcode`: accuracy **+0.0228** CI[+0.0151, +0.0308], macro-F1 **+0.0173**
+    CI[+0.0091, +0.0258], weighted-F1 **+0.0231** CI[+0.0144, +0.0315] (all sign 1.000), while
+    top-5 **+0.0019** (sign 0.69) and top-10 **−0.0048** (sign 0.92) are unchanged — dropping
+    the excludes text recovers precision at **no cost to recall**, confirming the excludes
+    vocabulary was the top-1 culprit in D-B11. `M1_notes_incl_maxcode − M1_stem_maxcode`:
+    accuracy **−0.0122** CI[−0.0218, −0.0027], but top-5 **+0.0654** / top-10 **+0.0947** (both
+    sign 1.000). Absolute: acc 0.3205, top-5 0.5735, top-10 0.6671, macro-F1 0.2078.
+  - So the best **top-1** cosine rung stays `M1_stem_maxcode`; the best **ranked-recall** rung
+    is now `M1_notes_incl_maxcode` (recall of notes, without the excludes noise).
+- **D-B12(4) Part C pre-registration (applied when Part C runs).** (a) The LLM prompt's notes
+  input is the **includes** part only; the excludes part is passed separately as
+  `Excluded: ...` so the model knows what not to add. (b) The LLM output field `excluded` is
+  **stored, never used** in any class text. (c) `M2a_full` class text = title + includes-notes
+  + keywords + typical_descriptions (no excludes, no LLM `excluded`).
+
+## 2026-09-04 — Task 05 Part B: SN 2025 official notes (the one permitted download)
+
+- **D-B10 Klass fetch, versioned and never re-fetched silently.** The Norwegian standard
+  **SN 2025** (national NACE Rev. 2.1) with explanatory notes at all levels, in Bokmål, was
+  fetched once from Statistics Norway's Klass API and stored raw under `data/raw/klass/`.
+  - **URL:** `https://data.ssb.no/api/klass/v1/versions/3218?language=nb`
+  - **Fetch date:** 2026-09-04
+  - **Classification:** id `6` "Standard for næringsgruppering (SN)";
+    **version** id `3218` "Næringsgruppering (SN) 2025", validFrom `2025-01-01`,
+    lastModified `2026-06-17`, published `nb, nn, en`.
+  - **File:** `data/raw/klass/sn2025_v3218_nb.json` (1 698 447 bytes)
+  - **SHA-256:** `9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd`
+  - **Contents:** 1785 classification items — level 1 = 22 sections, level 2 = 87 divisions,
+    level 3 = 287 groups, level 4 = 651 four-digit, level 5 = 738 five-digit; each item has
+    `code, parentCode, level, name, shortName, notes` (notes are the "Omfatter" / "Omfatter
+    ikke" = includes/excludes texts). This file is committed and treated as read-only
+    reference; any refresh gets a new version id and a new DECISIONS entry.
+- **D-B11 Notes variant `M1_notes_maxcode` = stemmed max-over-codes with class text =
+  `title + SN2025 notes`** (notes ancestor-filled when a code has none; `R/klass_notes.R`,
+  wired via `cfg$.class_codes_notes`). **It is NOT promoted to standard.** Full test,
+  activity_purpose, paired vs `M1_stem_maxcode` (B=1000):
+  - top-5 **+0.0635** CI[+0.0537, +0.0733], top-10 **+0.0995** CI[+0.0889, +0.1096] — large
+    robust **ranked-recall** gains (correct division far more often in the shortlist);
+  - top-1 accuracy **−0.0351** CI[−0.0454, −0.0248], macro-F1 **−0.0296** CI[−0.0408, −0.0186],
+    weighted-F1 **−0.0339** CI[−0.0452, −0.0228] — robust **precision-at-1** losses.
+  Absolute: acc 0.2976 vs 0.3327, top-10 0.6718 vs 0.5724, macro-F1 0.1905 vs 0.2201.
+  **Cause (honest):** raw notes share much vocabulary across divisions and include the
+  *Omfatter ikke* (excludes) text, which injects neighbouring-activity terms into a code's
+  vector — good for getting the answer into the top-k, bad for ranking it first. The best
+  top-1 cosine rung therefore stays `M1_stem_maxcode`; the notes help recall/routing. This is
+  exactly what the LLM step (Part C) is meant to fix — keep the scope of a code (its notes)
+  without the excludes vocabulary and without cross-division blur.
+
+## 2026-09-04 — Task 05 Part A: cost fix + stemming rung of the division-side ladder
+
+- **D-A1 `seconds_per_1000_docs` denominator = unique documents, not prediction rows.**
+  `R/cost.R` divided the predict-stage seconds by `nrow(pred)` (= documents × top-k rows),
+  understating per-document predict time by ~k (≈9× at top-10). Fixed: `cost_summary()` takes
+  `n_docs` (unique documents) and the harness passes `uniqueN(pred$doc_id)`; the same
+  denominator now also drives `llm_calls_per_doc` (matters for M2a). The stored `eval_cost.json`
+  of **all existing runs was re-derived in place** from their own stored stage timings +
+  `predictions.parquet` document count (no method was re-run); field `n_predict` (rows) was
+  replaced by `n_docs`. The report reads the corrected field.
+- **D-A2 Stemming variant `M1_stem_maxcode` = lexical normalisation (lower-case + Snowball),
+  else identical to `M1_nb_maxcode`.** Tokeniser = `word_tokenizer(tolower(x))` then
+  `SnowballC::wordStem(·, "norwegian")`, applied identically to documents, four-digit code titles
+  and the stopword list (so they share one vocabulary). **Lower-casing is part of the step**:
+  the Snowball algorithm is defined on lower-cased input, and stemming alone did **not** fix
+  the task-03 failure — `M1_nb_maxcode` (and plain `M1_nb`) are case-sensitive, so the probe
+  `"Holdingselskap."` (capitalised, as a real register entry) never matched the lower-case
+  title token even after both stem to `holdingselskap`. With lower-case + stem the five spot
+  checks resolve: **`"Holdingselskap." → div 64`** (0.48), `"Borettslag." → div 97` (0.44),
+  `"Frisering og skjønnhetspleie." → 96` (0.69), `"Regnskap og bokføring." → 69` (0.62),
+  `"Oppføring av bygninger." → 41` (1.00).
+  - **Evidence (full test, activity_purpose, 83 divisions, paired bootstrap B=1000):**
+    `M1_stem_maxcode − M1_nb_maxcode` accuracy **+0.0486** CI[+0.0403, +0.0565],
+    macro-F1 **+0.0505** CI[+0.0408, +0.0616], weighted-F1 **+0.0615** CI[+0.0525, +0.0698]
+    (all sign 1.000). Absolute: w-acc 0.3327 vs 0.2840, top-10 0.5724 vs 0.4886,
+    macro-F1 0.2201 vs 0.1696. This "free" lexical-normalisation rung is a large, robust gain
+    and is the baseline every later LLM rung must beat.
+  - **Caveat (honest bookkeeping):** the rung folds two changes — case-folding and stemming —
+    that this task does not disentangle; both are standard, minimal text normalisation. It is
+    recorded so a later reviewer knows the maxcode→stem gain is *normalisation*, not morphology
+    alone. `SnowballC` 0.7.1 added to `renv.lock`.
+
+## 2026-09-04 — D-B9: standard class representation for TF-IDF cosine = max-over-codes
+
+- **Decision.** The standard class representation for the TF-IDF cosine method is the
+  **maximum cosine over the individual four-digit code (NACE group) titles within a division**
+  (`M1_nb_maxcode`), **not** the single concatenated division title (`M1_nb`). The
+  code-level titles are emitted by `build_class_text()` (`class_codes_text.parquet`) and
+  passed to the method through `cfg$.class_codes`; the harness sets this field. The method
+  fits vocabulary + IDF on **train documents + four-digit code (NACE group) titles only** (same no-leakage
+  rule as M1), scores each document against every code, then takes the per-division max.
+- **Evidence (full test, activity_purpose, 83 divisions, paired division-stratified
+  bootstrap B=1000).** `M1_nb_maxcode − M1_nb`: weighted accuracy **+0.0135**
+  CI[+0.0068, +0.0203] (sign 1.000); weighted-F1 **+0.0231** CI[+0.0157, +0.0302]
+  (sign 1.000); macro-F1 **−0.0019** CI[−0.0123, +0.0089] (sign 0.639, i.e. no robust
+  difference). Absolute: w-acc 0.2840 vs 0.2705, top-5 0.4382 vs 0.4173, top-10 0.4886 vs
+  0.4686, macro-F1 0.1696 vs 0.1715. Since official-statistics evaluation is on the natural
+  (weighted) distribution, the robust weighted gains with no macro penalty make max-over-codes
+  the default.
+- **`M1_nb` (concatenated division title) is kept as the reported comparability baseline /
+  ablation**, not removed — it is the simplest class representation and the paired contrast
+  documents the value of the finer titles.
+- **Known limitation (both variants).** Plain surface-token cosine abstains when a short
+  document's only token is absent from the class titles (spot check: `"Holdingselskap."` →
+  NA because division 64's title is the plural `"Holdingselskaper"`; `"Borettslag."` → NA).
+  Max-over-codes widens the surface-token set but does not solve morphology; stemming/lemmas
+  are a candidate future decision, deferred to keep comparability with the committed runs.
+
+## 2026-09-04 — Harness decisions from the data profile (task 02, reviewer-approved)
+
+These govern the harness built in task 02.
+
+- **D-B1 No deduplication.** Every evaluation reports, by default, two strata plus the
+  total: test records whose activity text occurs verbatim in train (**"seen"**) and those
+  where it does not (**"unseen"**). (Profile: ~39% of test rows are "seen".)
+- **D-B2 Class description (lexical method)** = concatenation of `nace_21_name_nb` of all
+  full-depth codes within a division (from the parquet). `nace_21_name_en` as a comparison
+  variant. SSB Klass API explanatory notes come later, as non-LLM class enrichment.
+- **D-B3 Prompt language = Norsk bokmål.** The `language` field is logged per record;
+  Nynorsk records get the same prompt (the model writes in the language of the input).
+- **D-B4 Macro-F1** over the 84 divisions present in the test truth; weighted-F1 as the
+  second measure.
+- **D-B5 Evaluation subsample:** all test records of divisions with < 200 test records;
+  larger divisions capped proportionally; weights restored to population proportions.
+- **D-B6 Document text (all methods)** = `company_activity`, followed by `company_purpose`
+  when it is non-empty and not identical to the activity.
+
+## 2026-09-04 — Evaluation harness, part B (task 02)
+
+- **Valid truth divisions = one config parameter** (`eval.valid_divisions`), default `null`
+  → all 84 divisions present in the test truth. **Macro-F1 denominator is 84** (stated in
+  the report). Excluding division "00" is a one-line config change (see open point below).
+- **Metrics** (`R/metrics.R`): accuracy, top-5, top-10, macro-F1 (over the 84), weighted-F1,
+  per-division precision/recall/F1 with support — each in an **unweighted** and a
+  **weighted** form (subsample weights); weighted is the headline. Also computed per
+  **seen/unseen** stratum (D-B1), macro over the divisions present in each stratum.
+- **Uncertainty** (`R/bootstrap.R`): percentile bootstrap, **B = 1000, seed 1**, resampling
+  documents **stratified by true division**, for every headline metric. **Paired bootstrap**
+  resamples document ids once and evaluates both methods, returning estimate, 95% CI and the
+  share of resamples with the same sign.
+- **Calibration** (`R/calibrate.R`): isotonic regression of top-1 correctness on the top-1
+  score, **fit on dev only** (Platt/logistic fallback for tiny dev; constant fallback for a
+  constant-score baseline). `fit_calibration()` refuses any split other than "dev" (unit
+  tested). Reliability (10 bins), ECE and Brier reported before and after, on test.
+- **Routing/coverage** (`R/coverage.R`): documents ordered by calibrated top-1 score;
+  cumulative weighted accuracy vs coverage; coverage reachable at ≥95% and ≥90% accuracy.
+- **Cost** (`R/cost.R`): wall-clock per stage, predict seconds per 1 000 docs, LLM calls +
+  tokens + calls/doc, hardware fingerprint — first-class comparison columns.
+- **Hard check enforced in the harness:** weighted top-1 accuracy of M0a **equals** the
+  population share of the largest division (0.18410), verified to 1e-8 each run.
+
+## 2026-09-04 — M1 (TF-IDF cosine) and ablations (task 03 part B)
+
+- **M1 ports the base `tfidf_similarity()`** into `R/method_tfidf_cosine.R` with the two
+  CLAUDE.md fixes: (1) vocabulary + IDF are fitted on **train documents + class texts only**
+  and then applied to any documents scored (dev/test never enter the fit); (2) the row-by-row
+  `scores_long_dt()` is vectorised (top-k via `apply(order)` on the small dense doc × class
+  score matrix; the document-term matrix stays sparse). Both are proven offline
+  (`test-method-m1.R`): re-scoring the same documents is bit-identical, and an eval-only token
+  is out-of-vocabulary.
+- **Variants** (own method ids): `M1_nb` (Norwegian class titles, main) and `M1_en` (English
+  titles — a language-mismatch control, expected to be far worse). Division `00` is dropped
+  from the class candidate set (via `cfg$.valid_div`).
+- **Text-field ablation** (a run-level `--text-variant`, recorded in the run summary):
+  `activity`, `activity_purpose` (= D-B6, main), `activity_purpose_name`. Run for both
+  `M1_nb` and `M0b`, three each.
+- **Documents with no vocabulary overlap** get a single `NA` prediction (no false top-k), and
+  are handled by metrics/calibration as incorrect rather than dropped.
+
+## 2026-09-04 — D-B8: M0b tuning procedure (reviewer-approved)
+
+Uniform tuning procedure for M0b and all its variants:
+
+- **Cost grid tuned on a stratified train subsample of 100 000 records** (fixed seed), not on
+  the full train — the full-train grid loop cost ~38 min. Grid extended to
+  **[1, 3, 10, 30, 100]** (the earlier chosen value 10 sat at the old grid's edge).
+- **Only the final fit uses the full train** (with the chosen cost).
+- **Logistic regression stays** the reported supervised baseline (comparability with Poland);
+  no SVM.
+- **Caveat:** the regularisation optimum under subsample tuning may differ slightly from the
+  full-data optimum. To make this visible, the **dev accuracy per grid point** is recorded in
+  `model_tuning.json` and shown in the report, so we can see how flat the optimum is.
+- Applies to every M0b run, including the text-field variants, so all M0b runs share one
+  procedure.
+
+## 2026-09-04 — D-B7: division "00" ("Uoppgitt") excluded from evaluation and training
+
+Reviewer decision (resolves the open point below). Division `00` = "Uoppgitt" (not stated)
+is not an economic activity but the **absence of a label** (10 308 test records, ~9.4%; real
+companies, mostly holdings/real estate).
+
+- **Excluded from the truth** in evaluation: it enters no accuracy, F1, calibration or
+  coverage. Macro-F1 denominator becomes **83** (test) — implemented via
+  `eval.exclude_divisions: ["00"]`; valid divisions = truth divisions minus the excluded set
+  (86 in train, 83 in test).
+- **Excluded from the training labels** of supervised methods (M0b onward): a model is never
+  taught to predict "unclassified".
+- **Records are kept in the data.** `00` records stay in the test files and receive
+  predictions like any other record; they are summarised in a separate descriptive block
+  ("what do methods predict for unclassified companies?", task 03 part B), never in a metric.
+- **Rationale:** learning to predict "00" would both reward a non-answer and, because these
+  firms overlap semantically with holdings/real estate (divisions 64/68), pollute those
+  classes. But discarding them loses the real production question a register faces.
+- **Subsample consequence:** the evaluation subsample and weights are re-derived on the valid
+  population (110 182 − 10 308 = **99 874** test records); the previous subsample is kept as
+  `splits/eval_subsample_v1_incl00.parquet`.
+
+## 2026-09-04 — OPEN POINT (RESOLVED by D-B7 above): division "00" = "Uoppgitt"
+
+Code `00.00` has Norwegian title **"Uoppgitt"** (unspecified) and no English title. It is a
+large residual/"unknown" bucket of **real but unclassified** businesses (sampled activity
+texts are overwhelmingly holding/investment companies), not a genuine economic activity.
+
+- Counts: train **41 230** (dev 4 123 / train-core 37 107), test **10 308** (~9.4% of test),
+  eval subsample **695**.
+- Division "00" is one of the 87 train divisions and one of the 84 test divisions, so it
+  currently counts toward the macro-F1 denominator (84).
+
+**No decision yet.** Because "00" is a non-class, excluding it from the truth may be the
+right call, but it is 9.4% of test and would change every metric. Part B therefore makes
+the set of **valid truth divisions a single config parameter** (`eval.valid_divisions`),
+defaulting to all 84; excluding "00" is a one-line change (`eval.valid_divisions` = the 83
+others) with no rebuild. To be decided with the reviewer after seeing Part B numbers.
+
+## 2026-09-04 — Evaluation harness, part A (task 02)
+
+- **Splits.** `dev` = 10% of train, **stratified on the 2-digit division** (>=1 doc per
+  division), fixed seed from config. The `train` split is **train-minus-dev** (train-core):
+  models fit on train-core, dev is reserved for tuning. Test is written once and marked
+  `test_readonly: true` in `splits/manifest.json` (which also records per-split and
+  per-division counts, the seed, and a SHA-256 of each id list). The official train/test
+  files are never modified.
+- **Seen/unseen normalisation (D-B1).** A test record is `seen_in_train` when its
+  normalised activity text occurs in the **full** train set. Normalisation =
+  lower-case → collapse internal whitespace → strip trailing punctuation/whitespace
+  (`R/doc_text.R::normalise_activity`). Measured full-set seen share **39.7%**, consistent
+  with the task-01 profile (exact 38.99% / normalised near-dup 39.28%); the small excess is
+  the trailing-punctuation stripping.
+- **Evaluation subsample (D-B5).** All test records of divisions with < 200 test records
+  are taken in full; larger divisions are capped proportionally to hit a target of ~10 000
+  (result **n = 9 998**). Each record's weight = (population count in its division) /
+  (sampled count in its division), so **sum of weights = 110 182** (the full test
+  population) — a hard invariant. Written to `splits/eval_subsample.parquet`.
+- **Output contract** (`R/contract.R`): every method's predict returns
+  `data.table(doc_id, code, score, rank)` with rank 1..k contiguous, score non-increasing
+  within a document, and code a valid division or NA. `validate_contract()` gates every
+  prediction.
+- **Test-set lockbox.** Every predict/metrics read of test is appended to
+  `runs/lockbox_access.jsonl` (run id, method, scope, date) — the evaluation access counter.
+- **M0a majority baseline** predicts the single most frequent training division (rank 1
+  only) for every document; on full data the majority is division **68** (share 0.1841).
+- **Artefact scope.** Canonical `splits/` and `data/processed/class_text.parquet` come from
+  **full** runs only; `--sample` runs write their splits/class-text inside the run folder so
+  they can never clobber the official split. Timestamped run folders are gitignored
+  (reproducible from the seed via `scripts/02_harness.R`).
+
+## 2026-09-04 — Enrichment prompt v0.3 (task 01 / S0, reviewer-approved; not yet run)
+
+`prompts/doc_enrich_v0.3.md` is identical to v0.2 with one sentence appended to the
+`ancillary` description: when a description consists *only* of boilerplate-style clauses
+(e.g. a company whose sole stated activity is holding shares or owning real estate), that
+clause **is** the primary activity — it goes in `main_activity` and `keywords`, and
+`ancillary` is left empty. This fixes the v0.2 failure mode where holding/real-estate-only
+firms could end up with empty or duplicated keywords (see v0.2 examples 11–13).
+
+**Validation plan:** v0.3 is validated on **500 documents** once the harness is in place,
+with an automatic check reporting: share of documents with empty `keywords`, share with
+empty `main_activity`, and share of documents that have a non-empty `ancillary` but no
+`keywords`.
+
+**Validation result (2026-09-05, task 06 Part A).** Run on 500 random evaluation-subsample
+records (D-B6 text, seed 1; `scripts/04_text_enrich_validate.R`), qwen3:14b, think off, temp 0,
+num_ctx 2048, sequential + cached. **483 fresh calls + 17 cache, 0 invalid JSON**; 1.72 s/record
+mean (median 1.59, p90 2.57), 306,523 tokens. Pre-registered checks (denominator = 500 valid):
+**empty keywords 0.0%, empty main_activity 0.0%, ancillary-non-empty-&-keywords-empty 0.0%** —
+the v0.2 boilerplate failure mode is gone (the holding/borettslag/investering probes all get a
+non-empty `main_activity` + `keywords` with empty `ancillary`). Added task-06 checks: NACE/code
+leak in `normalised_text` **0.2% (1/500)** — a **false positive** ("Nødmeldingssentral 110",
+the emergency number, not a classification code; the model never mentions NACE); output not
+Bokmål (stopword heuristic) **0.0%**. Keyword count mean 2.30, median 2, range 1–11 (0 records
+with zero keywords). **No systematic problem → v0.3 stands; no v0.4.** Examples in
+`docs/task06_enrichment_examples.md`, metrics in `runs/task06_v0.3_validate.json`.
+
+## 2026-09-04 — Enrichment prompt v0.2 (task 01 / S0, reviewer-approved)
+
+After human review of the v0.1 examples, three corrections define `doc_enrich_v0.2`
+(`prompts/doc_enrich_v0.2.md`); v0.2 supersedes v0.1 for enrichment:
+
+- **(a) Output normalised to Bokmål**, also for Nynorsk (or other) input, because the
+  NACE class titles used downstream are in Bokmål. `input_language` is still reported
+  separately (ISO 639-1).
+- **(b) Keywords have no lower bound and exclude generic terms.** Use as many as the
+  text supports (two is fine); never invent terms to reach a count; drop generic business
+  words ("virksomhet", "tjenester", "drift", "selskap") and unstated professions/
+  synonyms.
+- **(c) Primary activity separated from boilerplate statutory clauses.** New
+  `main_activity` field holds the primary activity; a new `ancillary` list holds standard
+  clauses (holding shares, investing in real estate, "activities naturally related to
+  this"), kept out of `keywords`.
+
+Schema for v0.2 lives in `R/llm_ollama.R::enrich_schema_v02()`.
+
+## 2026-09-04 — Concurrency and num_ctx (task 01 / S0, reviewer-approved)
+
+Measured the same 100 test documents (D-B6, cache bypassed) against Ollama restarted
+with `OLLAMA_NUM_PARALLEL` = 1 / 4 / 8, client concurrency matched. Full numbers in
+`runs/task01_throughput/concurrency/summary.json`.
+
+| num_parallel | docs/sec | speedup | rows differing vs sequential (of 100) |
+|---|---|---|---|
+| 1 | 0.65 | 1.0x | 0 (reference) |
+| 4 | 1.48 | 2.3x | 52 |
+| 8 | 2.21 | 3.4x | 57 |
+
+- **Determinism does not survive parallelism.** At `num_parallel` 4 and 8, ~half the raw
+  outputs differ byte-for-byte from the sequential run (batched inference changes
+  floating-point reduction order). All 100 stayed valid JSON at every level — only
+  reproducibility breaks, not correctness. At par8 the GPU is near-saturated
+  (15.9 / 16.3 GiB VRAM).
+- **Decision:** the highest setting whose output is byte-for-byte identical to sequential
+  is **`num_parallel = 1`**. The harness runs enrichment at **`num_parallel = 1`** so the
+  cache and the "reruns are free / reproducible" guarantee hold. Parallelism is recorded
+  as a 2.3–3.4x throughput option only if a future task explicitly accepts
+  non-reproducible enrichment for speed.
+- **`num_ctx` lowered to 2048** (inputs are <= ~341 tokens; see the profile). A context
+  guard in `R/llm_ollama.R` (`guard_context`) errors if estimated prompt+input tokens
+  plus a completion reserve would exceed `num_ctx`; with these inputs it never triggers.
+
+## 2026-09-04 — LLM provider and cache (task 01 / S0)
+
+- **Transport:** `R/llm_ollama.R` targets Ollama's **native** `/api/chat` (not the
+  OpenAI-compatible `/v1`), so it can set `think: false`, pass the JSON schema via
+  `format`, and set `options` (`temperature`, `seed`, `num_ctx`).
+- **Reused from the base `R/utils_openai.R`:** the digest-keyed cache idea and the
+  lenient JSON parse (strip code fences, extract the largest `{...}` block, validate).
+- **Reused from dabling `R/embed-provider.R`:** the `httr2` call shape
+  (`req_timeout` + `req_error(is_error = FALSE)` + `resp_body_json(simplifyVector = FALSE)`)
+  and the `%||%` helper.
+- **Reused from dabling `tests/testthat/test-llm-client.R`:** the `normalize_api_base`
+  contract (trim + strip trailing slashes; error on empty), unit-tested offline.
+- **Changed from the base:** the cache is **one JSON file per key** under `cache/llm/`
+  (key = sha1 of prompt-template version + model + temperature + seed + num_ctx + think +
+  system + user), instead of the base's single rewritten parquet — O(1) writes, and a
+  cache hit performs zero LLM calls. Retry once on malformed JSON, then count as invalid.
+
+## 2026-09-04 — Base prototype provenance (task 01)
+
+The project is scaffolded by extending a base R/Shiny prototype delivered as a zip
+archive in the project root. The archive is **not** committed to git: it carries its
+own `.git` history and `.Rhistory` from the prototype, which do not belong in this
+repository's history. It is recorded here instead and covered by `.gitignore` (`*.zip`).
+
+- **File:** `10867983.zip`
+- **Size:** 234,331 bytes
+- **SHA-256:** `694b4ce3f7fd71b3df5d05b69a6af18b175133346d4edf34b016b63c1f3d055b`
+- **Unpacked to:** `10867983/10867983/` (the archive contained a nested top-level folder);
+  kept pristine, read-only, and gitignored. Its `app.R` and `R/*.R` were **copied**
+  (not moved) into the project root and `R/`.
+
+## 2026-09-04 — renv library population (task 01)
+
+The base's `packages.R` loads packages via a loop, so renv's static scanner did not
+discover `arrow`, `DT`, `shiny`, `shinyWidgets`, `testthat`. These were installed into
+the project library explicitly and the lockfile was snapshotted with `type = "all"`.
+`arrow` was pinned at the current CRAN binary (25.0.1) rather than the system library's
+24.0.0.

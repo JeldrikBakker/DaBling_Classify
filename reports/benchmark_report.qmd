@@ -1,0 +1,379 @@
+---
+title: "Classification Workbench — benchmark report"
+subtitle: "NACE rev 2.1, 2-digit divisions — evaluation harness (tasks 02–05)"
+date: today
+params:
+  runs: null
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    df-print: kable
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+suppressMessages({library(jsonlite); library(arrow); library(data.table); library(knitr); library(stringi)})
+root <- getwd()
+while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
+knitr::opts_knit$set(root.dir = root)
+source(file.path(root, "R", "metrics.R")); source(file.path(root, "R", "bootstrap.R"))
+source(file.path(root, "R", "report_views.R"))   # shared with the GUI Benchmark tab
+# F6: load the engine so available_methods() resolves the human-readable method names used below and
+# inside report_views (.method_label). No side effects at source time; run folders stay keyed on id.
+source(file.path(root, "R", "load_engine.R")); load_engine(root)
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+rd <- function(d, f) fromJSON(file.path(d, f), simplifyVector = TRUE)
+pc <- function(x) sprintf("%.1f%%", 100 * x)
+vshort <- c(activity = "act", activity_purpose = "act+pur", activity_purpose_name = "act+pur+name")
+
+# Run resolution + info/find live in R/report_views.R so the P2 cache backfill primes exactly the
+# run set and cache keys this report reads (single source of truth).
+run_dirs <- resolve_report_runs(root, params$runs)
+.idx <- report_run_index(run_dirs); info <- .idx$info; find <- .idx$find
+rlabel <- function(i) { v <- info[[i]]$variant; id <- info[[i]]$method   # F6: human name (id) [variant]
+  nm <- .method_label(id); base <- if (identical(nm, id)) id else sprintf("%s (%s)", nm, id)
+  if (v == "activity_purpose") base else sprintf("%s [%s]", base, vshort[v] %||% v) }
+labels <- vapply(seq_along(info), rlabel, character(1))
+# task 08: the report renders for ANY project. `find` keys on (method, variant); `find_any` ignores
+# the variant so the generic panels work whatever the project's default variant is. `norway_report`
+# gates the Norwegian-NACE-specific analysis sections (enrichment ladder, 2x2 text design, ablation,
+# learning curve, register error analysis) -- present only when activity_purpose runs are in the set.
+find_any <- function(method) { ix <- which(vapply(info, function(x) identical(x$method, method), logical(1)))
+  if (length(ix)) ix[1] else NA_integer_ }
+norway_report <- any(vapply(info, function(x) identical(x$variant, "activity_purpose"), logical(1)))
+n_valid_div <- length(rd(run_dirs[1], "eval_metrics.json")$overall$valid_divisions)
+```
+
+The macro-F1 denominator is the **`r n_valid_div` labels** present in the test truth after excluding
+any codes configured as non-classes (for the Norwegian project, division `00` "Uoppgitt", D-B7);
+excluded records enter no metric. Weighted metrics (subsample weights restored to the valid test
+population) are the headline. Project-specific analysis sections below appear only when their runs are
+present; the comparison, seen/unseen, per-label, confusion, coverage and reliability panels are generic.
+
+## Setup
+
+```{r setup-tables}
+# read the manifest of THIS project's splits (the run records its splits dir in its own config.yml),
+# so the split table is correct whatever project the runs belong to.
+run_cfg <- tryCatch(yaml::read_yaml(file.path(run_dirs[1], "config.yml")), error = function(e) list())
+man <- fromJSON(file.path(root, run_cfg$paths$splits %||% "splits", "manifest.json"), simplifyVector = TRUE)
+hw  <- fromJSON(file.path(root, "runs", "hardware.json"), simplifyVector = TRUE)
+sm1 <- rd(run_dirs[1], "summary.json")
+kable(data.frame(split = c("train (core)", "dev", "test"),
+                 n = c(man$counts$train, man$counts$dev, man$counts$test)),
+      caption = "Official splits (dev carved from train; test read-only).")
+cat(sprintf("Evaluation subsample: n = %d, sum of weights = %.0f (= valid test population).\n",
+            sm1$subsample_n, sm1$subsample_sum_weights))
+cat(sprintf("Hardware: %s, %d cores, %.0f GB RAM, %s (%d MiB); Ollama %s.\n",
+            hw$cpu$model, hw$cpu$physical_cores, hw$ram_gb, hw$gpu$model, hw$gpu$vram_mib,
+            hw$ollama_version))
+```
+
+## Comparison table (weighted headline metrics with 95% CIs, cost)
+
+```{r comparison}
+# rv_comparison() is shared with the GUI Benchmark tab (R/report_views.R)
+kable(rv_comparison(run_dirs),
+      caption = sprintf("Weighted headline metrics (point [95%% bootstrap CI]); macro-F1 over %d labels.", n_valid_div))
+```
+
+## Division-side enrichment ladder
+
+Each rung states exactly what changed relative to the one above. All cosine rungs are
+label-free (no fit on test); `M0b` is the supervised reference. The whole division side costs
+the LLM enrichment **once** (623 four-digit codes), shown as calls / tokens / minutes on the
+M2a rows; every other rung is free of LLM cost.
+
+```{r ladder, eval=norway_report}
+llmc <- if (file.exists(file.path(root, "runs", "class_enrich_v0.1_metrics.json")))
+  rd(file.path(root, "runs"), "class_enrich_v0.1_metrics.json") else NULL
+ladder <- list(
+  list(m = "M0b_tfidf_logreg",     chg = "supervised reference: logistic regression on document tf-idf"),
+  list(m = "M1_nb",                chg = "division title (concatenated), plain tf-idf cosine"),
+  list(m = "M1_nb_maxcode",        chg = "+ max over four-digit code (NACE group) titles"),
+  list(m = "M1_stem_maxcode",      chg = "+ lower-case + Norwegian Snowball stemming"),
+  list(m = "M1_notes_maxcode",     chg = "+ SN2025 notes (includes AND excludes)"),
+  list(m = "M1_notes_incl_maxcode",chg = "notes: includes only (drop the excludes text)"),
+  list(m = "M2a_kw_maxcode",       chg = "code title + LLM keywords (no notes)"),
+  list(m = "M2a_full_maxcode",     chg = "+ includes-notes + LLM typical_descriptions"))
+lrow <- function(x) {
+  i <- find(x$m); if (is.na(i)) return(NULL)
+  m <- rd(info[[i]]$dir, "eval_metrics.json")$overall$weighted
+  llm <- if (grepl("^M2a", x$m) && !is.null(llmc))
+    sprintf("%d / %s / %.1f", llmc$n_codes, format(llmc$tokens_total, big.mark = ","), llmc$wall_minutes)
+    else "0"
+  data.table(rung = labels[i], `changed vs previous` = x$chg,
+             acc = round(m$accuracy, 4), top5 = round(m$topk$top5, 4),
+             top10 = round(m$topk$top10, 4), macroF1 = round(m$macro_f1, 4),
+             `LLM calls/tok/min` = llm)
+}
+kable(rbindlist(lapply(ladder, lrow)),
+      caption = "Division-side ladder (weighted, activity_purpose). LLM cost is the one-time class enrichment.")
+```
+
+## Text-data enrichment: the 2×2 design (M2b / M2c, subsample)
+
+Enriched text (`doc_enrich_v0.3`) × division representation, on the same 10,000-record subsample.
+No new fits — only the subsample's document text changes. `T_kw` = main_activity + keywords,
+`T_norm` = normalised_text, `T_all` = the two combined; **`ancillary` never enters any text**.
+One of 10,000 records had invalid enrichment JSON and falls back to its raw D-B6 text. The
+supervised `M0b` is compared on **raw text only** (D-B15b: training-side enrichment would need
+396,666 LLM calls).
+
+```{r twobytwo, eval=norway_report}
+alldirs <- list.dirs(file.path(root, "runs"), recursive = FALSE)
+alldirs <- alldirs[file.exists(file.path(alldirs, "eval_metrics.json"))]
+smx <- lapply(alldirs, rd, "summary.json")
+mtx <- file.info(alldirs)$mtime
+find_pt <- function(method, pt) {          # newest run for (method, predict_text)
+  ix <- which(vapply(smx, function(s) identical(s$method, method) &&
+    identical(as.character(s$predict_text %||% NA), pt), logical(1)))
+  if (!length(ix)) return(NA_character_); alldirs[ix[which.max(mtx[ix])]] }
+w3 <- function(dir) { m <- rd(dir, "eval_metrics.json")$overall$weighted
+  sprintf("%.4f / %.4f / %.4f", m$accuracy, m$topk$top10, m$macro_f1) }
+top1 <- function(dir) rd(dir, "eval_metrics.json")$overall$weighted$accuracy
+R2 <- list()
+R2$stem <- info[[find("M1_stem_maxcode")]]$dir; R2$m2a <- info[[find("M2a_full_maxcode")]]$dir
+for (v in c("kw","norm","all")) { R2[[paste0("b_",v)]] <- find_pt("M1_stem_maxcode", paste0("enriched_",v))
+  R2[[paste0("c_",v)]] <- find_pt("M2a_full_maxcode", paste0("enriched_",v)) }
+best <- c("kw","norm","all")[which.max(sapply(c("kw","norm","all"), function(v) top1(R2[[paste0("c_",v)]])))]
+cat(sprintf("Enriched-best text variant (highest top-1 in the M2c column): **%s**.\n\n", best))
+t22 <- data.table(`text \\ division` = c("raw (D-B6)", sprintf("enriched-best (%s)", best)),
+  `raw stemmed (M1_stem)` = c(w3(R2$stem), w3(R2[[paste0("b_",best)]])),
+  `M2a_full` = c(w3(R2$m2a), w3(R2[[paste0("c_",best)]])))
+kable(t22, caption = "2×2 cells = top-1 / top-10 / macro-F1 (weighted).")
+tv <- data.table(variant = c("T_kw","T_norm","T_all"),
+  `M2b (× M1_stem)` = sapply(c("kw","norm","all"), function(v) w3(R2[[paste0("b_",v)]])),
+  `M2c (× M2a_full)` = sapply(c("kw","norm","all"), function(v) w3(R2[[paste0("c_",v)]])))
+kable(tv, caption = "Text variants: top-1 / top-10 / macro-F1 (weighted).")
+ec <- rd(file.path(root,"runs"), "task06_text_enrich_cost.json")
+g1 <- top1(R2[[paste0("c_",best)]]) - top1(R2$m2a)
+g10 <- rd(R2[[paste0("c_",best)]],"eval_metrics.json")$overall$weighted$topk$top10 -
+       rd(R2$m2a,"eval_metrics.json")$overall$weighted$topk$top10
+cat(sprintf(paste0("\n**Cost–benefit.** Best enriched cell M2c_%s gains %+.4f top-1 and %+.4f ",
+  "top-10 over raw × M2a_full, for %s subsample LLM calls (%.1f h). Projected text-side cost: ",
+  "full test **%.1f h**, register **%.0f h** — versus the one-time 623-call / 55.9-min division ",
+  "side (+0.038 top-1). At this text length, text-side enrichment does not earn its cost.\n"),
+  best, g1, g10, format(ec$calls_fresh, big.mark=","), ec$projection$subsample$hours,
+  ec$projection$full_valid_test$hours, ec$projection$whole_register$hours))
+```
+
+## Text-field ablation (top-1, weighted)
+
+Same settings, no re-tuning; text field = activity / activity+purpose / activity+purpose+name.
+
+```{r ablation-table, eval=norway_report}
+av <- function(method, variant) { i <- find(method, variant)
+  if (is.na(i)) return(NA_character_)
+  sprintf("%.4f", rd(info[[i]]$dir, "eval_metrics.json")$overall$weighted$accuracy) }
+abl <- data.table(method = vapply(c("M0b_tfidf_logreg", "M1_nb_maxcode", "M3_fasttext"),
+    function(id) sprintf("%s (%s)", .method_label(id), id), character(1)),
+  activity = c(av("M0b_tfidf_logreg","activity"), av("M1_nb_maxcode","activity"), av("M3_fasttext","activity")),
+  `activity+purpose` = c(av("M0b_tfidf_logreg","activity_purpose"), av("M1_nb_maxcode","activity_purpose"), av("M3_fasttext","activity_purpose")),
+  `+name` = c(av("M0b_tfidf_logreg","activity_purpose_name"), av("M1_nb_maxcode","activity_purpose_name"), av("M3_fasttext","activity_purpose_name")))
+kable(abl, caption = "Weighted top-1 by text field (M1_nb_maxcode shown for the label-free side).")
+```
+
+## Learning curve (M3 and M0b vs labelled training size)
+
+Nested, stratified subsets of train-core {10,000, 50,000, 100,000, all = 359,559}, full-size
+settings (no re-tuning — a known simplification, D-B16). Evaluated on the full valid test
+(weight 1 = population, 83 divisions), bootstrap CIs. The seen share of the test set falls as
+the training subset shrinks, so it is reported per size.
+
+```{r learning-curve, results='asis', eval=norway_report}
+lcf <- file.path(root, "data", "processed", "learning_curve.parquet")
+if (file.exists(lcf)) {
+  lc <- as.data.table(read_parquet(lcf)); ref <- rd(file.path(root,"runs"), "learning_curve.json")$m2a_full_reference
+  if (file.exists(file.path(root, "reports/figures/learning_curve.png")))
+    cat("![Learning curve](figures/learning_curve.png)\n\n")
+  tab <- lc[order(method, n_train), .(method, n_train,
+    `top-1` = sprintf("%.4f [%.4f,%.4f]", top1, top1_lo, top1_hi),
+    `top-10` = sprintf("%.4f [%.4f,%.4f]", top10, top10_lo, top10_hi),
+    `macro-F1` = round(macro_f1,4), `seen share` = round(seen_share,3),
+    `seen/unseen acc` = sprintf("%.3f / %.3f", seen_acc, unseen_acc))]
+  print(knitr::kable(tab, caption = sprintf(
+    "Learning curve (weighted, 83 divisions, B=1000). M2a_full_maxcode reference: top-1 %.4f, top-10 %.4f.",
+    ref$top1, ref$top10)))
+  # break-even: smallest training size at which M3/M0b reach the M2a_full reference (linear interp on log10 n)
+  be <- function(dt, col, target) {
+    dt <- dt[order(n_train)]; x <- log10(dt$n_train); y <- dt[[col]]
+    if (all(y >= target)) return(paste0("< ", format(dt$n_train[1], big.mark=","), " (already above at the smallest size)"))
+    if (all(y < target)) return("not reached within the tested range")
+    j <- which(y[-1] >= target & y[-length(y)] < target)[1]
+    if (is.na(j)) return("crosses non-monotonically; see table")
+    xr <- x[j] + (target - y[j]) / (y[j+1] - y[j]) * (x[j+1] - x[j])
+    format(round(10^xr), big.mark = ",") }
+  cat(sprintf("\n\n**Break-even (interpolated, 4 points — read with caution).** Labelled records at which each supervised method reaches the label-free M2a_full reference:\n\n"))
+  cat(sprintf("- M3 reaches M2a_full top-1 (%.3f) at ~**%s** records; top-10 (%.3f) at ~**%s**.\n",
+    ref$top1, be(lc[method=="M3"],"top1",ref$top1), ref$top10, be(lc[method=="M3"],"top10",ref$top10)))
+  cat(sprintf("- M0b reaches M2a_full top-1 at ~**%s** records; top-10 at ~**%s**.\n",
+    be(lc[method=="M0b"],"top1",ref$top1), be(lc[method=="M0b"],"top10",ref$top10)))
+} else cat("Learning-curve artefact not built yet (run scripts/08_learning_curve.R).\n")
+```
+
+## Seen / unseen strata (D-B1)
+
+For the supervised M0b, a seen/unseen gap reflects memorisation of duplicated text; for the
+label-free M1 methods it reflects **text properties** of duplicated records, not memorisation.
+
+```{r strata}
+kable(rv_strata(run_dirs), caption = "Weighted accuracy / macro-F1 by seen/unseen-in-train stratum.")
+```
+
+## Paired differences (paired bootstrap, weighted)
+
+```{r paired}
+# P2: read the paired bootstrap from runs/paired_cache (primed by scripts/09_perf_precompute.R);
+# only a cache miss computes. Pairs come from report_pairs() -- the same spec the backfill primes.
+valid <- rd(run_dirs[1], "eval_metrics.json")$overall$valid_divisions
+pair_row <- function(spec) {
+  ia <- find(spec[1], spec[2]); ib <- find(spec[3], spec[4]); metric <- spec[5]
+  if (is.na(ia) || is.na(ib)) return(NULL)
+  pb <- cached_paired_bootstrap(info[[ia]]$dir, info[[ib]]$dir, metric = metric,
+                                valid_divisions = valid, B = 1000L, seed = 1L, root = root)
+  data.table(comparison = sprintf("%s − %s", labels[ia], labels[ib]), metric = metric,
+             diff = round(pb$estimate, 4), ci = sprintf("[%.4f, %.4f]", pb$ci_lo, pb$ci_hi),
+             `same sign` = pc(pb$share_same_sign)) }
+pairs <- Filter(Negate(is.null), lapply(report_pairs(), pair_row))
+if (length(pairs)) kable(rbindlist(pairs), caption = "Paired weighted metric differences (later − earlier); the `metric` column names the measure. 95% bootstrap CI + sign agreement.") else cat("_No predefined paired comparisons apply to this project's run set._\n")
+```
+
+## Method tuning (supervised)
+
+```{r tuning}
+tun <- rbindlist(lapply(seq_along(info), function(i) {
+  f <- file.path(info[[i]]$dir, "model_tuning.json"); if (!file.exists(f)) return(NULL)
+  t <- rd(info[[i]]$dir, "model_tuning.json")
+  if (is.null(t$best_cost)) return(NULL)   # M0b-style tuning only (skip M3 fastText settings)
+  data.table(method = labels[i], vocab = t$vocab_size, `tune n` = t$tune_n %||% NA,
+             `cost grid` = paste(t$cost_grid, collapse = ", "), `chosen` = t$best_cost,
+             `dev acc/grid` = paste(sprintf("%.3f", t$dev_accuracy), collapse = ", "),
+             `fit s` = round(t$timings$fit, 0), `tune s` = round(t$timings$tune, 0)) }), fill = TRUE)
+if (nrow(tun)) kable(tun, caption = "M0b tuning: grid, dev accuracy per grid point (flatness), chosen cost, fit times.")
+```
+
+## Reliability & coverage (M0b and the best cosine rung, main text variant)
+
+The best cosine rung is the `M1*` method (activity_purpose) with the highest weighted
+accuracy; the full per-run reliability/coverage grid is in the appendix.
+
+```{r relcov, fig.width=10, fig.height=7}
+plot_run <- function(i) {
+  cal <- rd(info[[i]]$dir, "eval_calibration.json")
+  pr <- function(tab, ti, ece) { tab <- as.data.table(tab)
+    plot(tab$mean_pred, tab$obs, xlim=c(0,1), ylim=c(0,1), pch=19, col="steelblue",
+         xlab="mean predicted", ylab="observed", main=sprintf("%s — %s (ECE %.3f)", labels[i], ti, ece))
+    abline(0,1,lty=2,col="grey") }
+  cv <- as.data.table(read_parquet(file.path(info[[i]]$dir, "coverage_curve.parquet")))
+  pr(cal$before$table, "before", cal$before$ece); pr(cal$after$table, "after", cal$after$ece)
+  plot(cv$coverage, cv$accuracy, type="l", col="steelblue", lwd=2, ylim=c(0,1),
+       xlab="coverage", ylab="cum. accuracy (w)", main=sprintf("%s — coverage", labels[i]))
+  abline(h=c(.9,.95), lty=2, col="grey") }
+# best cosine rung = highest weighted accuracy among the cosine (M1*/M2*) runs (any variant)
+cos_ix <- which(vapply(info, function(x) grepl("^M[12]", x$method), logical(1)))
+best_cos <- if (length(cos_ix)) cos_ix[which.max(vapply(cos_ix, function(i)
+  rd(info[[i]]$dir, "eval_metrics.json")$overall$weighted$accuracy, numeric(1)))] else NA_integer_
+ii <- unique(c(find_any("M0b_tfidf_logreg"), best_cos)); ii <- ii[!is.na(ii)]
+if (length(best_cos) && !is.na(best_cos)) cat(sprintf("Best cosine rung: %s.\n", labels[best_cos]))
+if (length(ii)) { op <- par(mfrow = c(length(ii), 3)); for (i in ii) plot_run(i); par(op) }
+```
+
+## Per-division table (M0b, M1_nb and M3, top 20 by support)
+
+```{r perdiv}
+for (i in unique(c(find_any("M0b_tfidf_logreg"), find_any("M1_nb"), find_any("M1_nb_maxcode"), find_any("M3_fasttext")))) if (!is.na(i)) {
+  pdv <- as.data.table(read_parquet(file.path(info[[i]]$dir, "per_division.parquet")))
+  print(kable(pdv[order(-support)][1:20, .(division, precision=round(precision,3),
+        recall=round(recall,3), f1=round(f1,3), support=round(support))],
+        caption = sprintf("%s: per-division P/R/F1 (weighted support), top 20.", labels[i])))
+}
+```
+
+## Confusion matrix (M0b, 20 largest divisions)
+
+```{r confusion}
+i <- find_any("M0b_tfidf_logreg"); if (is.na(i)) i <- 1L      # supervised run if present, else first run
+cm <- as.data.table(read_parquet(file.path(info[[i]]$dir, "confusion.parquet")))
+ntop <- min(20L, cm[, uniqueN(true)])
+top <- cm[, .(w=sum(w)), by=true][order(-w)][seq_len(ntop), true]
+wide <- dcast(cm[true %in% top & pred1 %in% top], true ~ pred1, value.var="w", fill=0)
+kable(wide, caption = sprintf("%s confusion (weighted) among the %d largest labels; rows=true, cols=pred.", labels[i], ntop))
+```
+
+## Error analysis (descriptive) — M0b and M1_nb
+
+```{r erroranalysis2, eval=norway_report}
+# document token length for subsample docs (D-B6 text)
+tp <- as.data.table(read_parquet(file.path(root, "test_norwaydata_2026-01-13.parquet"),
+      col_select = c("orgnr","company_activity","company_purpose")))
+source(file.path(root, "R", "doc_text.R"))
+tp[, len := stri_count_regex(build_document_text_vec(company_activity, company_purpose), "\\S+")]
+len_map <- tp[, .(doc_id = orgnr, len)]
+
+for (i in c(find("M0b_tfidf_logreg"), find("M1_nb"))) if (!is.na(i)) {
+  dd <- as.data.table(read_parquet(file.path(info[[i]]$dir, "eval_docs.parquet")))
+  # top-10 confused pairs (true != pred), weighted
+  conf <- dd[!is.na(pred1) & true != pred1, .(w = sum(weight)), by = .(true, pred1)][order(-w)][1:10]
+  print(kable(conf[, .(true, predicted = pred1, weight = round(w))],
+              caption = sprintf("%s: 10 most frequent confusions (true → predicted, weighted).", labels[i])))
+  # accuracy by document length quartile
+  d2 <- merge(dd, len_map, by = "doc_id")
+  d2[, q := cut(len, quantile(len, c(0,.25,.5,.75,1)), include.lowest = TRUE, labels = c("Q1","Q2","Q3","Q4"))]
+  byq <- d2[, .(acc_w = round(weighted.mean(hit1, weight), 3), n = .N), by = q][order(q)]
+  print(kable(byq, caption = sprintf("%s: weighted top-1 accuracy by document-length quartile.", labels[i])))
+}
+```
+
+## Predictions for unclassified (00) companies
+
+Division `00` is excluded from every metric. These are real companies the register left
+unclassified; the table shows where each method (main text variant) *would* place them.
+
+```{r block00}
+for (i in seq_along(info)) if (info[[i]]$variant == "activity_purpose") {
+  f <- file.path(info[[i]]$dir, "predictions_excluded.parquet"); if (!file.exists(f)) next
+  ex <- as.data.table(read_parquet(f))
+  dist <- ex[, .N, by = code][order(-N)][1:5]
+  dist[, share := pc(N / nrow(ex))]
+  print(kable(dist[, .(predicted_division = code, N, share)],
+        caption = sprintf("%s: top-5 predicted divisions for the %d unclassified (00) records.", labels[i], nrow(ex))))
+}
+```
+
+## LLM prompt templates (verbatim)
+
+```{r prompts, results='asis'}
+has_m2a <- any(vapply(info, function(x) grepl("^M2a", x$method), logical(1)))
+pf <- file.path(root, "prompts", "class_enrich_v0.1.md")
+if (has_m2a && file.exists(pf)) {
+  cat("The M2a rungs use the division-side enrichment prompt below (one call per four-digit",
+      "code; the class side may know it is a classification but may not widen a code beyond its",
+      "title and notes). The `excluded` output field is stored, never used in a class vector.\n\n")
+  cat("````\n"); cat(paste(readLines(pf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")); cat("\n````\n")
+} else {
+  cat("No LLM method in this report (all lexical).\n")
+}
+tf <- file.path(root, "prompts", "doc_enrich_v0.3.md")
+if (file.exists(tf)) {
+  cat("\n\nThe M2b/M2c text side uses the text-normalisation prompt `doc_enrich_v0.3` below",
+      "(one call per record; it never classifies, never mentions any classification system, and",
+      "always writes Bokmål). `ancillary` is stored but never placed in a document text.\n\n")
+  cat("````\n"); cat(paste(readLines(tf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")); cat("\n````\n")
+}
+```
+
+## Appendix — reliability & coverage, all runs
+
+Every run's calibration (before/after) and coverage curve. The main text shows only M0b and
+the best cosine rung; this grid is the full set.
+
+```{r relcov-appendix, fig.width=10, fig.height=40}
+ii_all <- seq_along(info)
+op <- par(mfrow = c(length(ii_all), 3), mar = c(3, 3, 2, 1)); for (i in ii_all) plot_run(i); par(op)
+```

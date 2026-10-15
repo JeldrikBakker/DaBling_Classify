@@ -1,0 +1,134 @@
+{
+  "route": "CRAN fastText 1.0.8 (bundled facebook binary)",
+  "tuned_on": "dev",
+  "fixed": {
+    "dim": 100,
+    "lr": 0.5,
+    "bucket": 2000000,
+    "loss": "softmax",
+    "thread": 8
+  },
+  "grid": [
+    {
+      "epoch": 15,
+      "wordNgrams": 2,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7314,
+      "fit_s": 54.7,
+      "model_mb": 891
+    },
+    {
+      "epoch": 15,
+      "wordNgrams": 1,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7284,
+      "fit_s": 52.1,
+      "model_mb": 891
+    },
+    {
+      "epoch": 5,
+      "wordNgrams": 2,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7268,
+      "fit_s": 30.5,
+      "model_mb": 891
+    },
+    {
+      "epoch": 25,
+      "wordNgrams": 2,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7256,
+      "fit_s": 78.8,
+      "model_mb": 891
+    },
+    {
+      "epoch": 5,
+      "wordNgrams": 1,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7245,
+      "fit_s": 30,
+      "model_mb": 891
+    },
+    {
+      "epoch": 25,
+      "wordNgrams": 1,
+      "minn": 3,
+      "maxn": 6,
+      "dev_accuracy": 0.7235,
+      "fit_s": 75.9,
+      "model_mb": 891
+    },
+    {
+      "epoch": 5,
+      "wordNgrams": 2,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.7031,
+      "fit_s": 21.2,
+      "model_mb": 891
+    },
+    {
+      "epoch": 5,
+      "wordNgrams": 1,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.7011,
+      "fit_s": 19.2,
+      "model_mb": 91
+    },
+    {
+      "epoch": 15,
+      "wordNgrams": 2,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.6999,
+      "fit_s": 27.9,
+      "model_mb": 891
+    },
+    {
+      "epoch": 15,
+      "wordNgrams": 1,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.6985,
+      "fit_s": 25,
+      "model_mb": 91
+    },
+    {
+      "epoch": 25,
+      "wordNgrams": 2,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.6961,
+      "fit_s": 34.4,
+      "model_mb": 891
+    },
+    {
+      "epoch": 25,
+      "wordNgrams": 1,
+      "minn": 0,
+      "maxn": 0,
+      "dev_accuracy": 0.6937,
+      "fit_s": 30.4,
+      "model_mb": 91
+    }
+  ],
+  "best": {
+    "dim": 100,
+    "epoch": 15,
+    "lr": 0.5,
+    "wordNgrams": 2,
+    "minn": 3,
+    "maxn": 6,
+    "bucket": 2000000,
+    "loss": "softmax"
+  },
+  "best_dev_accuracy": 0.7314,
+  "n_train_core": 359559,
+  "n_dev": 39957
+}
