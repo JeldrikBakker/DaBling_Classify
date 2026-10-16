@@ -5,6 +5,9 @@
 # Conforms to config/schema.yml (validate_project). No secrets (LLM keys come from env only).
 
 # ============================ project mapping (task 08) ============================
+project:
+  name: norway_nace
+
 data:
   id_col: orgnr                      # unique record id -> internal `orgnr`
   label_col: nace_21_code            # raw code column

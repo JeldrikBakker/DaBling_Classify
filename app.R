@@ -12,11 +12,13 @@ if (dir.exists(file.path(root, "reports")))      # rendered reports are served o
 shiny::addResourcePath("workbench", file.path(root, "inst", "www"))
 
 ui <- function(request) {
+  i18n_set_lang(interface_language())          # the page is built in the user's stored interface language
   shiny::tagList(
-    shinyjs::useShinyjs(), wb_css_link(),
+    shinyjs::useShinyjs(), wb_head(),
     shiny::uiOutput("wb_header"), shiny::uiOutput("wb_stepper"), shiny::uiOutput("wb_status"), shiny::uiOutput("wb_jobbar"),
     shiny::uiOutput("wb_main"),
-    # the earlier modules live in ONE static container (shown on demand) so their inputs and logs survive navigation
+    # the earlier modules live in ONE static container (shown on demand) so their inputs, logs and start-up choices survive
+    # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
       shiny::tabsetPanel(id = "legacy_tabs",
@@ -28,7 +30,7 @@ ui <- function(request) {
 }
 
 server <- function(input, output, session) {
-  lang <- shiny::reactiveVal("en")
+  lang <- shiny::reactiveVal(interface_language())      # a user setting, persisted
   nav  <- shiny::reactiveValues(screen = "data", sub = list(data = "data", enrich = "classes", label = "batches"))
   job  <- do.call(shiny::reactiveValues, as.list(job_new()))     # the single app-wide job (same object shape as in the tests)
   active_cfg <- shiny::reactiveVal(tryCatch(load_config(root = root), error = function(e) NULL))
@@ -55,7 +57,11 @@ server <- function(input, output, session) {
     nav$screen <- scr
     if (nzchar(sb) && !is.null(WB_SUBS[[scr]])) nav$sub[[scr]] <- sb
   })
-  shiny::observeEvent(input$wb_lang, lang(input$wb_lang))
+  shiny::observeEvent(input$wb_lang, { l <- input$wb_lang
+    if (l %in% I18N_LANGUAGES && !identical(l, lang())) { lang(l); user_setting_set("interface_lang", l)
+      shiny::showNotification(i18n("legacy.reload_hint", lang = l), type = "message", duration = 6) } })
+  shiny::observe(i18n_set_lang(lang()))                  # module servers and renderUI code read the global option
+
   cur_sub <- shiny::reactive(nav$sub[[nav$screen]] %||% "")
 
   # ---- project state for the status card and the stepper (re-read when the job ends, and every 10 s) ----

@@ -68,3 +68,17 @@ test_that("the committed project configs declare the external-LLM policy with a 
   ex <- yaml::yaml.load(paste(readLines(file.path(root, "config", "example.yml"), warn = FALSE), collapse = "\n"))
   expect_false(isTRUE(ex$llm$external_allowed))
 })
+
+test_that("project.name is optional, must be non-empty text, and the header name falls back to the file name", {
+  source(file.path(root, "R", "project_state.R"))
+  cfg <- good(); expect_silent(validate_project(cfg))
+  cfg$project <- list(name = "My project"); expect_silent(validate_project(cfg)); expect_identical(project_name(cfg), "My project")
+  cfg$project <- list(name = "  "); expect_error(validate_project(cfg), "project.name")
+  cfg$project <- list(name = 7); expect_error(validate_project(cfg), "project.name")
+  cfg$project <- NULL; cfg$.path <- "/x/config/norway_nace.yml"; expect_identical(project_name(cfg), "norway_nace")
+  expect_true(is.na(project_name(list())))
+  for (f in c("norway_nace", "esco_isco", "esco_none")) {
+    c0 <- yaml::yaml.load(paste(readLines(file.path(root, "config", paste0(f, ".yml")), encoding = "UTF-8", warn = FALSE), collapse = "\n"))
+    expect_identical(c0$project$name, f)
+  }
+})

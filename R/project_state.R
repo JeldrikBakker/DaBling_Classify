@@ -9,7 +9,10 @@ suppressMessages({library(data.table)})
 
 .ps_cache <- new.env(parent = emptyenv())
 
+# the header name: project.name when the config gives one, else the config file's name
 project_name <- function(cfg) {
+  nm <- cfg$project$name
+  if (is.character(nm) && length(nm) == 1L && nzchar(trimws(nm))) return(trimws(nm))
   p <- cfg$.path %||% ""
   if (nzchar(p)) tools::file_path_sans_ext(basename(p)) else NA_character_
 }

@@ -1,0 +1,164 @@
+{
+ "brand": "Classification Workbench",
+ "header": {
+  "project": "Project: %s",
+  "settings": "Instellingen",
+  "language": "Interfacetaal",
+  "no_project": "geen project geladen"
+ },
+ "step": {
+  "data": "1 Data & opzet",
+  "enrich": "2 Verrijken",
+  "label": "3 Labelen",
+  "design": "4 Ontwerpen & draaien",
+  "results": "5 Resultaten & rapport",
+  "settings": "Instellingen",
+  "state": {
+   "done": "klaar",
+   "current": "huidig",
+   "todo": "te doen",
+   "blocked": "geblokkeerd"
+  },
+  "why": {
+   "blocked_data": "Heeft eerst de stap Data & opzet nodig (verzegelde splits).",
+   "done_data": "De splits zijn verzegeld.",
+   "done_enrich": "Verrijkingslaag voor klassen aanwezig.",
+   "done_results": "Minstens één afgeronde run."
+  }
+ },
+ "title": {
+  "data": "Data & opzet",
+  "enrich": "Verrijken",
+  "label": "Labelen",
+  "design": "Ontwerpen & draaien",
+  "results": "Resultaten & rapport",
+  "settings": "Instellingen",
+  "legacy": "Legacy"
+ },
+ "sub": {
+  "data": {
+   "data": "Data",
+   "setup": "Opzet"
+  },
+  "enrich": {
+   "classes": "Klassen",
+   "texts": "Teksten"
+  },
+  "label": {
+   "batches": "Batches (beheerder)",
+   "coding": "Coderen (codeur)"
+  }
+ },
+ "status": {
+  "sets": "Sets",
+  "sets_value": "train %s · dev %s · test %s",
+  "locked": "vergrendeld",
+  "unique": "Unieke teksten",
+  "unique_value": "%s / %s",
+  "overlap": "Testteksten gezien in train",
+  "flags": "Open vlaggen",
+  "lockbox": "Testset gebruikt",
+  "lockbox_value": "%s×",
+  "none": "—"
+ },
+ "nav": {
+  "previous": "← Vorige",
+  "previous_to": "← Vorige: %s",
+  "next_to": "Volgende: %s →"
+ },
+ "job": {
+  "idle": "Geen achtergrondtaak.",
+  "running": "Bezig: %s",
+  "stage": "fase: %s",
+  "elapsed": "verstreken %s",
+  "eta": "ETA %s",
+  "eta_unknown": "ETA —",
+  "progress": "%s%%",
+  "cancel": "Annuleren",
+  "cancelling": "Annuleren …",
+  "finished": "Klaar: %s",
+  "failed": "Mislukt: %s",
+  "cancelled": "Geannuleerd: %s (run gemarkeerd als ABORTED)",
+  "busy": "Er draait al een taak: %s",
+  "started": "Gestart: %s"
+ },
+ "orphan": {
+  "title": "Er draait nog een achtergrondtaak uit een vorige sessie",
+  "body": "PID %s (%s), gestart %s. Wachten tot hij klaar is, of beëindigen en de run als ABORTED markeren?",
+  "wait": "Wachten",
+  "terminate": "Beëindigen"
+ },
+ "placeholder": {
+  "body": "Dit scherm wordt in een latere taak gebouwd (%s). De stappenbalk, de statuskaart en de navigatie werken al; de eerdere functionaliteit is bereikbaar onder Legacy.",
+  "task_10": "taak 10",
+  "task_11": "taak 11",
+  "task_12": "taak 12",
+  "task_13": "taak 13",
+  "task_14": "taak 14"
+ },
+ "legacy": {
+  "note": "Functionaliteit van het eerdere dashboard, bereikbaar totdat taak 11 en 13 die vervangen.",
+  "project": "Project & data",
+  "enrich": "Verrijking",
+  "label": "Labelen",
+  "bench": "Benchmark",
+  "reload_hint": "Laad de pagina opnieuw om de nieuwe taal ook op de Legacy-onderdelen toe te passen."
+ },
+ "settings": {
+  "placeholder": "De instellingen voor provider, model en sleutel komen in deel C van deze taak."
+ },
+ "help": {
+  "lockbox": "Hoe vaak de vergrendelde testset is gebruikt voor een meting. Elke blik maakt het eindcijfer iets optimistischer, daarom blijft de teller zichtbaar.",
+  "unique": "Verschillende teksten na normalisatie (kleine letters, witruimte samengevoegd, afsluitende leestekens verwijderd). De werkbank rekent met aantallen unieke teksten.",
+  "overlap": "Aandeel testrecords waarvan de tekst ook in train voorkomt. Zulke teksten zijn 'gezien': het model kan ze simpelweg uit het hoofd kennen.",
+  "flags": "Problemen die de gezondheidscheck van de datastap vindt; er worden er nog geen berekend.",
+  "sets": "Train bevat de dev-set die eruit is afgesplitst; test is vergrendeld en wordt pas aan het eind gemeten.",
+  "enrich": {
+   "classes": "Klassenteksten per divisie (Noors en Engels), met het aantal vijfcijferige codes.",
+   "cached": "Gecachte LLM-aanroepen zijn gratis; elke run is een runmap met de prompt, de modelhash en de LLM-statistieken.",
+   "no_class_prompt": "Er is nog geen prompt voor de klassenkant (geschreven in taak 05).",
+   "full_cost": "Volledige geldige test = één LLM-aanroep per record; verwacht ~%s uur (doorvoermeting). Bevestig om door te gaan."
+  },
+  "bench": {
+   "results": "Kies runs om te vergelijken (nieuwste eerst). Alle panelen lezen de runmappen met dezelfde functies als het rapport.",
+   "none_class_texts": "classification.source = 'none': %d methode(n) zonder labels hebben klassenteksten nodig en kunnen niet draaien.",
+   "select_one": "Selecteer hierboven minstens één methode om Run te activeren.",
+   "cannot_run": "%s kan niet draaien voor dit project (geen klassenteksten).",
+   "n_selected": "%d methode(n) geselecteerd.",
+   "not_rendered": "Nog niet gerenderd.",
+   "render_failed": "renderen mislukt: %s"
+  },
+  "label": {
+   "phase2": "Interactief labelen / actief leren valt buiten oplevering 1 (de gecontroleerde benchmark). Dit tabblad is gereserveerd voor de human-in-the-loop-werkwijze van fase 2."
+  }
+ },
+ "ui": {
+  "bench": {
+   "run_selected_methods": "Geselecteerde methoden draaien",
+   "cancel": "Annuleren",
+   "render_benchmark_report_for_the": "Benchmarkrapport renderen voor de geselecteerde runs",
+   "download": "Downloaden",
+   "benchmark": "Benchmark",
+   "run_log": "Runlogboek"
+  },
+  "enrich": {
+   "enrichment": "Verrijking",
+   "enrich_divisions": "Divisies verrijken",
+   "enrich_text_data": "Tekstdata verrijken",
+   "cancel_running_enrichment": "Lopende verrijking annuleren",
+   "run_log": "Runlogboek"
+  },
+  "labelling": {
+   "labelling": "Labelen"
+  },
+  "project": {
+   "save_project_config": "Projectconfig opslaan",
+   "profile_dataset": "Dataset profileren",
+   "load_refresh": "Laden / verversen",
+   "load_preview": "Voorbeeld laden",
+   "make_splits": "Splits maken",
+   "profile": "Profiel",
+   "5_save": "5. Opslaan"
+  }
+ }
+}

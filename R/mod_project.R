@@ -11,61 +11,61 @@ project_ui <- function(id) {
   shiny::fluidPage(
     shiny::fluidRow(
       shiny::column(5,
-        shiny::h4("Open an existing project"),
-        shiny::selectInput(ns("config"), "Project config", choices = NULL),
-        shiny::actionButton(ns("reload"), "Load / refresh"),
+        shiny::h4(i18n("ui.project.open_an_existing_project")),
+        shiny::selectInput(ns("config"), i18n("ui.project.project_config"), choices = NULL),
+        shiny::actionButton(ns("reload"), i18n("ui.project.load_refresh")),
         shiny::hr(),
-        shiny::h4("New project (data intake)"),
-        shiny::textInput(ns("train_path"), "Training file (parquet/csv, path relative to project root)", ""),
-        shiny::textInput(ns("test_path"), "Test file (leave blank if one file with a split column)", ""),
-        shiny::textInput(ns("data_path"), "Single file (if using a split column)", ""),
-        shiny::actionButton(ns("preview"), "Load preview", class = "btn-primary"),
+        shiny::h4(i18n("ui.project.new_project_data_intake")),
+        shiny::textInput(ns("train_path"), i18n("ui.project.training_file_parquet_csv_path"), ""),
+        shiny::textInput(ns("test_path"), i18n("ui.project.test_file_leave_blank_if"), ""),
+        shiny::textInput(ns("data_path"), i18n("ui.project.single_file_if_using_a"), ""),
+        shiny::actionButton(ns("preview"), i18n("ui.project.load_preview"), class = "btn-primary"),
         shiny::hr(),
         shiny::conditionalPanel(sprintf("output['%s']", ns("has_cols")),
-          shiny::h5("1. Column mapping"),
-          shiny::selectInput(ns("id_col"), "id column", choices = NULL),
-          shiny::selectInput(ns("primary"), "primary text (required)", choices = NULL),
-          shiny::selectInput(ns("secondary"), "secondary text", choices = c("(none)" = "")),
-          shiny::selectInput(ns("name"), "name text", choices = c("(none)" = "")),
-          shiny::selectInput(ns("split_col"), "split column", choices = c("(none)" = "")),
-          shiny::selectInput(ns("language_col"), "language column", choices = c("(none)" = "")),
-          shiny::h5("2. Labels"),
-          shiny::checkboxInput(ns("labelled"), "the data is labelled", value = TRUE),
+          shiny::h5(i18n("ui.project.1_column_mapping")),
+          shiny::selectInput(ns("id_col"), i18n("ui.project.id_column"), choices = NULL),
+          shiny::selectInput(ns("primary"), i18n("ui.project.primary_text_required"), choices = NULL),
+          shiny::selectInput(ns("secondary"), i18n("ui.project.secondary_text"), choices = c("(none)" = "")),
+          shiny::selectInput(ns("name"), i18n("ui.project.name_text"), choices = c("(none)" = "")),
+          shiny::selectInput(ns("split_col"), i18n("ui.project.split_column"), choices = c("(none)" = "")),
+          shiny::selectInput(ns("language_col"), i18n("ui.project.language_column"), choices = c("(none)" = "")),
+          shiny::h5(i18n("ui.project.2_labels")),
+          shiny::checkboxInput(ns("labelled"), i18n("ui.project.the_data_is_labelled"), value = TRUE),
           shiny::conditionalPanel(sprintf("input['%s']", ns("labelled")),
-            shiny::selectInput(ns("label_col"), "label column", choices = NULL),
-            shiny::radioButtons(ns("target_kind"), "target rule",
+            shiny::selectInput(ns("label_col"), i18n("ui.project.label_column"), choices = NULL),
+            shiny::radioButtons(ns("target_kind"), i18n("ui.project.target_rule"),
               c("use as-is" = "as_is", "truncate to N chars" = "truncate"), "truncate", inline = TRUE),
             shiny::conditionalPanel(sprintf("input['%s'] == 'truncate'", ns("target_kind")),
-              shiny::numericInput(ns("target_n"), "N characters", value = 2, min = 1, step = 1)),
-            shiny::textInput(ns("exclude_codes"), "exclude codes (comma-separated)", "")),
-          shiny::h5("3. Classification (class texts)"),
+              shiny::numericInput(ns("target_n"), i18n("ui.project.n_characters"), value = 2, min = 1, step = 1)),
+            shiny::textInput(ns("exclude_codes"), i18n("ui.project.exclude_codes_comma_separated"), "")),
+          shiny::h5(i18n("ui.project.3_classification_class_texts")),
           shiny::radioButtons(ns("class_src"), "source",
             c("from the data" = "from_data", "from a file" = "file", "Klass API" = "api", "none" = "none"),
             "from_data"),
           shiny::conditionalPanel(sprintf("input['%s'] == 'from_data'", ns("class_src")),
-            shiny::selectInput(ns("code_col"), "code column", choices = NULL),
-            shiny::selectInput(ns("title_col"), "title column", choices = NULL)),
+            shiny::selectInput(ns("code_col"), i18n("ui.project.code_column"), choices = NULL),
+            shiny::selectInput(ns("title_col"), i18n("ui.project.title_column"), choices = NULL)),
           shiny::conditionalPanel(sprintf("input['%s'] == 'file'", ns("class_src")),
-            shiny::textInput(ns("class_file"), "class-text file (parquet/csv)", "")),
+            shiny::textInput(ns("class_file"), i18n("ui.project.class_text_file_parquet_csv"), "")),
           shiny::conditionalPanel(sprintf("input['%s'] == 'api'", ns("class_src")),
-            shiny::textInput(ns("klass_id"), "Klass id", ""), shiny::textInput(ns("klass_version"), "version", ""),
+            shiny::textInput(ns("klass_id"), i18n("ui.project.klass_id"), ""), shiny::textInput(ns("klass_version"), "version", ""),
             shiny::textInput(ns("klass_language"), "language", "")),
-          shiny::h5("4. Language"),
-          shiny::textInput(ns("language_code"), "language code (quoted ISO, e.g. en, nb)", "en"),
-          shiny::textInput(ns("stemmer"), "Snowball stemmer (blank = none)", "english"),
-          shiny::textInput(ns("stopwords"), "stopwords language", "en"),
-          shiny::textInput(ns("prompt_language"), "prompt language name", "English"),
-          shiny::h5("5. Save"),
-          shiny::textInput(ns("proj_name"), "project name (file config/<name>.yml)", ""),
-          shiny::actionButton(ns("save"), "Save project config", class = "btn-success"),
+          shiny::h5(i18n("ui.project.4_language")),
+          shiny::textInput(ns("language_code"), i18n("ui.project.language_code_quoted_iso_e"), "en"),
+          shiny::textInput(ns("stemmer"), i18n("ui.project.snowball_stemmer_blank_none"), "english"),
+          shiny::textInput(ns("stopwords"), i18n("ui.project.stopwords_language"), "en"),
+          shiny::textInput(ns("prompt_language"), i18n("ui.project.prompt_language_name"), value = "English"),
+          shiny::h5(i18n("ui.project.5_save")),
+          shiny::textInput(ns("proj_name"), i18n("ui.project.project_name_file_config_name"), ""),
+          shiny::actionButton(ns("save"), i18n("ui.project.save_project_config"), class = "btn-success"),
           shiny::hr(),
-          shiny::actionButton(ns("profile"), "Profile dataset"),
-          shiny::actionButton(ns("splits"), "Make splits", class = "btn-warning"))),
+          shiny::actionButton(ns("profile"), i18n("ui.project.profile_dataset")),
+          shiny::actionButton(ns("splits"), i18n("ui.project.make_splits"), class = "btn-warning"))),
       shiny::column(7,
-        shiny::h4("Preview (first 10 rows)"), DT::DTOutput(ns("preview_tbl")),
-        shiny::h4("Log"), shiny::verbatimTextOutput(ns("log")),
-        shiny::h4("Profile"), shiny::verbatimTextOutput(ns("profile_out")),
-        shiny::h4("Loaded project"), shiny::tableOutput(ns("paths")),
+        shiny::h4(i18n("ui.project.preview_first_10_rows")), DT::DTOutput(ns("preview_tbl")),
+        shiny::h4(i18n("ui.project.log")), shiny::verbatimTextOutput(ns("log")),
+        shiny::h4(i18n("ui.project.profile")), shiny::verbatimTextOutput(ns("profile_out")),
+        shiny::h4(i18n("ui.project.loaded_project")), shiny::tableOutput(ns("paths")),
         shiny::verbatimTextOutput(ns("valid")))))
 }
 
@@ -150,7 +150,7 @@ project_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
                  intake_cfg(res$cfg); set_active(res$cfg)
                  shiny::updateSelectInput(session, "config",
                    choices = list.files(file.path(root, "config"), pattern = "\\.ya?ml$"))
-                 shiny::showNotification(paste("Saved", basename(res$path)), type = "message") },
+                 shiny::showNotification(paste(i18n("ui.project.saved"), basename(res$path)), type = "message") },
                error = function(e) { say("SAVE FAILED: ", conditionMessage(e))
                  shiny::showNotification(conditionMessage(e), type = "error") })
     })
@@ -159,7 +159,7 @@ project_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
     output$profile_out <- shiny::renderText({ shiny::req(prof_txt()) })
     prof_txt <- shiny::reactiveVal(NULL)
     shiny::observeEvent(input$profile, {
-      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), "save or load a project first"))
+      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
       cfg$.root <- root
       tryCatch({ P <- gui_profile_project(cfg, root = root, progress = say)$profile
                  prof_txt(paste(readLines(file.path(root, "docs",
@@ -168,9 +168,9 @@ project_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
                error = function(e) { say("PROFILE FAILED: ", conditionMessage(e)); prof_txt(conditionMessage(e)) })
     })
     shiny::observeEvent(input$splits, {
-      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), "save or load a project first"))
+      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
       cfg$.root <- root
-      if (!is.null(job) && job_busy(job)) { shiny::showNotification("a job is running", type = "warning"); return() }
+      if (!is.null(job) && job_busy(job)) { shiny::showNotification(i18n("ui.project.a_job_is_running"), type = "warning"); return() }
       tryCatch(gui_project_splits(cfg, root = root, progress = say),
                error = function(e) say("SPLITS FAILED: ", conditionMessage(e)))
     })

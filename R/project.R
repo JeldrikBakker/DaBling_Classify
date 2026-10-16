@@ -86,6 +86,11 @@ validate_project <- function(cfg) {
     need(has(cfg$paths$train) && has(cfg$paths$test),
          "paths.train + paths.test: required unless data.split_col is set")
 
+  # optional display name
+  if (!is.null(cfg$project$name))
+    need(is.character(cfg$project$name) && length(cfg$project$name) == 1L && nzchar(trimws(cfg$project$name)),
+         "project.name: must be a non-empty text when given")
+
   # external-LLM policy: external_allowed is a single true/false (default false); true requires a non-empty reason
   l <- cfg$llm
   if (!is.null(l) && !is.null(l$external_allowed)) {

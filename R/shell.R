@@ -148,4 +148,7 @@ wb_screen_ui <- function(screen, sub = "", lang = NULL) {
       i18n("placeholder.body", i18n(paste0("placeholder.", WB_TASK[[screen]]), lang = lang), lang = lang)))
 }
 
-wb_css_link <- function() shiny::tags$link(rel = "stylesheet", href = "workbench/workbench.css")
+# <head>: title, favicon (without it the browser asks /favicon.ico and logs a 404) and the shell styles
+wb_head <- function() shiny::tags$head(shiny::tags$title(i18n("brand")),
+  shiny::tags$link(rel = "icon", type = "image/png", href = "workbench/dabling_icon.png"),
+  shiny::tags$link(rel = "stylesheet", href = "workbench/workbench.css"))

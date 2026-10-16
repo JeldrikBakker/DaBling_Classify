@@ -2,6 +2,10 @@
 # Copy to config/config.yml and adjust. NEVER put secrets in a committed file.
 # Secrets (if any provider needs them) come from environment variables only.
 
+# ---- Project (optional display name; the header falls back to this file's name) ----
+# project:
+#   name: my_project
+
 # ---- LLM provider (default: local Ollama, native /api/chat) ----
 llm:
   provider: ollama            # ollama | openai_compat

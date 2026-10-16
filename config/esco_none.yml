@@ -1,3 +1,6 @@
+project:
+  name: esco_none
+
 data:
   id_col: esco_id
   label_col: isco_code

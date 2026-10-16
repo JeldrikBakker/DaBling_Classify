@@ -46,4 +46,29 @@ i18n <- function(key, ..., lang = NULL, root = NULL) {
   }
   if (...length()) sprintf(v, ...) else v
 }
+# ---- the interface language is a USER setting (not a project file) ---------------------------------------------
+# Stored per user in tools::R_user_dir("classification-workbench", "config")/settings.json; WB_USER_SETTINGS overrides
+# the path (tests). A missing or corrupt file simply means defaults; writing never stops the app.
+I18N_LANGUAGES <- c("en", "nl", "de")
+
+user_settings_path <- function() {
+  p <- Sys.getenv("WB_USER_SETTINGS", "")
+  if (nzchar(p)) p else file.path(tools::R_user_dir("classification-workbench", "config"), "settings.json")
+}
+user_settings <- function() {
+  f <- user_settings_path()
+  if (!file.exists(f)) return(list())
+  tryCatch(jsonlite::fromJSON(paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n"), simplifyVector = FALSE),
+           error = function(e) list())
+}
+user_setting_get <- function(key, default = NULL) { v <- user_settings()[[key]]; if (is.null(v)) default else v }
+user_setting_set <- function(key, value) {
+  tryCatch({ s <- user_settings(); s[[key]] <- value; f <- user_settings_path()
+             dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+             writeLines(jsonlite::toJSON(s, auto_unbox = TRUE, pretty = TRUE), f, useBytes = TRUE); TRUE },
+           error = function(e) FALSE)
+}
+# the stored interface language, validated (anything unknown -> English)
+interface_language <- function() { l <- user_setting_get("interface_lang", "en"); if (l %in% I18N_LANGUAGES) l else "en" }
+
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a

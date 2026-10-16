@@ -1,4 +1,4 @@
-# R/mod_benchmark.R -- "Benchmark" tab (task 04 Part C). Pick registered methods + variants, run
+# R/mod_benchmark.R -- i18n("ui.bench.benchmark") tab (task 04 Part C). Pick registered methods + variants, run
 # them (each becomes its own run folder through gui_run_benchmark -> the shared run_benchmark), read
 # results from run folders with the SAME functions the report uses (R/report_views.R), browse
 # earlier runs, render the report, and see the lockbox counter. Nothing is computed here.
@@ -34,48 +34,48 @@
 benchmark_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::fluidPage(
-    shiny::h3("Benchmark"),
+    shiny::h3(i18n("ui.bench.benchmark")),
     shiny::tabsetPanel(
-      shiny::tabPanel("Run",
+      shiny::tabPanel(i18n("ui.bench.run"),
         shiny::fluidRow(
-          shiny::column(5, shiny::h5("Registered methods"), DT::DTOutput(ns("methods")),
+          shiny::column(5, shiny::h5(i18n("ui.bench.registered_methods")), DT::DTOutput(ns("methods")),
             shiny::uiOutput(ns("methodpick"))),
           shiny::column(4,
-            shiny::selectInput(ns("tvar"), "Text field",
+            shiny::selectInput(ns("tvar"), i18n("ui.bench.text_field"),
               c("activity", "activity_purpose", "activity_purpose_name"), "activity_purpose"),
-            shiny::selectInput(ns("ptext"), "Predict text (M2b/M2c)",
+            shiny::selectInput(ns("ptext"), i18n("ui.bench.predict_text_m2b_m2c"),
               c("none", "enriched_kw", "enriched_norm", "enriched_all"), "none"),
-            shiny::radioButtons(ns("mode"), "Mode", c("sample" = "sample", "full" = "full"), "sample"),
-            shiny::numericInput(ns("n"), "sample N", 10000, min = 100, step = 1000),
-            shiny::actionButton(ns("run"), "Run selected methods", class = "btn-primary"),
-            shiny::actionButton(ns("cancel"), "Cancel", class = "btn-danger")),
-          shiny::column(3, shiny::h5("Lockbox (test-set evaluations)"),
+            shiny::radioButtons(ns("mode"), i18n("ui.bench.mode"), c("sample" = "sample", "full" = "full"), "sample"),
+            shiny::numericInput(ns("n"), i18n("ui.bench.sample_n"), 10000, min = 100, step = 1000),
+            shiny::actionButton(ns("run"), i18n("ui.bench.run_selected_methods"), class = "btn-primary"),
+            shiny::actionButton(ns("cancel"), i18n("ui.bench.cancel"), class = "btn-danger")),
+          shiny::column(3, shiny::h5(i18n("ui.bench.lockbox_test_set_evaluations")),
             shiny::radioButtons(ns("lbmode"), NULL, c("full", "sample", "all"), "full", inline = TRUE),
             shiny::tableOutput(ns("lockbox")))),
-        shiny::h5("Run log"), shiny::verbatimTextOutput(ns("log"))),
-      shiny::tabPanel("Results",
+        shiny::h5(i18n("ui.bench.run_log")), shiny::verbatimTextOutput(ns("log"))),
+      shiny::tabPanel(i18n("ui.bench.results"),
         shiny::helpText(i18n("help.bench.results")),
-        shiny::radioButtons(ns("runmode"), "Show runs of mode", c("full", "sample", "all"), "full", inline = TRUE),
+        shiny::radioButtons(ns("runmode"), i18n("ui.bench.show_runs_of_mode"), c("full", "sample", "all"), "full", inline = TRUE),
         shiny::uiOutput(ns("runpick")),
         shiny::wellPanel(   # B3: render button directly under the run browser, clearly labelled
-          shiny::strong("Report"),
-          shiny::actionButton(ns("render"), "Render benchmark report for the selected runs",
+          shiny::strong(i18n("ui.bench.report")),
+          shiny::actionButton(ns("render"), i18n("ui.bench.render_benchmark_report_for_the"),
                               class = "btn-success", icon = shiny::icon("file-lines")),
           shiny::uiOutput(ns("reportlink"))),
-        shiny::h4("Comparison"), DT::DTOutput(ns("comparison")),
-        shiny::h4("Seen / unseen"), DT::DTOutput(ns("strata")),
-        shiny::h4("Paired difference"),
+        shiny::h4(i18n("ui.bench.comparison")), DT::DTOutput(ns("comparison")),
+        shiny::h4(i18n("ui.bench.seen_unseen")), DT::DTOutput(ns("strata")),
+        shiny::h4(i18n("ui.bench.paired_difference")),
         shiny::fluidRow(shiny::column(4, shiny::uiOutput(ns("pairA"))),
                         shiny::column(4, shiny::uiOutput(ns("pairB"))),
                         shiny::column(4, shiny::selectInput(ns("pmetric"), "metric",
                           c("accuracy","top5","top10","macro_f1","weighted_f1"), "accuracy"))),
         DT::DTOutput(ns("paired")),
-        shiny::h4("Per-division (one run)"), shiny::uiOutput(ns("pdpick")), DT::DTOutput(ns("perdiv")),
-        shiny::h4("Confusion (top 20 divisions, one run)"), DT::DTOutput(ns("confusion")),
-        shiny::h4("Coverage & reliability (one run)"),
+        shiny::h4(i18n("ui.bench.per_division_one_run")), shiny::uiOutput(ns("pdpick")), DT::DTOutput(ns("perdiv")),
+        shiny::h4(i18n("ui.bench.confusion_top_20_divisions_one")), DT::DTOutput(ns("confusion")),
+        shiny::h4(i18n("ui.bench.coverage_reliability_one_run")),
         shiny::plotOutput(ns("coverage"), height = "260px"),
         shiny::plotOutput(ns("reliability"), height = "260px"),
-        shiny::h4("Predictions for unclassified 00 (one run)"), DT::DTOutput(ns("block00")))))
+        shiny::h4(i18n("ui.bench.predictions_for_unclassified_00_one")), DT::DTOutput(ns("block00")))))
 }
 
 benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
@@ -128,13 +128,13 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
       condition = length(input$methods_rows_selected) > 0 && !(!is.null(job) && job_busy(job))))
     shiny::observeEvent(input$run, {
       sel <- input$methods_rows_selected
-      if (!length(sel)) { shiny::showNotification("Select at least one method first.", type = "warning"); return() }
+      if (!length(sel)) { shiny::showNotification(i18n("ui.bench.select_at_least_one_method"), type = "warning"); return() }
       if (!is.null(job) && job_busy(job)) {
-        shiny::showNotification(paste("A job is already running:", job$action), type = "warning"); return() }
+        shiny::showNotification(paste(i18n("ui.bench.a_job_is_already_running"), job$action), type = "warning"); return() }
       methods <- setdiff(mtab()$id[sel], unavailable())    # point 7: drop methods the project can't run
       if (!length(methods)) { shiny::showNotification(
-        "Selected methods need class texts, but classification.source = 'none'.", type = "warning"); return() }
-      shiny::showNotification(sprintf("Started: %s (%s)", paste(methods, collapse = ", "), input$mode),
+        i18n("ui.bench.selected_methods_need_class_texts"), type = "warning"); return() }
+      shiny::showNotification(i18n("ui.bench.started_s_s", paste(methods, collapse = ", "), input$mode),
                               type = "message", duration = 4)   # B2: start feedback
       cpath <- tryCatch(pcfg()$.path, error = function(e) NULL)   # run the ACTIVE project's config
       tryCatch(job_run(job, root, action = paste0("benchmark: ", paste(methods, collapse = ",")), owner = "bench",
@@ -145,8 +145,8 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
     shiny::observe({ job$tick
       if (!is.null(job) && identical(job$owner, "bench") && job$state %in% c("finished", "failed", "cancelled") &&
           !identical(notified_dir(), job$job_dir %||% "")) { notified_dir(job$job_dir %||% "")
-        shiny::showNotification(switch(job$state, finished = "Benchmark run finished.", failed = "Benchmark run failed.",
-                                       "Benchmark run cancelled."), type = "message", duration = 5) } })
+        shiny::showNotification(switch(job$state, finished = i18n("ui.bench.benchmark_run_finished"), failed = i18n("ui.bench.benchmark_run_failed"),
+                                       i18n("ui.bench.benchmark_run_cancelled")), type = "message", duration = 5) } })
     output$log <- shiny::renderText({ job$tick; paste(job$logs[["bench"]], collapse = "\n") })
     shiny::observeEvent(input$cancel, job_cancel(job, root))
 
@@ -163,8 +163,8 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
       shiny::checkboxGroupInput(ns("runsel"), NULL, choices = ch,
         selected = utils::head(runs(), 3), inline = FALSE) })
     onerun <- function() { s <- input$runsel; if (length(s)) s[1] else NULL }
-    output$pairA <- shiny::renderUI(shiny::selectInput(ns("pa"), "run A", choices = input$runsel))
-    output$pairB <- shiny::renderUI(shiny::selectInput(ns("pb"), "run B", choices = input$runsel))
+    output$pairA <- shiny::renderUI(shiny::selectInput(ns("pa"), i18n("ui.bench.run_a"), choices = input$runsel))
+    output$pairB <- shiny::renderUI(shiny::selectInput(ns("pb"), i18n("ui.bench.run_b"), choices = input$runsel))
     output$pdpick <- shiny::renderUI(shiny::selectInput(ns("pd"), "run", choices = input$runsel))
 
     output$comparison <- DT::renderDT({ shiny::req(input$runsel)
@@ -178,7 +178,7 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
     output$confusion <- DT::renderDT({ d <- shiny::req(input$pd %||% onerun())
       DT::datatable(rv_confusion(d), rownames = FALSE, options = list(scrollX = TRUE, dom = "t")) })
     output$block00 <- DT::renderDT({ d <- shiny::req(input$pd %||% onerun()); b <- rv_block00(d)
-      shiny::validate(shiny::need(!is.null(b), "no 00 predictions (predict-text run)"))
+      shiny::validate(shiny::need(!is.null(b), i18n("ui.bench.no_00_predictions_predict_text")))
       DT::datatable(b, rownames = FALSE, options = list(dom = "t")) })
     output$coverage <- shiny::renderPlot({ d <- shiny::req(input$pd %||% onerun()); rv_coverage_plot(d) })
     output$reliability <- shiny::renderPlot({ d <- shiny::req(input$pd %||% onerun()); rv_reliability_plot(d) })
@@ -197,26 +197,26 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
     output$reportlink <- shiny::renderUI({ st <- rstate()
       if (identical(st, "idle")) shiny::helpText(i18n("help.bench.not_rendered"))
       else if (identical(st, "busy"))
-        shiny::div(shiny::icon("spinner", class = "fa-spin"), " Rendering report ...")
+        shiny::div(shiny::icon("spinner", class = "fa-spin"), i18n("ui.bench.rendering_report"))
       else if (isTRUE(st$ok)) shiny::tagList(
           # /reports/<file> is served over http via addResourcePath (app.R); a bare file:// link from
           # the http app page is blocked by the browser. Plus a downloadButton for the same file.
           shiny::tags$a(href = paste0("/reports/", basename(st$html)), target = "_blank",
-                        shiny::strong(paste0("open ", basename(st$html)))),
+                        shiny::strong(paste0(i18n("ui.bench.open"), basename(st$html)))),
           shiny::span(" · "),
-          shiny::downloadButton(ns("dlreport"), "Download", class = "btn-sm btn-default"),
-          shiny::tags$div(shiny::tags$small(paste0("path: ", st$html))))
+          shiny::downloadButton(ns("dlreport"), i18n("ui.bench.download"), class = "btn-sm btn-default"),
+          shiny::tags$div(shiny::tags$small(paste0(i18n("ui.bench.path"), st$html))))
       else shiny::div(class = "alert alert-danger",
-                      i18n("help.bench.render_failed", st$message %||% "unknown error")) })
+                      i18n("help.bench.render_failed", st$message %||% i18n("ui.bench.unknown_error"))) })
     shiny::observeEvent(input$render, {
       if (!length(input$runsel)) {
-        shiny::showNotification("Select at least one run to render.", type = "warning"); return() }
+        shiny::showNotification(i18n("ui.bench.select_at_least_one_run"), type = "warning"); return() }
       rstate("busy")                                     # F5: show busy immediately
       started <- tryCatch({ job_run(job, root, action = "render report", owner = "render", fn = .mod_render_bg,
                                     args = list(root = root, run_dirs = input$runsel)); TRUE },
                           wb_job_busy = function(e) { shiny::showNotification(conditionMessage(e), type = "warning"); FALSE })
       if (!started) { rstate("idle"); return() }
-      shiny::showNotification("Rendering report ...", type = "message", duration = 4) })
+      shiny::showNotification(i18n("ui.bench.rendering_report_2"), type = "message", duration = 4) })
     # the render job ends -> done-with-link or error-with-message (F5), never a silent no-op
     rendered_dir <- shiny::reactiveVal("")
     shiny::observe({ job$tick
@@ -225,7 +225,7 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
         res <- if (identical(job$state, "finished") && is.list(job$result)) job$result else
           list(ok = FALSE, message = if (identical(job$state, "cancelled")) "cancelled" else paste(utils::tail(job$logs[["render"]], 1), collapse = ""))
         rstate(res)
-        shiny::showNotification(if (isTRUE(res$ok)) "Report rendered." else paste("Render failed:", res$message %||% "unknown error"),
+        shiny::showNotification(if (isTRUE(res$ok)) i18n("ui.bench.report_rendered") else paste(i18n("ui.bench.render_failed"), res$message %||% i18n("ui.bench.unknown_error")),
           type = if (isTRUE(res$ok)) "message" else "error", duration = if (isTRUE(res$ok)) 5 else NULL) } })
   })
 }

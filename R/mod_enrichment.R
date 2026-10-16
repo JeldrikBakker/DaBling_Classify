@@ -1,4 +1,4 @@
-# R/mod_enrichment.R -- "Enrichment" tab (task 04 Part B). Three panels: division descriptions
+# R/mod_enrichment.R -- i18n("ui.enrich.enrichment") tab (task 04 Part B). Three panels: division descriptions
 # (nb/en + n_codes); enrich divisions (class-side prompt, cached LLM, before/after); enrich text
 # data (doc_enrich prompt, subsample by default, full behind confirmation). Nothing is computed
 # here -- the buttons call gui_enrich_classes() / gui_enrich_texts() in a callr background process
@@ -21,41 +21,41 @@
 enrichment_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::fluidPage(
-    shiny::h3("Enrichment"),
+    shiny::h3(i18n("ui.enrich.enrichment")),
     shiny::tabsetPanel(
-      shiny::tabPanel("Division descriptions",
+      shiny::tabPanel(i18n("ui.enrich.division_descriptions"),
         shiny::p(i18n("help.enrich.classes")),
         DT::DTOutput(ns("classtext"))),
-      shiny::tabPanel("Enrich divisions",
+      shiny::tabPanel(i18n("ui.enrich.enrich_divisions"),
         shiny::fluidRow(
           shiny::column(4,
-            shiny::selectInput(ns("cprompt"), "Class-side prompt", choices = NULL),
-            shiny::actionButton(ns("run_classes"), "Enrich divisions", class = "btn-primary"),
+            shiny::selectInput(ns("cprompt"), i18n("ui.enrich.class_side_prompt"), choices = NULL),
+            shiny::actionButton(ns("run_classes"), i18n("ui.enrich.enrich_divisions"), class = "btn-primary"),
             shiny::helpText(i18n("help.enrich.cached")),
             shiny::uiOutput(ns("cprompt_note"))),
           shiny::column(8,
-            shiny::h5("Before / after (per division)"),
-            shiny::selectInput(ns("divsel"), "Division", choices = NULL),
+            shiny::h5(i18n("ui.enrich.before_after_per_division")),
+            shiny::selectInput(ns("divsel"), i18n("ui.enrich.division"), choices = NULL),
             DT::DTOutput(ns("beforeafter"))))),
-      shiny::tabPanel("Enrich text data",
+      shiny::tabPanel(i18n("ui.enrich.enrich_text_data"),
         shiny::fluidRow(
           shiny::column(4,
-            shiny::selectInput(ns("tprompt"), "Text prompt", choices = NULL),
-            shiny::radioButtons(ns("target"), "Target set",
+            shiny::selectInput(ns("tprompt"), i18n("ui.enrich.text_prompt"), choices = NULL),
+            shiny::radioButtons(ns("target"), i18n("ui.enrich.target_set"),
               choices = c("evaluation subsample (10,000)" = "subsample", "full valid test" = "full"),
               selected = "subsample"),
             shiny::uiOutput(ns("full_confirm")),
-            shiny::actionButton(ns("run_texts"), "Enrich text data", class = "btn-primary")),
+            shiny::actionButton(ns("run_texts"), i18n("ui.enrich.enrich_text_data"), class = "btn-primary")),
           shiny::column(8,
-            shiny::h5("LLM statistics — one-time cost record"),
+            shiny::h5(i18n("ui.enrich.llm_statistics_one_time_cost")),
             shiny::tableOutput(ns("textstats")),
-            shiny::h5("This GUI run (cached calls are free)"),
+            shiny::h5(i18n("ui.enrich.this_gui_run_cached_calls")),
             shiny::tableOutput(ns("runstats")),
-            shiny::h5("Twenty random input -> output examples"),
+            shiny::h5(i18n("ui.enrich.twenty_random_input_output_examples")),
             DT::DTOutput(ns("textexamples"))))),
-      shiny::tabPanel("Run log",
-        shiny::actionButton(ns("cancel"), "Cancel running enrichment", class = "btn-danger"),
-        shiny::h5("This run's stats"), shiny::tableOutput(ns("runstats_log")),
+      shiny::tabPanel(i18n("ui.enrich.run_log"),
+        shiny::actionButton(ns("cancel"), i18n("ui.enrich.cancel_running_enrichment"), class = "btn-danger"),
+        shiny::h5(i18n("ui.enrich.this_run_s_stats")), shiny::tableOutput(ns("runstats_log")),
         shiny::verbatimTextOutput(ns("log")))))
 }
 
@@ -65,7 +65,7 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
     # prompt choices
     cprompts <- sub("\\.md$", "", list.files(rp("prompts"), pattern = "^class_enrich_.*\\.md$"))
     tprompts <- sub("\\.md$", "", list.files(rp("prompts"), pattern = "^doc_enrich_.*\\.md$"))
-    shiny::updateSelectInput(session, "cprompt", choices = if (length(cprompts)) cprompts else "(none yet)")
+    shiny::updateSelectInput(session, "cprompt", choices = if (length(cprompts)) cprompts else i18n("ui.enrich.none_yet"))
     shiny::updateSelectInput(session, "tprompt", choices = tprompts,
       selected = if ("doc_enrich_v0.3" %in% tprompts) "doc_enrich_v0.3" else if (length(tprompts)) tprompts[1] else NULL)
     output$cprompt_note <- shiny::renderUI(
@@ -74,7 +74,7 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
     # Panel A: division descriptions
     ct <- tryCatch(as.data.frame(arrow::read_parquet(rp("data/processed/class_text.parquet"))),
                    error = function(e) NULL)
-    output$classtext <- DT::renderDT({ shiny::validate(shiny::need(!is.null(ct), "class_text.parquet not built yet"))
+    output$classtext <- DT::renderDT({ shiny::validate(shiny::need(!is.null(ct), i18n("ui.enrich.class_text_parquet_not_built")))
       show <- c(intersect(c("code", "n_codes"), names(ct)), grep("^text_", names(ct), value = TRUE))
       DT::datatable(ct[, show], rownames = FALSE, options = list(pageLength = 10)) })
 
@@ -86,7 +86,7 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
         choices = txt_sort(unique(ce$division_code)),
         selected = if ("68" %in% ce$division_code) "68" else txt_sort(unique(ce$division_code))[1]) })
     output$beforeafter <- DT::renderDT({
-      shiny::validate(shiny::need(!is.null(ce), "run 'Enrich divisions' first (or class enrichment not built yet)"))
+      shiny::validate(shiny::need(!is.null(ce), i18n("ui.enrich.run_enrich_divisions_first_or")))
       d <- ce[division_code == shiny::req(input$divsel)]
       DT::datatable(as.data.frame(d[, .(code, `before (title)` = code_title,
         `after (+ keywords)` = keywords_text, typical_descriptions = typical_descriptions_text)]),
@@ -100,22 +100,22 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
         shiny::tagList(
           shiny::div(class = "alert alert-danger",
             i18n("help.enrich.full_cost", if (is.null(hrs) || is.na(hrs)) "?" else hrs)),
-          shiny::checkboxInput(session$ns("confirm_full"), "I understand the cost; enrich the full test", FALSE))
+          shiny::checkboxInput(session$ns("confirm_full"), i18n("ui.enrich.i_understand_the_cost_enrich"), FALSE))
       } })
     tstats <- tryCatch(jsonlite::read_json(rp("runs/task06_text_enrich_cost.json"), simplifyVector = TRUE),
                        error = function(e) NULL)
     output$textstats <- shiny::renderTable({ s <- tstats
-      shiny::validate(shiny::need(!is.null(s), "text enrichment not run yet"))
+      shiny::validate(shiny::need(!is.null(s), i18n("ui.enrich.text_enrichment_not_run_yet")))
       total <- (s$calls_fresh %||% 0) + (s$calls_from_cache %||% 0)
-      data.frame(metric = c("unique texts","calls made (fresh)","cache hits","cache hit rate",
-                            "tokens (total)","seconds per record","invalid JSON (failures)"),
+      data.frame(metric = c(i18n("ui.enrich.unique_texts"),i18n("ui.enrich.calls_made_fresh"),i18n("ui.enrich.cache_hits"),i18n("ui.enrich.cache_hit_rate"),
+                            i18n("ui.enrich.tokens_total"),i18n("ui.enrich.seconds_per_record"),i18n("ui.enrich.invalid_json_failures")),
         value = c(s$unique_texts, s$calls_fresh, s$calls_from_cache,
                   sprintf("%.1f%%", 100 * (s$calls_from_cache %||% 0) / max(total, 1)),
                   format(s$tokens_total, big.mark = ","), s$seconds_per_record, s$invalid_json)) })
     tex <- tryCatch(as.data.table(arrow::read_parquet(rp("data/processed/doc_enrich_v0.3_subsample.parquet"))),
                     error = function(e) NULL)
     output$textexamples <- DT::renderDT({
-      shiny::validate(shiny::need(!is.null(tex), "text enrichment artefact not built yet"))
+      shiny::validate(shiny::need(!is.null(tex), i18n("ui.enrich.text_enrichment_artefact_not_built")))
       set.seed(1); d <- tex[sample(.N, min(20, .N))]
       DT::datatable(as.data.frame(d[, .(orgnr, main_activity, keywords_text, normalised_text)]),
                     rownames = FALSE, options = list(pageLength = 10)) })
@@ -123,16 +123,16 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
     # this GUI run's own stats (read from the run folder's llm_stats.json when it finishes)
     runstats <- shiny::reactiveVal(NULL); rundir <- shiny::reactiveVal(NA_character_)
     output$runstats <- shiny::renderTable({ s <- runstats()
-      if (is.null(s)) return(data.frame(metric = "(no GUI run yet)", value = "")[0, ])
+      if (is.null(s)) return(data.frame(metric = i18n("ui.enrich.no_gui_run_yet"), value = "")[0, ])
       total <- (s$calls_fresh %||% s$n_calls_made %||% 0) + (s$calls_from_cache %||% s$n_from_cache %||% 0)
       fresh <- s$calls_fresh %||% s$n_calls_made %||% 0; cache <- s$calls_from_cache %||% s$n_from_cache %||% 0
-      data.frame(metric = c("calls made (fresh)", "cache hits", "cache hit rate", "wall (min)"),
+      data.frame(metric = c(i18n("ui.enrich.calls_made_fresh"), i18n("ui.enrich.cache_hits"), i18n("ui.enrich.cache_hit_rate"), i18n("ui.enrich.wall_min")),
         value = c(fresh, cache, sprintf("%.1f%%", 100 * cache / max(total, 1)), s$wall_minutes %||% NA)) })
     # same this-run stats shown in the Run log tab, so BOTH enrich actions give feedback (B2)
     output$runstats_log <- shiny::renderTable({ s <- runstats()
-      if (is.null(s)) return(data.frame(metric = "(no run yet)", value = "")[0, ])
+      if (is.null(s)) return(data.frame(metric = i18n("ui.enrich.no_run_yet"), value = "")[0, ])
       total <- (s$calls_fresh %||% s$n_calls_made %||% 0) + (s$calls_from_cache %||% s$n_from_cache %||% 0)
-      data.frame(metric = c("calls made (fresh)", "cache hits", "cache hit rate", "invalid JSON", "wall (min)"),
+      data.frame(metric = c(i18n("ui.enrich.calls_made_fresh"), i18n("ui.enrich.cache_hits"), i18n("ui.enrich.cache_hit_rate"), i18n("ui.enrich.invalid_json"), i18n("ui.enrich.wall_min")),
         value = c(s$calls_fresh %||% s$n_calls_made %||% 0, s$calls_from_cache %||% s$n_from_cache %||% 0,
                   sprintf("%.1f%%", 100 * (s$calls_from_cache %||% s$n_from_cache %||% 0) / max(total, 1)),
                   s$invalid_json %||% s$n_invalid_json %||% 0, s$wall_minutes %||% NA)) })
@@ -147,15 +147,15 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
                                args = list(root = root, action = action, prompt_version = prompt_version,
                                            target = target, confirmed = confirmed)); TRUE },
                      wb_job_busy = function(e) { shiny::showNotification(conditionMessage(e), type = "warning"); FALSE })
-      if (ok) shiny::showNotification(paste("Started:", action), type = "message", duration = 3)   # B2: start feedback
+      if (ok) shiny::showNotification(paste(i18n("ui.enrich.started"), action), type = "message", duration = 3)   # B2: start feedback
     }
     shiny::observeEvent(input$run_classes, {
-      if (!length(cprompts)) { shiny::showNotification("No class prompt available."); return() }
+      if (!length(cprompts)) { shiny::showNotification(i18n("ui.enrich.no_class_prompt_available")); return() }
       launch("enrich_classes", input$cprompt) })
     shiny::observeEvent(input$run_texts, {   # B1: pass the confirmation through to the runner
       full <- identical(input$target, "full")
       if (full && !isTRUE(input$confirm_full)) {
-        shiny::showNotification("Confirm the full-test cost first.", type = "warning"); return() }
+        shiny::showNotification(i18n("ui.enrich.confirm_the_full_test_cost"), type = "warning"); return() }
       launch("enrich_texts", input$tprompt, target = input$target, confirmed = isTRUE(input$confirm_full)) })
     # the run folder is announced on the job's output ("RUNDIR: ..."); when the job ends read its LLM stats
     shiny::observe({ job$tick
@@ -170,11 +170,11 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
         cache <- s$calls_from_cache %||% s$n_from_cache %||% 0
         fresh <- s$calls_fresh %||% s$n_calls_made %||% 0
         inv   <- s$invalid_json %||% s$n_invalid_json %||% 0
-        shiny::showNotification(sprintf("Done: %s — %s cache, %s fresh, %s invalid",
+        shiny::showNotification(i18n("ui.enrich.done_s_s_cache_s",
           last_action(), cache, fresh, inv), type = "message", duration = 8) } })
     output$log <- shiny::renderText({ job$tick; paste(job$logs[["enrich"]], collapse = "\n") })
     shiny::observeEvent(input$cancel, {
-      if (is.null(job) || !job_busy(job)) { shiny::showNotification("Nothing running."); return() }
+      if (is.null(job) || !job_busy(job)) { shiny::showNotification(i18n("ui.enrich.nothing_running")); return() }
       job_cancel(job, root) })
   })
 }

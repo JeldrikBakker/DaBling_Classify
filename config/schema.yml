@@ -140,6 +140,12 @@ m1:
   max_terms: int         # tf-idf vocabulary cap for the cosine methods; default 50000
 
 # ============================================================================================
+# project -- optional display name
+# ============================================================================================
+project:
+  name: str              # optional (header: "Project: <name>"); falls back to the config file's name
+
+# ============================================================================================
 # llm / embeddings -- provider, model, options, prompt versions (existing sections)
 # ============================================================================================
 llm:

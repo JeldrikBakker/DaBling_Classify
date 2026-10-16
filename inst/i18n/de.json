@@ -1,0 +1,164 @@
+{
+ "brand": "Classification Workbench",
+ "header": {
+  "project": "Projekt: %s",
+  "settings": "Einstellungen",
+  "language": "Oberflächensprache",
+  "no_project": "kein Projekt geladen"
+ },
+ "step": {
+  "data": "1 Daten & Aufbau",
+  "enrich": "2 Anreichern",
+  "label": "3 Kodieren",
+  "design": "4 Entwerfen & ausführen",
+  "results": "5 Ergebnisse & Bericht",
+  "settings": "Einstellungen",
+  "state": {
+   "done": "erledigt",
+   "current": "aktuell",
+   "todo": "offen",
+   "blocked": "gesperrt"
+  },
+  "why": {
+   "blocked_data": "Benötigt zuerst den Schritt Daten & Aufbau (versiegelte Splits).",
+   "done_data": "Die Splits sind versiegelt.",
+   "done_enrich": "Anreicherungsschicht für Klassen vorhanden.",
+   "done_results": "Mindestens ein abgeschlossener Lauf."
+  }
+ },
+ "title": {
+  "data": "Daten & Aufbau",
+  "enrich": "Anreichern",
+  "label": "Kodieren",
+  "design": "Entwerfen & ausführen",
+  "results": "Ergebnisse & Bericht",
+  "settings": "Einstellungen",
+  "legacy": "Legacy"
+ },
+ "sub": {
+  "data": {
+   "data": "Daten",
+   "setup": "Aufbau"
+  },
+  "enrich": {
+   "classes": "Klassen",
+   "texts": "Texte"
+  },
+  "label": {
+   "batches": "Batches (Manager)",
+   "coding": "Kodierung (Kodierer)"
+  }
+ },
+ "status": {
+  "sets": "Sets",
+  "sets_value": "Train %s · Dev %s · Test %s",
+  "locked": "gesperrt",
+  "unique": "Eindeutige Texte",
+  "unique_value": "%s / %s",
+  "overlap": "Testtexte im Training gesehen",
+  "flags": "Offene Hinweise",
+  "lockbox": "Testset verwendet",
+  "lockbox_value": "%s×",
+  "none": "—"
+ },
+ "nav": {
+  "previous": "← Zurück",
+  "previous_to": "← Zurück: %s",
+  "next_to": "Weiter: %s →"
+ },
+ "job": {
+  "idle": "Keine Hintergrundaufgabe.",
+  "running": "Läuft: %s",
+  "stage": "Phase: %s",
+  "elapsed": "vergangen %s",
+  "eta": "ETA %s",
+  "eta_unknown": "ETA —",
+  "progress": "%s%%",
+  "cancel": "Abbrechen",
+  "cancelling": "Wird abgebrochen …",
+  "finished": "Fertig: %s",
+  "failed": "Fehlgeschlagen: %s",
+  "cancelled": "Abgebrochen: %s (Lauf als ABORTED markiert)",
+  "busy": "Es läuft bereits eine Aufgabe: %s",
+  "started": "Gestartet: %s"
+ },
+ "orphan": {
+  "title": "Eine Hintergrundaufgabe aus einer früheren Sitzung läuft noch",
+  "body": "PID %s (%s), gestartet %s. Darauf warten, oder beenden und den Lauf als ABORTED markieren?",
+  "wait": "Warten",
+  "terminate": "Beenden"
+ },
+ "placeholder": {
+  "body": "Dieser Bildschirm wird in einer späteren Aufgabe gebaut (%s). Schrittleiste, Statuskarte und Navigation sind bereits aktiv; die frühere Funktionalität ist unter Legacy erreichbar.",
+  "task_10": "Aufgabe 10",
+  "task_11": "Aufgabe 11",
+  "task_12": "Aufgabe 12",
+  "task_13": "Aufgabe 13",
+  "task_14": "Aufgabe 14"
+ },
+ "legacy": {
+  "note": "Funktionen des früheren Dashboards, erreichbar, bis die Aufgaben 11 und 13 sie ersetzen.",
+  "project": "Projekt & Daten",
+  "enrich": "Anreicherung",
+  "label": "Kodieren",
+  "bench": "Benchmark",
+  "reload_hint": "Laden Sie die Seite neu, um die neue Sprache auch auf die Legacy-Module anzuwenden."
+ },
+ "settings": {
+  "placeholder": "Die Einstellungen für Anbieter, Modell und Schlüssel folgen in Teil C dieser Aufgabe."
+ },
+ "help": {
+  "lockbox": "Wie oft das gesperrte Testset für eine Messung verwendet wurde. Jeder Blick macht die Endzahl etwas optimistischer, deshalb bleibt der Zähler sichtbar.",
+  "unique": "Verschiedene Texte nach der Normalisierung (Kleinbuchstaben, Leerraum zusammengefasst, abschließende Satzzeichen entfernt). Die Werkbank arbeitet mit Anzahlen eindeutiger Texte.",
+  "overlap": "Anteil der Testdatensätze, deren Text auch im Training vorkommt. Solche Texte sind „gesehen“: Das Modell kann sie schlicht auswendig kennen.",
+  "flags": "Probleme, die die Gesundheitsprüfung des Datenschritts findet; bisher wird keine berechnet.",
+  "sets": "Train enthält das daraus abgetrennte Dev-Set; Test ist gesperrt und wird erst am Ende gemessen.",
+  "enrich": {
+   "classes": "Klassentexte je Division (Norwegisch und Englisch) mit der Anzahl der fünfstelligen Codes.",
+   "cached": "Zwischengespeicherte LLM-Aufrufe sind kostenlos; jeder Lauf ist ein Laufordner mit Prompt, Modell-Digest und LLM-Statistiken.",
+   "no_class_prompt": "Noch kein Prompt für die Klassenseite vorhanden (geschrieben in Aufgabe 05).",
+   "full_cost": "Vollständiger gültiger Test = ein LLM-Aufruf pro Datensatz; voraussichtlich ~%s Std. (Durchsatzmessung). Zum Fortfahren bestätigen."
+  },
+  "bench": {
+   "results": "Läufe zum Vergleich auswählen (neueste zuerst). Alle Panels lesen die Laufordner mit denselben Funktionen wie der Bericht.",
+   "none_class_texts": "classification.source = 'none': %d labelfreie Methode(n) benötigen Klassentexte und können nicht laufen.",
+   "select_one": "Oben mindestens eine Methode auswählen, um Run zu aktivieren.",
+   "cannot_run": "%s kann für dieses Projekt nicht laufen (keine Klassentexte).",
+   "n_selected": "%d Methode(n) ausgewählt.",
+   "not_rendered": "Noch nicht gerendert.",
+   "render_failed": "Rendern fehlgeschlagen: %s"
+  },
+  "label": {
+   "phase2": "Interaktives Kodieren / aktives Lernen gehört nicht zu Lieferung 1 (dem kontrollierten Benchmark). Dieser Tab ist für den Human-in-the-Loop-Ablauf der Phase 2 reserviert."
+  }
+ },
+ "ui": {
+  "bench": {
+   "run_selected_methods": "Ausgewählte Methoden ausführen",
+   "cancel": "Abbrechen",
+   "render_benchmark_report_for_the": "Benchmark-Bericht für die ausgewählten Läufe rendern",
+   "download": "Herunterladen",
+   "benchmark": "Benchmark",
+   "run_log": "Laufprotokoll"
+  },
+  "enrich": {
+   "enrichment": "Anreicherung",
+   "enrich_divisions": "Divisionen anreichern",
+   "enrich_text_data": "Textdaten anreichern",
+   "cancel_running_enrichment": "Laufende Anreicherung abbrechen",
+   "run_log": "Laufprotokoll"
+  },
+  "labelling": {
+   "labelling": "Kodieren"
+  },
+  "project": {
+   "save_project_config": "Projektkonfiguration speichern",
+   "profile_dataset": "Datensatz profilieren",
+   "load_refresh": "Laden / aktualisieren",
+   "load_preview": "Vorschau laden",
+   "make_splits": "Splits erstellen",
+   "profile": "Profil",
+   "5_save": "5. Speichern"
+  }
+ }
+}

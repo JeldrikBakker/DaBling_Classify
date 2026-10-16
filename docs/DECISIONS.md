@@ -2,6 +2,46 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 09 part B: i18n; project name; "unique texts" on the status card
+
+- **Interface language is a user setting, data language a project setting.** The choice is stored per user in
+  `tools::R_user_dir("classification-workbench", "config")/settings.json` (`WB_USER_SETTINGS` overrides the path for tests);
+  a missing/corrupt file or an unknown language means English. The page is built in the stored language; the shell switches
+  at once, the **Legacy modules switch at the next page load** (a notification says so): they are one static container
+  because their start-up `updateSelectInput()` calls (config list, prompts, text variants) are lost when the UI is rebuilt
+  after the server has started (tried and rolled back). `R/i18n.R`: `i18n(key, ...)` (named so because `t()` is the transpose),
+  tables `inst/i18n/{en,nl,de}.json`, English is the reference and the fallback; a key missing in another language falls back
+  to English and is **logged once** per session; an unknown key returns itself (and is logged once).
+- **Scope of the translations:** English is complete (216 keys, 123 of them `ui.*` = every label, heading, button and notification
+  that used to be hard-coded in `R/mod_*.R`). Dutch and German (112 keys each) cover the stepper, screen and sub-tab titles,
+  Previous/Next, the status card, the job bar, the restart dialog, all help texts and the primary buttons of the legacy modules;
+  the other `ui.*` labels fall back to English. **The German table is to be checked by a native speaker**, and the Dutch one is
+  the reviewer's to check; both start from the mockup's own stepper strings.
+- **No hard-coded UI strings** (`test-i18n.R` + `tests/testthat/helper-i18n-scan.R`): the R parser walks `R/mod_*.R`,
+  `R/shell.R` and `app.R` and fails on any string constant that reaches a text-bearing call (headings, buttons, labels,
+  notifications, `need()`, table `metric` names) unless it is a technical id (lower-case/digits/`_.:/#%-`), a CSS/layout argument,
+  a language autonym (English / Nederlands / Deutsch) or inside `i18n()`/`ns()`. 138 offenders were converted
+  mechanically (the English text is the key's value, so behaviour is unchanged); a second test proves the scanner is not
+  vacuous. Keys built from names (`step.<s>`, `title.<s>`, `sub.<screen>.<sub>`, `placeholder.<task>`) are checked separately.
+- **project.name** is an optional field of `config/schema.yml` (`project: name:`); `validate_project()` requires non-empty
+  text when given; the header shows it and falls back to the config file's name. Set to `norway_nace`, `esco_isco`,
+  `esco_none` in the committed configs. (This also fixes the header showing "Project: config" for the local copy.)
+- **The 404 was the favicon:** the browser asked `/favicon.ico` (the console line "Failed to load resource ... 404"; Playwright
+  does not report favicon requests as responses, which is why a network log showed nothing). The shell now sends
+  `<link rel="icon">` (the project's `dabling_icon.png`) and a `<title>`; a headless-browser walk through all screens, both
+  languages and Legacy then logs no HTTP or console error.
+- **"Unique texts" on the status card is normalised: 283,491 of 440,746; the task-01 profile counts raw: 286,587.** Both are
+  right for what they count. The profile (`scripts/01_profile.R`, `docs/01_data_profile_summary.md`: "distinct texts 286 587",
+  154 142 duplicate records = 34.97 %) counts exact strings of the 440,729 non-blank activity texts. The card counts distinct
+  `proj_normalise_text()` keys (D-C3: NFC, lower-case, white space collapsed, trailing punctuation stripped) over all 440,746
+  rows, so 15 NA and 2 blank rows form one empty key. Reproduced from the data: 286,589 exact distinct strings incl. the
+  empty ones = 286,587 non-blank + 2; trim and white-space collapse remove 766 of them, lower-casing 382 more, stripping
+  trailing punctuation 1,950 more -> 283,491 (3,098 fewer). **Why normalised:** it is the key the `seen_in_train` flag and the
+  duplicate/leakage logic use, so "unique" on the card means "texts the workbench treats as the same text"; the unit of work
+  of v2 rule 2 will be defined in task 10 on this key, and that task should also decide whether blank texts are counted.
+  The mockup's 286,587 is the raw profile figure.
+- Tests: `test-i18n.R` (9), project.name cases in `test-project.R`.
+
 ## 2026-10-16 — Task 09 part A: shell and job manager
 
 - **Job manager (`R/jobs.R`, no shiny).** One background job app-wide via `job_run()` (callr); a second start is refused
