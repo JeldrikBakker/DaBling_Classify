@@ -59,7 +59,8 @@
   "flags": "Open flags",
   "lockbox": "Test set used",
   "lockbox_value": "%s×",
-  "none": "—"
+  "none": "—",
+  "blank": "%s blank"
  },
  "nav": {
   "previous": "← Previous",
@@ -109,7 +110,7 @@
  },
  "help": {
   "lockbox": "How many times the locked test set has been used for a measurement. Every look makes the final figure a little more optimistic, so the counter stays visible.",
-  "unique": "Distinct texts after normalisation (lower-case, white-space collapsed, trailing punctuation stripped). The workbench works on counts of unique texts.",
+  "unique": "Distinct non-blank texts after normalisation (lower-case, white-space collapsed, trailing punctuation stripped). Blank texts (empty or white space only) are not texts: they are left out of the count and shown apart. The workbench works on counts of unique texts.",
   "overlap": "Share of test records whose text also occurs in train. Such texts are 'seen': the model may simply have memorised them.",
   "flags": "Problems found by the health check of the data step; none are computed yet.",
   "sets": "Train includes the dev set that is carved from it; test is locked and only measured at the end.",

@@ -98,3 +98,9 @@ test_that("the scanner itself finds a hard-coded string (the rule is not vacuous
     '  shiny::showNotification(sprintf("Started: %s", a)), shiny::h3(i18n("ok.key")), shiny::div(class = "alert", id = "x"))'), f)
   off <- ui_string_offenders(f); expect_setequal(off$string, c("Hard coded title", "Go now", "Started: %s"))
 })
+
+test_that("German: a blocked step is 'blockiert', the locked test set is 'gesperrt'", {
+  expect_identical(i18n("step.state.blocked", lang = "de"), "blockiert")
+  expect_identical(i18n("status.locked", lang = "de"), "gesperrt")
+  expect_match(html(wb_stepper_ui(list(data = "blocked"), "enrich", "de")), 'title="blockiert"', fixed = TRUE)
+})

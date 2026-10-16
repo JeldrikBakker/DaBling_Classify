@@ -59,7 +59,8 @@
   "flags": "Open vlaggen",
   "lockbox": "Testset gebruikt",
   "lockbox_value": "%s×",
-  "none": "—"
+  "none": "—",
+  "blank": "%s leeg"
  },
  "nav": {
   "previous": "← Vorige",
@@ -109,7 +110,7 @@
  },
  "help": {
   "lockbox": "Hoe vaak de vergrendelde testset is gebruikt voor een meting. Elke blik maakt het eindcijfer iets optimistischer, daarom blijft de teller zichtbaar.",
-  "unique": "Verschillende teksten na normalisatie (kleine letters, witruimte samengevoegd, afsluitende leestekens verwijderd). De werkbank rekent met aantallen unieke teksten.",
+  "unique": "Verschillende niet-lege teksten na normalisatie (kleine letters, witruimte samengevoegd, afsluitende leestekens verwijderd). Lege teksten (leeg of alleen witruimte) tellen niet als tekst: ze zijn niet meegeteld en staan apart vermeld. De werkbank rekent met aantallen unieke teksten.",
   "overlap": "Aandeel testrecords waarvan de tekst ook in train voorkomt. Zulke teksten zijn 'gezien': het model kan ze simpelweg uit het hoofd kennen.",
   "flags": "Problemen die de gezondheidscheck van de datastap vindt; er worden er nog geen berekend.",
   "sets": "Train bevat de dev-set die eruit is afgesplitst; test is vergrendeld en wordt pas aan het eind gemeten.",

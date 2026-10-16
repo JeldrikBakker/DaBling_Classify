@@ -17,7 +17,7 @@
    "done": "erledigt",
    "current": "aktuell",
    "todo": "offen",
-   "blocked": "gesperrt"
+   "blocked": "blockiert"
   },
   "why": {
    "blocked_data": "Benötigt zuerst den Schritt Daten & Aufbau (versiegelte Splits).",
@@ -59,7 +59,8 @@
   "flags": "Offene Hinweise",
   "lockbox": "Testset verwendet",
   "lockbox_value": "%s×",
-  "none": "—"
+  "none": "—",
+  "blank": "%s leer"
  },
  "nav": {
   "previous": "← Zurück",
@@ -109,7 +110,7 @@
  },
  "help": {
   "lockbox": "Wie oft das gesperrte Testset für eine Messung verwendet wurde. Jeder Blick macht die Endzahl etwas optimistischer, deshalb bleibt der Zähler sichtbar.",
-  "unique": "Verschiedene Texte nach der Normalisierung (Kleinbuchstaben, Leerraum zusammengefasst, abschließende Satzzeichen entfernt). Die Werkbank arbeitet mit Anzahlen eindeutiger Texte.",
+  "unique": "Verschiedene nicht leere Texte nach der Normalisierung (Kleinbuchstaben, Leerraum zusammengefasst, abschließende Satzzeichen entfernt). Leere Texte (leer oder nur Leerraum) zählen nicht als Text: Sie sind nicht mitgezählt und werden gesondert angegeben. Die Werkbank arbeitet mit Anzahlen eindeutiger Texte.",
   "overlap": "Anteil der Testdatensätze, deren Text auch im Training vorkommt. Solche Texte sind „gesehen“: Das Modell kann sie schlicht auswendig kennen.",
   "flags": "Probleme, die die Gesundheitsprüfung des Datenschritts findet; bisher wird keine berechnet.",
   "sets": "Train enthält das daraus abgetrennte Dev-Set; Test ist gesperrt und wird erst am Ende gemessen.",

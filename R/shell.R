@@ -90,7 +90,10 @@ wb_status_card_ui <- function(ps, lang = NULL) {
       paste0(i18n("status.sets_value", nn(ps$sets$train), nn(ps$sets$dev), nn(ps$sets$test), lang = lang),
              " (", i18n("status.locked", lang = lang), ")")), wb_help("help.sets", lang)),
     shiny::tags$span(i18n("status.unique", lang = lang), ": ",
-      shiny::tags$b(i18n("status.unique_value", nn(ps$unique), nn(ps$total), lang = lang)), wb_help("help.unique", lang)),
+      shiny::tags$b(i18n("status.unique_value", nn(ps$unique), nn(ps$total), lang = lang)),
+      if (!is.null(ps$blank) && !is.na(ps$blank) && ps$blank > 0)
+        shiny::tags$span(class = "blank", paste0(" · ", i18n("status.blank", nn(ps$blank), lang = lang))),
+      wb_help("help.unique", lang)),
     shiny::tags$span(i18n("status.overlap", lang = lang), ": ", shiny::tags$b(class = "flag", ov), wb_help("help.overlap", lang)),
     shiny::tags$span(i18n("status.flags", lang = lang), ": ",
       shiny::tags$b(class = if ((ps$flags %||% 0L) > 0) "flag", nn(ps$flags)), wb_help("help.flags", lang)),

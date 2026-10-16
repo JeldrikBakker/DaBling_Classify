@@ -2,6 +2,18 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 09 part B, decisions of the review
+
+- **Blank texts are not unique texts; they are reported apart (card and profile agree).** A blank text is NA, empty or white
+  space only (the task-01 profile's own definition). The status card now leaves blanks out of both the unique count and the
+  total and shows them as a separate "N blank": **283,490 unique of 440,729 texts, 17 blank** (15 NA + 2 white-space-only).
+  The profile counts **286,587** exact distinct texts of the same 440,729 non-blank rows. Both exclude blanks, so the
+  denominator is identical; the remaining 3,097 difference is only the normalisation (white space 766, case 382, trailing
+  punctuation 1,949 once the empty key is no longer counted). No non-blank text normalises to the empty key (0 found). This
+  supersedes the earlier "283,491 / 440,746" (which counted the 17 blanks as one empty key). Test: `test-shell-build.R`.
+- **Wording:** Dutch keeps "beheerder / codeur" for the Batches and Coding sub-tabs. German: a blocked step is
+  **"blockiert"** (was "gesperrt"), the locked test set stays **"gesperrt"**.
+
 ## 2026-10-16 — Task 09 part B: i18n; project name; "unique texts" on the status card
 
 - **Interface language is a user setting, data language a project setting.** The choice is stored per user in

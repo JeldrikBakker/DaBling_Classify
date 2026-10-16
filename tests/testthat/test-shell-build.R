@@ -39,7 +39,7 @@ test_that("the stepper shows five steps plus Settings, with done/current/to do/b
   s <- html(wb_stepper_ui(list(data = "done", enrich = "todo", label = "blocked", design = "blocked", results = "blocked"), "enrich"))
   for (t in c("1 Data &amp; setup", "2 Enrich", "3 Label", "4 Design &amp; run", "5 Results &amp; report", "Settings")) expect_match(s, t, fixed = TRUE)
   expect_equal(lengths(regmatches(s, gregexpr('class="wb-step[ "]', s))), 6L)
-  expect_match(s, 'wb-step done'); expect_match(s, 'wb-step blocked'); expect_match(s, 'wb-step todo current')
+  expect_match(s, "wb-step done"); expect_match(s, "wb-step blocked"); expect_match(s, 'wb-step todo current')
 })
 
 test_that("the status card shows sets, unique texts, overlap, open flags and the test-set counter with its help", {
@@ -91,4 +91,20 @@ test_that("app.R builds: UI has the shell outputs and the legacy container, serv
   h <- html(app$httpHandler(list(REQUEST_METHOD = "GET", PATH_INFO = "/", QUERY_STRING = "", HTTP_HOST = "x", rook.input = NULL))$content)
   for (id in c("wb_header", "wb_stepper", "wb_status", "wb_jobbar", "wb_main", "wb_legacy", "wb_navbar")) expect_match(h, id, fixed = TRUE)
   expect_true(is.function(app$serverFuncSource()))
+})
+
+test_that("blank texts are not unique texts: left out of the count and the total, reported apart", {
+  r <- tempfile("blank"); dir.create(r)
+  arrow::write_parquet(data.frame(id = 1:8, txt = c("Salg av seil.", "salg av seil", "SALG  AV SEIL!", "Annet", NA, "", "   ", "Annet."),
+                                  stringsAsFactors = FALSE), file.path(r, "t.parquet"))
+  cfg <- list(paths = list(train = "t.parquet"), data = list(id_col = "id", text_roles = list(primary = "txt")), language = list(code = "nb"))
+  u <- project_unique_texts(cfg, r)
+  expect_equal(u$total, 5L); expect_equal(u$blank, 3L); expect_equal(u$unique, 2L)       # "salg av seil" and "annet"
+  h <- html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = u$unique, total = u$total,
+                                   blank = u$blank, overlap = 0.1, flags = 0L, lockbox = 0L)))
+  expect_match(h, "2 / 5", fixed = TRUE); expect_match(h, "3 blank", fixed = TRUE)
+  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L,
+                                          overlap = 0.1, flags = 0L, lockbox = 0L), "nl")), "3 leeg", fixed = TRUE)
+  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L,
+                                           overlap = 0.1, flags = 0L, lockbox = 0L), "de")), "3 leer", fixed = TRUE)
 })

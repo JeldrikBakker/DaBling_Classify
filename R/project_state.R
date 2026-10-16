@@ -32,17 +32,20 @@ lockbox_uses <- function(root) {
   length(unique(vapply(recs[keep], function(j) j$run_id %||% NA_character_, character(1))))
 }
 
-# distinct normalised primary texts of the train file (train + dev material), cached per file state
+# distinct normalised primary texts of the train file (train + dev material), cached per file state.
+# Blank texts (NA, empty or white space only - the profile's own definition) are NOT texts: they are left out of
+# both the unique count and the total and reported apart, so the card and the task-01 profile agree on the denominator.
 project_unique_texts <- function(cfg, root) {
   p <- tryCatch(proj_path(root, cfg$paths$train), error = function(e) NA_character_)
-  if (is.na(p) || !file.exists(p)) return(list(unique = NA_integer_, total = NA_integer_))
+  if (is.na(p) || !file.exists(p)) return(list(unique = NA_integer_, total = NA_integer_, blank = NA_integer_))
   key <- paste(p, file.info(p)$size, as.numeric(file.info(p)$mtime))
   if (!is.null(.ps_cache[[key]])) return(.ps_cache[[key]])
   res <- tryCatch({
     col <- proj_role_col(cfg, "primary")
     x <- arrow::read_parquet(p, col_select = tidyselect::all_of(col))[[1]]
-    list(unique = length(unique(proj_normalise_text(x, proj_text_locale(cfg)))), total = length(x))
-  }, error = function(e) list(unique = NA_integer_, total = NA_integer_))
+    blank <- is.na(x) | !nzchar(trimws(x))
+    list(unique = length(unique(proj_normalise_text(x[!blank], proj_text_locale(cfg)))), total = sum(!blank), blank = sum(blank))
+  }, error = function(e) list(unique = NA_integer_, total = NA_integer_, blank = NA_integer_))
   .ps_cache[[key]] <- res; res
 }
 
@@ -69,6 +72,6 @@ project_status <- function(cfg, root) {
   list(loaded = TRUE, name = project_name(cfg), splits_sealed = sealed,
        sets = list(train = if (!is.null(counts)) counts$train + counts$dev else NA_integer_,
                    dev = counts$dev %||% NA_integer_, test = counts$test %||% NA_integer_),
-       unique = u$unique, total = u$total, overlap = overlap, flags = 0L,
+       unique = u$unique, total = u$total, blank = u$blank, overlap = overlap, flags = 0L,
        lockbox = lockbox_uses(root), steps = st)
 }
