@@ -63,7 +63,9 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
     # ---- remember the pick per project (a user setting, not a project file) ----
     save_pick <- function() { c <- cfg0(); if (is.null(c)) return()
       all <- user_setting_get("llm_choice", list()); pn <- project_name(c) %||% "-"
-      p <- pick(); all[[pn]] <- Filter(function(x) !is.null(x) && nzchar(x), p); user_setting_set("llm_choice", all) }
+      p <- pick(); m <- st$models; have <- if (is.data.frame(m)) m$id else character()
+      if (!(p$model %in% have)) p$model <- NULL; if (!(p$embedding_model %in% have)) p$embedding_model <- NULL   # never persist the "(none)" placeholder
+      all[[pn]] <- Filter(function(x) !is.null(x) && nzchar(x), p); user_setting_set("llm_choice", all) }
     shiny::observeEvent(list(input$provider, input$chat_model, input$emb_model), save_pick(), ignoreInit = TRUE)
 
     # ---- the page (re-rendered when the language, the project, the model list or the key changes) ----
@@ -86,8 +88,8 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
       rec <- if (is.null(pc)) NULL else llm_throughput_read(root, pc)
       shiny::tagList(
         shiny::h1(i18n("title.settings", lang = l)), shiny::p(class = "lead", i18n("settings.lead", lang = l)),
-        shiny::fluidRow(
-          shiny::column(6,
+        shiny::div(class = "wb-two",
+          shiny::div(class = "wb-col",
             shiny::h2(i18n("settings.provider", lang = l)),
             shiny::selectInput(ns("provider"), NULL, choices = setNames(c("openai", "ollama", "openai_compat"),
               c(i18n("settings.provider_openai", lang = l), i18n("settings.provider_ollama", lang = l), i18n("settings.provider_ssp", lang = l))), selected = prov()),
@@ -103,17 +105,18 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
                 else i18n("settings.test_failed", t$message %||% "", lang = l) })),
             shiny::h2(i18n("settings.project", lang = l)),
             shiny::checkboxInput(ns("external"), i18n("settings.external", lang = l), ext_now),
-            shiny::conditionalPanel(sprintf("input['%s']", ns("external")),
+            shiny::conditionalPanel("input.external", ns = ns,
               shiny::textInput(ns("ext_reason"), i18n("settings.external_reason", lang = l), value = cfg0()$llm$external_reason %||% "", width = "100%")),
             shiny::p(class = "small muted", i18n("settings.external_hint", lang = l)),
             if (nzchar(ptext)) shiny::p(class = "small", ptext),
             shiny::actionButton(ns("ext_save"), i18n("settings.external_save", lang = l))),
-          shiny::column(6,
+          shiny::div(class = "wb-col",
             shiny::h2(i18n("settings.models", lang = l), wb_help("settings.models_help", l)),
+            shiny::div(class = "wb-inline",
             shiny::selectInput(ns("chat_model"), i18n("settings.chat_model", lang = l), choices = if (length(chat)) chat else i18n("settings.models_none", lang = l),
                                selected = sel(chat, saved$model %||% c$llm$model)),
             shiny::selectInput(ns("emb_model"), i18n("settings.embedding_model", lang = l), choices = if (length(emb)) emb else i18n("settings.models_none", lang = l),
-                               selected = sel(emb, saved$embedding_model %||% c$llm$embedding_model)),
+                               selected = sel(emb, saved$embedding_model %||% c$llm$embedding_model))),
             shiny::p(class = "small muted", id = ns("modelnote"), note),
             shiny::actionButton(ns("refresh"), i18n("settings.refresh", lang = l)),
             shiny::div(class = "action", shiny::actionButton(ns("throughput"), i18n("settings.throughput", lang = l))),

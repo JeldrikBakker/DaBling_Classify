@@ -20,6 +20,7 @@ i18n_table <- function(lang = "en", root = NULL) {
   f <- file.path(i18n_dir(root), paste0(lang, ".json"))
   tb <- if (file.exists(f)) unlist(jsonlite::fromJSON(paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n"),
                                                      simplifyVector = FALSE)) else character()
+  tb <- tb[!startsWith(names(tb), "_meta")]           # file metadata (e.g. review status), never a UI string
   .i18n_state$tables[[key]] <- as.list(tb)
   .i18n_state$tables[[key]]
 }

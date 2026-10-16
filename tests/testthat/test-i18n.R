@@ -104,3 +104,9 @@ test_that("German: a blocked step is 'blockiert', the locked test set is 'gesper
   expect_identical(i18n("status.locked", lang = "de"), "gesperrt")
   expect_match(html(wb_stepper_ui(list(data = "blocked"), "enrich", "de")), 'title="blockiert"', fixed = TRUE)
 })
+
+test_that("the German table is marked as awaiting native-speaker review, and the marker is not a UI string", {
+  raw <- jsonlite::fromJSON(file.path(i18n_dir(root), "de.json"), simplifyVector = FALSE)
+  expect_match(raw[["_meta"]][["status"]], "moedertaalspreker")
+  expect_false(any(startsWith(names(i18n_table("de", root)), "_meta")))
+})

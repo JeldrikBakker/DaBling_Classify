@@ -155,11 +155,11 @@ project_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
                  shiny::showNotification(conditionMessage(e), type = "error") })
     })
 
-    active_cfg <- function() intake_cfg() %||% tryCatch(proj()$cfg, error = function(e) NULL)
+    local_cfg <- function() intake_cfg() %||% tryCatch(proj()$cfg, error = function(e) NULL)
     output$profile_out <- shiny::renderText({ shiny::req(prof_txt()) })
     prof_txt <- shiny::reactiveVal(NULL)
     shiny::observeEvent(input$profile, {
-      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
+      cfg <- local_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
       cfg$.root <- root
       tryCatch({ P <- gui_profile_project(cfg, root = root, progress = say)$profile
                  prof_txt(paste(readLines(file.path(root, "docs",
@@ -168,7 +168,7 @@ project_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) {
                error = function(e) { say("PROFILE FAILED: ", conditionMessage(e)); prof_txt(conditionMessage(e)) })
     })
     shiny::observeEvent(input$splits, {
-      cfg <- active_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
+      cfg <- local_cfg(); shiny::validate(shiny::need(!is.null(cfg), i18n("ui.project.save_or_load_a_project")))
       cfg$.root <- root
       if (!is.null(job) && job_busy(job)) { shiny::showNotification(i18n("ui.project.a_job_is_running"), type = "warning"); return() }
       tryCatch(gui_project_splits(cfg, root = root, progress = say),

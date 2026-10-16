@@ -61,3 +61,11 @@ test_that("the workers exist and the app wires the module", {
   src <- paste(readLines(file.path(root, "app.R"), warn = FALSE), collapse = "\n")
   expect_match(src, "settings_server\\(\"settings\""); expect_false(grepl("settings.placeholder", src))
 })
+
+test_that("loading a project in the Legacy Project module updates the app-wide active config (status card, Settings)", {
+  ac <- reactiveVal(NULL); job <- do.call(reactiveValues, as.list(job_new()))
+  testServer(project_server, args = list(root = root, job = job, active_cfg = ac), {
+    session$setInputs(config = "norway_nace.yml"); session$flushReact()
+    expect_false(is.null(ac())); expect_identical(project_name(ac()), "norway_nace")
+  })
+})

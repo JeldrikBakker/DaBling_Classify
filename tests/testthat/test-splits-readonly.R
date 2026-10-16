@@ -72,3 +72,14 @@ test_that("load_config reads non-ASCII YAML under the bare C locale", {
   out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", shQuote(cmd)), env = "LC_ALL=C", stdout = TRUE, stderr = FALSE)
   expect_identical(paste(out, collapse = ""), "TRUE")
 })
+
+test_that("a failed HARD CHECK stops the run (also in sample mode) and leaves an ABORTED marker", {
+  orig <- get_method("M0a_majority"); on.exit(register_method("M0a_majority", orig$label, orig$fit, orig$predict, TRUE, FALSE), add = TRUE)
+  bad <- function(model, docs, top_k = 1L) { ids <- if (is.data.table(docs)) docs$doc_id else docs
+    data.table(doc_id = ids, code = rep(c(model$majority, names(model$freq)[2]), length.out = length(ids)), score = 1, rank = 1L) }   # two divisions: not a majority baseline
+  register_method("M0a_majority", orig$label, orig$fit, bad, TRUE, FALSE)
+  p <- fixture_project()
+  expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "sample", sample_n = 300L, root = p$root, regression = TRUE), "HARD CHECK failed")
+  rd <- list.dirs(file.path(p$root, "runs"), recursive = FALSE); rd <- rd[file.exists(file.path(rd, "ABORTED"))]
+  expect_gte(length(rd), 1L)
+})

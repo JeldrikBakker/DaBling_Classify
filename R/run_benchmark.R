@@ -193,7 +193,13 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   wshare <- dd[, .(w = sum(weight)), by = true][, .(true, share = w / sum(w))]
   pop_share_largest <- max(wshare$share)
   acc_w <- mets$overall$weighted$accuracy
-  check_ok <- if (method_id == "M0a_majority") isTRUE(abs(acc_w - pop_share_largest) < 1e-8) else NA
+  # M0a predicts ONE division (the most frequent in TRAIN) for every document, so its weighted accuracy must equal the
+  # population share of THAT division in the evaluation population. On full data this is the largest division (same
+  # as before); on small samples/fixtures the largest in train and in the evaluation population may differ (D-C6).
+  pop_share_predicted <- NA_real_
+  if (method_id == "M0a_majority" && data.table::uniqueN(dd$pred1) == 1L) {
+    pop_share_predicted <- sum(wshare[true == dd$pred1[1], share]); if (!length(pop_share_predicted)) pop_share_predicted <- 0 }
+  check_ok <- if (method_id == "M0a_majority") isTRUE(abs(acc_w - pop_share_predicted) < 1e-8) else NA
 
   wj <- function(x, name) jsonlite::write_json(x, file.path(run$dir, name),
                                                auto_unbox = TRUE, pretty = TRUE, null = "null")
@@ -219,8 +225,13 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
               mets$overall$weighted$macro_f1, mets$overall$weighted$weighted_f1,
               length(mets$overall$valid_divisions)))
   if (method_id == "M0a_majority")
-    cat(sprintf("HARD CHECK weighted-acc == pop share largest valid div: %.6f == %.6f -> %s\n",
-                acc_w, pop_share_largest, if (isTRUE(check_ok)) "OK" else "FAIL"))
+    cat(sprintf("HARD CHECK weighted-acc == pop share of the predicted division: %.6f == %.6f -> %s\n",
+                acc_w, pop_share_predicted, if (isTRUE(check_ok)) "OK" else "FAIL"))
+  if (identical(check_ok, FALSE)) {            # a failed hard check stops the run, in sample mode too
+    writeLines(sprintf("aborted: HARD CHECK failed (weighted accuracy %.8f vs population share %.8f) at %s", acc_w, pop_share_predicted, format(Sys.time())),
+               file.path(run$dir, "ABORTED"))
+    stop(sprintf("HARD CHECK failed for M0a_majority: weighted accuracy %.8f != population share of the predicted division %.8f", acc_w, pop_share_predicted), call. = FALSE)
+  }
   if (!is.null(model$best_cost))
     cat(sprintf("M0b: best_cost=%.3g grid=[%s] vocab=%d fit=%.1fs tune=%.1fs vec=%.1fs\n",
                 model$best_cost, paste(model$cost_grid, collapse = ","), model$vocab_size,
@@ -237,7 +248,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     subsample_sum_weights = sub$sum_weights, seen_share = sp$seen_share,
     n_valid_divisions = length(mets$overall$valid_divisions),
     weighted_accuracy = acc_w, weighted_macro_f1 = mets$overall$weighted$macro_f1,
-    pop_share_largest = pop_share_largest, hard_check_ok = check_ok,
+    pop_share_largest = pop_share_largest, pop_share_predicted = pop_share_predicted, hard_check_ok = check_ok,
     best_cost = model$best_cost %||% NA, wall_seconds = total))
   cat(sprintf("DONE %s %s in %.1fs -> %s\n", method_id, mode, total, run$dir))
   invisible(list(run_id = run$id, run_dir = run$dir, metrics = mets, weighted_accuracy = acc_w))

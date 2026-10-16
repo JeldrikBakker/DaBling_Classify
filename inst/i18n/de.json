@@ -1,4 +1,8 @@
 {
+  "_meta": {
+    "status": "te controleren door moedertaalspreker",
+    "note": "Machine-assisted German table (task 09). Not yet reviewed by a native speaker: wording, e.g. blockiert (blocked step) vs gesperrt (locked test set), must be checked before delivery."
+  },
  "brand": "Classification Workbench",
  "header": {
   "project": "Projekt: %s",

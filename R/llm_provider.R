@@ -62,7 +62,13 @@ llm_assert_allowed <- function(cfg, pcfg = llm_resolve(cfg)) {
 .llm_session_keys <- new.env(parent = emptyenv())
 LLM_KEYRING_SERVICE <- "classification-workbench"
 
-llm_keyring_available <- function() requireNamespace("keyring", quietly = TRUE) && !inherits(try(keyring::default_backend(), silent = TRUE), "try-error")
+# only a real OS keyring counts: keyring's fallbacks "env" (process environment) and "file" are not an OS store, so they
+# are treated as unavailable and the key stays session-only (honest label "dashboard (this session)")
+llm_keyring_available <- function() {
+  if (!requireNamespace("keyring", quietly = TRUE)) return(FALSE)
+  b <- tryCatch(suppressWarnings(keyring::default_backend()$name), error = function(e) "")
+  isTRUE(b %in% c("macos", "wincred", "secret service", "kwallet"))
+}
 llm_keyring_get <- function(provider) tryCatch(if (llm_keyring_available()) keyring::key_get(LLM_KEYRING_SERVICE, provider) else NULL, error = function(e) NULL)
 llm_keyring_set <- function(provider, key) {
   if (!llm_keyring_available()) return(FALSE)
