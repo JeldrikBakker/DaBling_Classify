@@ -1,0 +1,6 @@
+{
+  "url": "http://localhost:11434/api/chat",
+  "body": "{\"model\":\"qwen3:14b\",\"messages\":[{\"role\":\"system\",\"content\":\"SYS prompt\"},{\"role\":\"user\",\"content\":\"USER text Æøå\"}],\"stream\":false,\"think\":false,\"format\":{\"type\":\"object\",\"properties\":{\"main_activity\":{\"type\":\"string\"},\"normalised_text\":{\"type\":\"string\"},\"keywords\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"ancillary\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"input_language\":{\"type\":\"string\"}},\"required\":[\"main_activity\",\"normalised_text\",\"keywords\",\"ancillary\",\"input_language\"],\"additionalProperties\":false},\"options\":{\"temperature\":0,\"seed\":1,\"num_ctx\":2048}}",
+  "timeout": 120000,
+  "key": "a923a57d0748d89c6384e6574d26597f446e88b7"
+}
