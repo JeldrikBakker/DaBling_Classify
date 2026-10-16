@@ -9,17 +9,17 @@ suppressMessages({library(fastText); library(data.table); library(jsonlite)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 # fastText needs one line per document; normalise to lower-case single-line text.
-.ft_norm <- function(x) {
+.ft_norm <- function(x, locale = TXT_DEFAULT_LOCALE) {
   x <- ifelse(is.na(x), "", x)
-  x <- tolower(x)
+  x <- txt_lower(x, locale)
   x <- gsub("[\r\n\t]+", " ", x)
   x <- gsub("\\s+", " ", x, perl = TRUE)
   x <- trimws(x)
   ifelse(nzchar(x), x, "__empty__")            # keep line alignment for empty docs
 }
 
-.ft_write_train <- function(docs, labels, path) {
-  writeLines(paste0("__label__", labels, " ", .ft_norm(docs$text)), path, useBytes = TRUE)
+.ft_write_train <- function(docs, labels, path, locale = TXT_DEFAULT_LOCALE) {
+  writeLines(paste0("__label__", labels, " ", .ft_norm(docs$text, locale)), path, useBytes = TRUE)
 }
 
 # One supervised fit with explicit params -> model at paste0(out, ".bin"). Returns fit seconds.
@@ -37,9 +37,9 @@ suppressMessages({library(fastText); library(data.table); library(jsonlite)})
 
 # Predict top-k for a set of docs. Writes a test file, runs predict-prob, parses "label prob ..."
 # lines (fastText preserves input order). Returns the ranked contract table.
-.ft_predict_file <- function(model_bin, docs, top_k, workdir) {
+.ft_predict_file <- function(model_bin, docs, top_k, workdir, locale = TXT_DEFAULT_LOCALE) {
   test_file <- file.path(workdir, "ft_test.txt"); pred_file <- file.path(workdir, "ft_pred.txt")
-  writeLines(.ft_norm(docs$text), test_file, useBytes = TRUE)
+  writeLines(.ft_norm(docs$text, locale), test_file, useBytes = TRUE)
   invisible(fasttext_interface(list(command = "predict-prob", model = model_bin,
     test_data = test_file, k = as.integer(top_k), th = 0.0), path_output = pred_file))
   lines <- readLines(pred_file, warn = FALSE, encoding = "UTF-8")
@@ -72,16 +72,16 @@ fit_m3 <- function(train_docs, train_labels, class_text, cfg) {
   workdir <- cfg$.run_dir %||% tempdir()
   train_file <- file.path(workdir, "ft_train.txt")
   out <- file.path(workdir, "ft_model")
-  .ft_write_train(train_docs, train_labels, train_file)
+  .ft_write_train(train_docs, train_labels, train_file, proj_text_locale(cfg))
   t_fit <- .ft_fit_one(train_file, out, p, log_file = file.path(workdir, "ft_train_log.txt"))
   model_bin <- paste0(out, ".bin")
-  list(model_bin = model_bin, params = p, workdir = workdir,
+  list(model_bin = model_bin, params = p, workdir = workdir, locale = proj_text_locale(cfg),
        fit_seconds = t_fit, model_size_bytes = file.size(model_bin),
        timings = list(fit = t_fit))
 }
 
 predict_m3 <- function(model, docs, top_k = 10L) {
-  .ft_predict_file(model$model_bin, docs, top_k, model$workdir)
+  .ft_predict_file(model$model_bin, docs, top_k, model$workdir, model$locale %||% TXT_DEFAULT_LOCALE)
 }
 
 register_method("M3_fasttext", "fastText, supervised",

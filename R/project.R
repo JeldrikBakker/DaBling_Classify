@@ -150,7 +150,7 @@ proj_doc_text <- function(cfg, values, variant = cfg$text$default_variant) {
   tv <- function(r) { v <- values[[r]]; if (is.null(v)) "" else ifelse(is.na(v), "", trimws(v)) }
   out <- tv(roles[1])
   if (length(roles) >= 2L) {
-    v2 <- tv(roles[2]); keep <- nzchar(v2) & (if (skip) tolower(v2) != tolower(out) else TRUE)
+    v2 <- tv(roles[2]); keep <- nzchar(v2) & (if (skip) txt_lower(v2, proj_text_locale(cfg)) != txt_lower(out, proj_text_locale(cfg)) else TRUE)
     out <- ifelse(keep, paste0(out, join, v2), out)
   }
   for (r in roles[-(seq_len(min(2L, length(roles))))]) {
@@ -164,8 +164,8 @@ proj_doc_text <- function(cfg, values, variant = cfg$text$default_variant) {
 # Text key for exact-duplicate / "seen in train" matching. Locale-independent (stringi, explicit
 # locale; D-C3): NFC -> lower-case -> every Unicode white-space (incl. U+00A0, U+202F, U+3000) to one
 # plain space -> trim -> strip trailing punctuation/symbols/space. `locale` is the project's language
-# code (cfg$language$code); "root" when none is given.
-proj_normalise_text <- function(x, locale = "root") {
+# code (cfg$language$code); TXT_DEFAULT_LOCALE when none is given.
+proj_normalise_text <- function(x, locale = TXT_DEFAULT_LOCALE) {
   x <- as.character(x); x[is.na(x)] <- ""
   x <- stringi::stri_trans_nfc(x)
   x <- stringi::stri_trans_tolower(x, locale = locale)
@@ -176,7 +176,7 @@ proj_normalise_text <- function(x, locale = "root") {
 }
 proj_text_locale <- function(cfg) {
   l <- cfg$language$code
-  if (is.null(l) || !nzchar(l)) "root" else as.character(l)
+  if (is.null(l) || !nzchar(l)) TXT_DEFAULT_LOCALE else as.character(l)
 }
 
 # resolve a project path: absolute paths are used as-is; relative paths are taken from the project

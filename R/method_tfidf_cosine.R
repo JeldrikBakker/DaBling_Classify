@@ -25,7 +25,8 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 
   stopw <- tryCatch(stopwords::stopwords(proj_stopwords(cfg, variant_key)), error = function(e) character())
   # FIX (1): fit vocabulary + IDF on train documents + class texts only
-  it_fit <- itoken(c(train_docs$text, ctext), tokenizer = word_tokenizer, progressbar = FALSE)
+  tok <- txt_tokenizer(proj_text_locale(cfg))
+  it_fit <- itoken(c(train_docs$text, ctext), tokenizer = tok, progressbar = FALSE)
   vocab <- prune_vocabulary(create_vocabulary(it_fit, stopwords = stopw),
                             vocab_term_max = as.integer(cfg$m1$max_terms %||% 50000L))
   vectorizer <- vocab_vectorizer(vocab)
@@ -34,8 +35,8 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
   fit_transform(create_dtm(it_fit, vectorizer), tfidf)
   # class matrix, L2-normalised
   Bc <- .l2_rows(transform(create_dtm(
-          itoken(ctext, tokenizer = word_tokenizer, progressbar = FALSE), vectorizer), tfidf))
-  list(vectorizer = vectorizer, tfidf = tfidf, class_codes = codes, B = Bc,
+          itoken(ctext, tokenizer = tok, progressbar = FALSE), vectorizer), tfidf))
+  list(vectorizer = vectorizer, tfidf = tfidf, class_codes = codes, B = Bc, tok = tok,
        variant_key = variant_key, vocab_size = nrow(vocab))
 }
 
@@ -56,7 +57,7 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 
 .cosine_predict <- function(model, docs, top_k = 10L) {
   A <- .l2_rows(transform(create_dtm(
-         itoken(docs$text, tokenizer = word_tokenizer, progressbar = FALSE),
+         itoken(docs$text, tokenizer = model$tok %||% txt_word_tokenizer, progressbar = FALSE),
          model$vectorizer), model$tfidf))
   S <- as.matrix(A %*% Matrix::t(model$B))          # n x C dense (C ~ 83); DTM stays sparse
   .topk_contract(S, docs$doc_id, model$class_codes, top_k)
@@ -69,11 +70,12 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 # as `tok` to the maxcode fit/predict normalises the document text AND the code titles
 # identically (they share the vocabulary), so case and morphology (singular/plural, compounds)
 # no longer block a match. word_tokenizer is the default (case-sensitive, no stemming).
-.stem_tokenizer <- function(lang) {
-  function(x) lapply(word_tokenizer(tolower(x)), function(w) SnowballC::wordStem(w, language = lang))
+.stem_tokenizer <- function(lang, locale = TXT_DEFAULT_LOCALE) {
+  tk <- txt_tokenizer(locale)
+  function(x) lapply(tk(txt_lower(x, locale)), function(w) SnowballC::wordStem(w, language = lang))
 }
 # the stemming tokenizer for a project (language.stemmer); word_tokenizer when no stemmer configured.
-.stem_tok <- function(cfg) { s <- proj_stemmer(cfg); if (is.null(s)) word_tokenizer else .stem_tokenizer(s) }
+.stem_tok <- function(cfg) { s <- proj_stemmer(cfg); if (is.null(s)) txt_tokenizer(proj_text_locale(cfg)) else .stem_tokenizer(s, proj_text_locale(cfg)) }
 
 # ---- M1_nb_maxcode: vectorise the individual four-digit code (NACE group) titles in the SAME tf-idf space;
 #      a document's score for a division = max cosine over the codes within that division.
@@ -81,7 +83,7 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 #      `tok` is the tokenizer (word_tokenizer by default; a stemming tokenizer for the
 #      stemmed variant); it is applied identically to documents, code titles and stopwords.
 .cosine_maxcode_fit <- function(train_docs, class_text, cfg, variant_key = proj_default_variant_key(cfg),
-                                tok = word_tokenizer, codes = cfg$.class_codes) {
+                                tok = txt_tokenizer(proj_text_locale(cfg)), codes = cfg$.class_codes) {
   cc <- codes
   if (is.null(cc)) stop("maxcode method requires a code-title table (cfg$.class_codes / .class_codes_notes)")
   ctext <- cc[[paste0("text_", variant_key)]]
@@ -104,12 +106,12 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 }
 
 .cosine_maxcode_predict <- function(model, docs, top_k = 10L) {
-  tok <- model$tok %||% word_tokenizer
+  tok <- model$tok %||% txt_word_tokenizer
   A <- .l2_rows(transform(create_dtm(
          itoken(docs$text, tokenizer = tok, progressbar = FALSE),
          model$vectorizer), model$tfidf))
   Scode <- as.matrix(A %*% Matrix::t(model$B))       # n x (#codes) dense; DTM stays sparse
-  div <- model$code_div; udiv <- sort(unique(div))
+  div <- model$code_div; udiv <- txt_sort(unique(div))
   # collapse code columns to divisions by row-wise max within each division
   S <- vapply(udiv, function(dv) {
     cols <- which(div == dv)

@@ -49,7 +49,7 @@ build_eval_table <- function(pred, truth, meta, topk = c(1L, 5L, 10L)) {
 
 # Unweighted + weighted metric sets over the valid divisions.
 compute_metrics <- function(dd, valid_divisions = NULL, topk = c(1L, 5L, 10L)) {
-  valid <- valid_divisions %||% sort(unique(dd$true))
+  valid <- valid_divisions %||% txt_sort(unique(dd$true))
   dd <- copy(dd); dd[, .w1 := 1]
   list(valid_divisions = valid,
        unweighted = .metric_core(dd, valid, ".w1", topk),
@@ -58,9 +58,9 @@ compute_metrics <- function(dd, valid_divisions = NULL, topk = c(1L, 5L, 10L)) {
 
 # D-B1 strata: overall + seen_in_train TRUE/FALSE (macro over divisions present in stratum).
 compute_metrics_strata <- function(dd, valid_divisions = NULL, topk = c(1L, 5L, 10L)) {
-  base_valid <- valid_divisions %||% sort(unique(dd$true))
+  base_valid <- valid_divisions %||% txt_sort(unique(dd$true))
   strat <- function(sub) {
-    v <- intersect(base_valid, sort(unique(sub$true)))
+    v <- intersect(base_valid, txt_sort(unique(sub$true)))
     compute_metrics(sub, v, topk)
   }
   list(overall = strat(dd),

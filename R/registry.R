@@ -37,7 +37,8 @@ available_methods <- function() {
 # Predicts the single most frequent training division for every document (rank 1 only).
 # Weighted top-1 accuracy of this method == population share of the largest division.
 .fit_majority <- function(train_docs, train_labels, class_text, cfg) {
-  tab <- sort(table(train_labels), decreasing = TRUE)
+  tab <- txt_table(train_labels)
+  tab <- tab[txt_order(-as.integer(tab), names(tab))]    # most frequent first; ties -> smallest code (radix)
   list(majority = names(tab)[1], share = as.numeric(tab[1]) / sum(tab),
        freq = tab)
 }

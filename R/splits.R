@@ -42,7 +42,7 @@ make_splits <- function(cfg,
   p_test  <- write_ids(te$orgnr, "test")
 
   sha <- function(p) digest::digest(file = p, algo = "sha256")
-  per_div <- function(dt) as.list(dt[, .N, by = div2][order(div2), setNames(N, div2)])
+  per_div <- function(dt) as.list(dt[, .N, by = div2][txt_order(div2), setNames(N, div2)])
   manifest <- list(
     created = as.character(Sys.time()), seed = seed, dev_fraction = devf,
     note = "dev is carved from train; the 'train' split is train-minus-dev (train-core). test is read-only.",

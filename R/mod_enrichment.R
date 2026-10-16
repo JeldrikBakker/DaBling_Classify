@@ -83,8 +83,8 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
                    error = function(e) NULL)
     shiny::observe({
       if (!is.null(ce)) shiny::updateSelectInput(session, "divsel",
-        choices = sort(unique(ce$division_code)),
-        selected = if ("68" %in% ce$division_code) "68" else sort(unique(ce$division_code))[1]) })
+        choices = txt_sort(unique(ce$division_code)),
+        selected = if ("68" %in% ce$division_code) "68" else txt_sort(unique(ce$division_code))[1]) })
     output$beforeafter <- DT::renderDT({
       shiny::validate(shiny::need(!is.null(ce), "run 'Enrich divisions' first (or class enrichment not built yet)"))
       d <- ce[division_code == shiny::req(input$divsel)]

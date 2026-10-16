@@ -2,6 +2,33 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part A: locale independence of all text handling (D-C4)
+
+- **D-C4 One rule for the whole engine** (`R/text_locale.R`): lower-casing `txt_lower` (stringi/ICU,
+  project language code, fixed default `en_US`); sorting/ordering `txt_sort`/`txt_order`
+  (`method = "radix"`, code-point order, NA last); factor levels, `table`, `split` on character keys
+  via `txt_factor`/`txt_table`/`txt_split`; word tokenisation `txt_tokenizer(locale)`; every tie broken
+  by an explicit key (most-frequent label then smallest code in M0a; report tables `-N` then key).
+  `unique()` and data.table `by=` are order-of-appearance and locale-free; sorted distinct sets use
+  `txt_sort(unique(x))`. `load_engine()` sources it first and `txt_check_locale()` **warns** (never
+  fails) when LC_CTYPE is not UTF-8, because reading non-ASCII YAML/data still needs UTF-8.
+- **Root cause of the C.UTF-8 drift (found by diffing tokens per document, not assumed):** it was **not**
+  `itoken()`. In text2vec 0.6.6 `itoken(preprocessor = identity)` has no lower-casing, and
+  `create_vocabulary()` already ties-breaks by `setkeyv(term_count, term)` (C-locale radix). The drift
+  came from **`text2vec::word_tokenizer`**, i.e. `stringi::stri_split_boundaries(type = "word")` with the
+  *session default locale*: under C.UTF-8 that is `en_US_POSIX`, whose break rules split `m.v` / `b.la`
+  into two tokens; under `nl_NL` they stay one token (18 extra rows, 542 changed ranks, 16 top-1 codes,
+  scores up to 0.25). Base `tolower` in `.stem_tokenizer` and `.ft_norm` was replaced as well, although
+  it was not the cause. **Pitfall:** stringi silently ignores pseudo-locales (`"root"`, `"und"`, `""`) and falls back to the session
+  default, so a **real** locale (project `language.code`, else `en_US`) is always passed.
+- **Not changed:** `R/utils_*.R` and `R/legacy/` (base-prototype code that `load_engine()` does not
+  source); `SnowballC::wordStem` (C code, verified locale-independent on the test strings).
+- **Proof (Norwegian, full):** M1_stem_maxcode under `C.UTF-8` vs `nl_NL.utf8`: 929 683 rows each, codes
+  and rankings identical, scores identical (maxabs 0). Same for M2a_full_maxcode (960 589 rows). Against the
+  original Windows predictions: codes and rankings identical, scores <= 3.3e-16; M0a identical (tolerance 0).
+  Metrics identical to `tests/reference_prev` (maxabs 0); the only remaining >1e-8 differences are the
+  known M1 calibration/coverage curve ones, handled by D-C2 (part C).
+
 ## 2026-10-16 — Task 08b part B: Unicode-safe text key (D-C3)
 
 - **D-C3 `proj_normalise_text()` is locale-independent.** stringi, explicit: NFC -> `stri_trans_tolower`
@@ -12,6 +39,12 @@ Methodological and setup decisions a reviewer might question. Newest first.
 - **`seen_in_train` regenerated** (`splits/test_ids.parquet`): exactly **2 of 110 182** test rows change,
   both FALSE -> TRUE: orgnr 951192147 and 930777080. Train and dev ids are identical. Neither row is in
   `eval_subsample` (10 000) or `eval_subsample_v1_incl00`, so no benchmark number moves.
+- **Why exactly these two rows flipped (checked):** both pairs differ only by a trailing U+00A0 after the
+  final full stop. 930777080: the *test* text ends in U+00A0 and the matching train texts do not.
+  951192147: the test text is plain ASCII and its matching *train* text ends in U+00A0. The Windows
+  key kept the NBSP (`\\s` without UCP and TRE `[[:space:]]` do not match it), so the keys differed;
+  glibc and the new key strip it. The normalisation covers this deliberately: any `\\p{White_Space}` /
+  `\\p{Z}` (incl. U+00A0) is collapsed, trimmed, and stripped when trailing after punctuation.
 - **tests/reference needs no update:** M0a, M1_stem_maxcode and M2a_full_maxcode re-run with the new
   key give metrics identical to `tests/reference_prev` (the pre-08b copy); the only M1 deviations are the
   known float-noise ones in calibration/coverage curves, addressed by D-C2 (part C).

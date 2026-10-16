@@ -9,7 +9,7 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
 
 # ---- reading files (csv or parquet), path or uploaded temp path -------------------------------
 intake_read <- function(path, n = Inf) {
-  ext <- tolower(tools::file_ext(path))
+  ext <- txt_lower(tools::file_ext(path))
   if (ext %in% c("parquet", "parq", "pq")) {
     if (is.finite(n)) as.data.table(head(as.data.frame(arrow::read_parquet(path)), n))
     else as.data.table(arrow::read_parquet(path))
@@ -120,14 +120,14 @@ intake_save_config <- function(cfg, name, root = getwd()) {
 # ---- generic profiler (task-01 profiler, made dataset-agnostic) -------------------------------
 .n_tokens  <- function(x) { x <- trimws(ifelse(is.na(x), "", x)); ifelse(nzchar(x), lengths(strsplit(x, "\\s+")), 0L) }
 .is_blank  <- function(x) is.na(x) | trimws(x) == ""
-.norm_txt  <- function(x) trimws(gsub("\\s+", " ", tolower(x)))
+.norm_txt  <- function(x) proj_normalise_text(x)
 
 profile_project <- function(cfg, root = cfg$.root) {
   roles <- Filter(Negate(is.null), setNames(lapply(c("primary","secondary","name"),
              function(r) proj_role_col(cfg, r)), c("primary","secondary","name")))
   sc <- proj_split_col(cfg)
   if (!is.null(sc)) {                                   # one file with a split column
-    d <- intake_read(proj_path(root, cfg$paths$data %||% cfg$paths$train)); lvl <- tolower(as.character(d[[sc]]))
+    d <- intake_read(proj_path(root, cfg$paths$data %||% cfg$paths$train)); lvl <- txt_lower(as.character(d[[sc]]))
     tr <- d[lvl != "test"]; te <- d[lvl == "test"]
   } else { tr <- intake_read(proj_path(root, cfg$paths$train)); te <- intake_read(proj_path(root, cfg$paths$test)) }
   P <- list(meta = list(train = cfg$paths$train, test = cfg$paths$test, generated = as.character(Sys.time())),
@@ -137,7 +137,7 @@ profile_project <- function(cfg, root = cfg$.root) {
   if (proj_labelled(cfg)) {
     lab <- proj_label_col(cfg)
     trd <- proj_target(cfg, tr[[lab]]); ted <- proj_target(cfg, te[[lab]])
-    dtr <- as.data.table(table(div = trd))[order(-N)]
+    dtr <- as.data.table(table(div = txt_factor(trd)))[txt_order(-N, div)]
     P$labels <- list(label_col = lab, n_raw_train = data.table::uniqueN(tr[[lab]]),
       n_target_train = data.table::uniqueN(trd), n_target_test = data.table::uniqueN(ted),
       top10_share = sum(head(dtr$N, 10)) / sum(dtr$N),
@@ -151,7 +151,7 @@ profile_project <- function(cfg, root = cfg$.root) {
          tok_quantiles = as.numeric(quantile(tok, c(0,.25,.5,.75,.9,.99,1)))) })
   # language field
   lc <- proj_lang_col(cfg)
-  if (!is.null(lc) && lc %in% names(tr)) P$language <- as.data.table(table(language = tr[[lc]]))[order(-N)]
+  if (!is.null(lc) && lc %in% names(tr)) P$language <- as.data.table(table(language = txt_factor(tr[[lc]])))[txt_order(-N, language)]
   # duplicates + cross-split leakage on the PRIMARY text
   pc <- roles$primary
   if (!is.null(pc)) {
@@ -200,7 +200,7 @@ make_project_splits <- function(cfg, root = cfg$.root, out_dir = file.path(root,
   } else {
     data_p <- proj_path(root, cfg$paths$data %||% cfg$paths$train)
     d <- intake_read(data_p); stopifnot(sc %in% names(d))
-    lvl <- tolower(as.character(d[[sc]]))
+    lvl <- txt_lower(as.character(d[[sc]]))
     tmp <- file.path(tempdir(), paste0("proj_", as.integer(runif(1,1,1e7)))); dir.create(tmp, showWarnings=FALSE)
     tr_p <- file.path(tmp, "train.parquet"); te_p <- file.path(tmp, "test.parquet")
     arrow::write_parquet(d[lvl != "test"], tr_p)   # train+dev material; dev carved by make_splits
@@ -209,7 +209,7 @@ make_project_splits <- function(cfg, root = cfg$.root, out_dir = file.path(root,
     sp <- make_splits(cfg2, train_path = tr_p, test_path = te_p, out_dir = out_dir)
   }
   excl <- proj_exclude(cfg)
-  valid <- setdiff(cfg$eval$valid_divisions %||% sort(unique(sp$test$div2)), excl)
+  valid <- setdiff(cfg$eval$valid_divisions %||% txt_sort(unique(sp$test$div2)), excl)
   sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid], out_dir = out_dir)
   list(splits = sp, subsample = sub, valid = valid, out_dir = out_dir)
 }

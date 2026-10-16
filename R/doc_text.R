@@ -7,7 +7,7 @@
 build_document_text <- function(activity, purpose) {
   a <- if (length(activity) == 0L || is.na(activity)) "" else trimws(activity)
   p <- if (length(purpose)  == 0L || is.na(purpose))  "" else trimws(purpose)
-  if (nzchar(p) && !identical(tolower(p), tolower(a))) paste0(a, "\n", p) else a
+  if (nzchar(p) && !identical(txt_lower(p), txt_lower(a))) paste0(a, "\n", p) else a
 }
 
 # Vectorised over an activity column.
@@ -34,11 +34,4 @@ build_doc_text_variant <- function(activity, purpose, name,
 
 # D-B1 normalisation for the seen/unseen flag: lower-case, collapse whitespace,
 # strip trailing punctuation/whitespace. Vectorised.
-normalise_activity <- function(x) {
-  x <- ifelse(is.na(x), "", x)
-  x <- tolower(x)
-  x <- gsub("\\s+", " ", x, perl = TRUE)
-  x <- trimws(x)
-  x <- sub("[[:punct:][:space:]]+$", "", x)  # strip trailing punctuation
-  x
-}
+normalise_activity <- function(x) proj_normalise_text(x)   # one definition (D-C3); kept for the scripts/tests that call it

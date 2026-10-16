@@ -29,7 +29,7 @@ fast_weighted_metrics <- function(d, valid, topk = c(1L, 5L, 10L)) {
 # Percentile bootstrap for headline weighted metrics.
 bootstrap_metrics <- function(dd, valid_divisions = NULL, B = 1000L, seed = 1L,
                               topk = c(1L, 5L, 10L)) {
-  valid <- valid_divisions %||% sort(unique(dd$true))
+  valid <- valid_divisions %||% txt_sort(unique(dd$true))
   d0 <- dd[true %in% valid]
   point <- fast_weighted_metrics(d0, valid, topk)
   set.seed(seed)
@@ -50,7 +50,7 @@ bootstrap_metrics <- function(dd, valid_divisions = NULL, B = 1000L, seed = 1L,
 # dd_a, dd_b: per-doc tables for method A and B (same doc_id universe). metric: name.
 paired_bootstrap <- function(dd_a, dd_b, metric = "weighted_f1", valid_divisions = NULL,
                              B = 1000L, seed = 1L, topk = c(1L, 5L, 10L)) {
-  valid <- valid_divisions %||% sort(unique(dd_a$true))
+  valid <- valid_divisions %||% txt_sort(unique(dd_a$true))
   a0 <- dd_a[true %in% valid]; setkey(a0, doc_id)
   b0 <- dd_b[true %in% valid]; setkey(b0, doc_id)
   stopifnot(nrow(a0) == nrow(b0))
@@ -58,7 +58,7 @@ paired_bootstrap <- function(dd_a, dd_b, metric = "weighted_f1", valid_divisions
            fast_weighted_metrics(b0, valid, topk)[metric]
   set.seed(seed)
   diffs <- numeric(B)
-  ids_by_div <- split(a0$doc_id, a0$true)
+  ids_by_div <- txt_split(a0$doc_id, a0$true)
   for (bi in seq_len(B)) {
     ids <- unlist(lapply(ids_by_div, function(v) sample(v, length(v), replace = TRUE)),
                   use.names = FALSE)

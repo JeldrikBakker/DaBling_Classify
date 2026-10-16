@@ -1,7 +1,7 @@
 # proj_normalise_text(): NFC + explicit Unicode white-space + locale-independent lower-casing (D-C3).
 root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
 if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
-source(file.path(root, "R", "project.R"))
+source(file.path(root, "R", "text_locale.R")); source(file.path(root, "R", "project.R"))
 
 test_that("every Unicode white-space becomes one plain space", {
   ws <- c(" ", " ", " ", "　", "\t", "\n", " ")
@@ -32,7 +32,7 @@ test_that("result does not depend on the session locale", {
   for (l in c("C", "C.UTF-8")) { suppressWarnings(Sys.setlocale("LC_CTYPE", l)); expect_identical(proj_normalise_text(x), a) }
 })
 
-test_that("proj_text_locale reads the language code, else root", {
+test_that("proj_text_locale reads the language code, else the fixed default", {
   expect_identical(proj_text_locale(list(language = list(code = "nb"))), "nb")
-  expect_identical(proj_text_locale(list()), "root")
+  expect_identical(proj_text_locale(list()), TXT_DEFAULT_LOCALE)
 })

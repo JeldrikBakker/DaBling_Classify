@@ -18,20 +18,20 @@ build_class_text <- function(cfg,
   dt <- as.data.table(read_parquet(train_path, col_select = tidyselect::all_of(c(code_col, unname(tcol)))))
   dt[, div2 := proj_target(cfg, dt[[code_col]])]
   sel   <- c("div2", code_col, unname(tcol))
-  codes <- unique(dt[, ..sel])[order(get(code_col))]
+  codes <- unique(dt[, ..sel])[txt_order(get(code_col))]
 
   # division-level: n_codes + one text_<key> column per variant (unique non-NA titles, "; "-joined)
-  ct <- codes[, .(n_codes = uniqueN(get(code_col))), by = .(code = div2)][order(code)]
+  ct <- codes[, .(n_codes = uniqueN(get(code_col))), by = .(code = div2)][txt_order(code)]
   for (k in keys) { col <- tcol[[k]]
     agg <- codes[, .(v = paste(unique(get(col)[!is.na(get(col))]), collapse = "; ")),
-                 by = .(code = div2)][order(code)]
+                 by = .(code = div2)][txt_order(code)]
     ct[[paste0("text_", k)]] <- agg$v[match(ct$code, agg$code)] }
 
   # code-level table (one row per fine code) for the max-over-codes representation. div = the
   # eval label the code aggregates into; text_<key> = the code's own title.
   cc <- copy(codes); setnames(cc, c(code_col, "div2"), c("code", "div"))
   setnames(cc, unname(tcol), paste0("text_", keys))
-  cc <- cc[, c("code", "div", paste0("text_", keys)), with = FALSE][order(code)]
+  cc <- cc[, c("code", "div", paste0("text_", keys)), with = FALSE][txt_order(code)]
 
   dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
   write_parquet(ct, out_path)

@@ -50,11 +50,11 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
     list(seen_acc = m$seen$weighted$accuracy, unseen_acc = m$unseen$weighted$accuracy,
          seen_mf1 = m$seen$weighted$macro_f1, unseen_mf1 = m$unseen$weighted$macro_f1) },
   per_division = function(d) { f <- file.path(d, "per_division.parquet"); if (!file.exists(f)) return(NULL)
-    pdv <- as.data.table(read_parquet(f))[order(-support)]
+    pdv <- as.data.table(read_parquet(f))[txt_order(-support, division)]
     as.data.frame(pdv[, .(division, precision, recall, f1, support)]) },
   confusion_top20 = function(d) { f <- file.path(d, "confusion.parquet"); if (!file.exists(f)) return(NULL)
     cm <- as.data.table(read_parquet(f))
-    tp <- cm[, .(w = sum(w)), by = true][order(-w)][seq_len(min(20L, .N)), true]
+    tp <- cm[, .(w = sum(w)), by = true][txt_order(-w, true)][seq_len(min(20L, .N)), true]
     as.data.frame(dcast(cm[true %in% tp & pred1 %in% tp], true ~ pred1, value.var = "w", fill = 0)) },
   coverage_curve = function(d) { f <- file.path(d, "coverage_curve.parquet"); if (!file.exists(f)) return(NULL)
     cv <- as.data.table(read_parquet(f))
@@ -67,7 +67,7 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
     list(before = pack(cal$before), after = pack(cal$after)) },
   block00 = function(d) { f <- file.path(d, "predictions_excluded.parquet"); if (!file.exists(f)) return(NULL)
     ex <- as.data.table(read_parquet(f)); n <- nrow(ex)
-    b <- ex[!is.na(code), .N, by = code][order(-N)][seq_len(min(5L, .N))]
+    b <- ex[!is.na(code), .N, by = code][txt_order(-N, code)][seq_len(min(5L, .N))]
     b[, share := sprintf("%.1f%%", 100 * N / n)]; as.data.frame(b) })
 
 # Read a view's precomputed JSON; if absent, build it once, write it, and return it (or NULL).
@@ -135,7 +135,7 @@ rv_confusion <- function(dir, top = 20L) {
     return(if (is.null(w)) .note_dt(dir) else as.data.table(w)) }
   f <- file.path(dir, "confusion.parquet"); if (!file.exists(f)) return(.note_dt(dir))  # rare non-20 top
   cm <- as.data.table(read_parquet(f))
-  tp <- cm[, .(w = sum(w)), by = true][order(-w)][seq_len(min(top, .N)), true]
+  tp <- cm[, .(w = sum(w)), by = true][txt_order(-w, true)][seq_len(min(top, .N)), true]
   dcast(cm[true %in% tp & pred1 %in% tp], true ~ pred1, value.var = "w", fill = 0)
 }
 
@@ -178,7 +178,7 @@ cached_paired_bootstrap <- function(dirA, dirB, metric = "accuracy", valid_divis
   if (is.null(root)) root <- dirname(dirname(normalizePath(dirA, mustWork = FALSE)))  # runs/<id> -> root
   if (is.null(valid_divisions))
     valid_divisions <- tryCatch(.rd(dirA, "eval_metrics.json")$overall$valid_divisions, error = function(e) NULL)
-  vsig <- if (is.null(valid_divisions)) "na" else substr(digest::digest(sort(as.character(valid_divisions))), 1, 8)
+  vsig <- if (is.null(valid_divisions)) "na" else substr(digest::digest(txt_sort(as.character(valid_divisions))), 1, 8)
   key <- digest::digest(list(idA, idB, metric, as.integer(B), as.integer(seed), vsig))
   cf <- file.path(.paired_cache_dir(root), paste0(key, ".json"))
   if (file.exists(cf)) { r <- tryCatch(.rd(.paired_cache_dir(root), paste0(key, ".json")),
@@ -241,7 +241,7 @@ resolve_report_runs <- function(root, runs = NULL) {
   keep <- tapply(seq_along(cand), key, function(ix) ix[which.max(mt[ix])])
   cand <- normalizePath(cand[unlist(keep)])
   sm <- lapply(cand, function(d) .rd(d, "summary.json"))
-  ord <- order(vapply(sm, function(s) s$method, character(1)),
+  ord <- txt_order(vapply(sm, function(s) s$method, character(1)),
                vapply(sm, function(s) s$text_variant %||% "", character(1)))
   cand[ord]
 }
@@ -305,5 +305,5 @@ rv_lockbox <- function(root = ".", mode = c("full", "sample", "all")) {
   d[, run_mode := ifelse(grepl("_sample$", scope), "sample", "full")]
   if (mode != "all") d <- d[run_mode == mode]
   if (!nrow(d)) return(empty)
-  d[, .(`test evaluations` = .N), by = method][order(-`test evaluations`)]
+  d[, .(`test evaluations` = .N), by = method][txt_order(-`test evaluations`, method)]
 }

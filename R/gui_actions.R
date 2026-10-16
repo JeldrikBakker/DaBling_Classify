@@ -83,7 +83,7 @@ gui_make_splits <- function(cfg, seed, root = project_root(), progress = message
   sp <- make_splits(cfg2, train_path = file.path(root, cfg2$paths$train),
                     test_path = file.path(root, cfg2$paths$test), out_dir = out_dir)
   excl <- cfg2$eval$exclude_divisions %||% character()
-  valid <- setdiff(cfg2$eval$valid_divisions %||% sort(unique(sp$test$div2)), excl)
+  valid <- setdiff(cfg2$eval$valid_divisions %||% txt_sort(unique(sp$test$div2)), excl)
   sub <- make_eval_subsample(cfg2, sp$test[div2 %in% valid], out_dir = out_dir)
   log_stage(run, "make_splits", proc.time()[["elapsed"]] - t)
   progress(sprintf("train=%d dev=%d test=%d | subsample n=%d sum_w=%.0f",

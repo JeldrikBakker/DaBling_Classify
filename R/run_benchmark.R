@@ -67,7 +67,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   t <- proc.time()[["elapsed"]]
   sp <- make_splits(cfg, train_path = train_path, test_path = test_path, out_dir = splits_dir)
   excl <- cfg$eval$exclude_divisions %||% character()
-  all_truth <- sort(unique(sp$test$div2))
+  all_truth <- txt_sort(unique(sp$test$div2))
   valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
   sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = splits_dir)
   log_stage(run, "splits", proc.time()[["elapsed"]] - t)
@@ -128,7 +128,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     sub_docs <- merge(sub$subsample, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
   }
   pred <- method$predict(model, sub_docs, top_k = 10L)
-  code_universe <- setdiff(sort(unique(c(sp$train$div2, sp$test$div2))), excl)
+  code_universe <- setdiff(txt_sort(unique(c(sp$train$div2, sp$test$div2))), excl)
   validate_contract(pred, valid_codes = code_universe)
   write_parquet(pred, file.path(run$dir, "predictions.parquet"))
   log_stage(run, "predict", proc.time()[["elapsed"]] - t)

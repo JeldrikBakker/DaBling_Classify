@@ -10,6 +10,8 @@ load_engine <- function(root = NULL) {
     root <- getwd()
     while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
   }
+  source(file.path(root, "R", "text_locale.R"), local = FALSE)   # locale-independent text helpers first (D-C4)
+  txt_check_locale()
   order <- c(
     # --- base / helpers (define functions only; no register_method() at source time) ---
     "config", "project", "doc_text", "splits", "class_text", "contract", "registry", "runs", "proc_guard",
