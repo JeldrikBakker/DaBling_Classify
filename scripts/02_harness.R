@@ -5,7 +5,7 @@
 #        Rscript scripts/02_harness.R --method M1_stem_maxcode --text-variant activity --sample 8000
 #        Rscript scripts/02_harness.R --method M2a_full_maxcode --predict-text enriched_kw --full
 #        Rscript scripts/02_harness.R --config config/esco_isco.yml --method M0b_tfidf_logreg --full --regression
-# Flags: --regression (gate run, not counted in the lockbox), --splits-version <v>, --regenerate-splits <v>
+# Flags: --m3-thread N (fastText threads), --regression (gate run, not counted in the lockbox), --splits-version <v>, --regenerate-splits <v>
 
 suppressMessages({library(arrow); library(data.table)})
 root <- getwd()
@@ -26,12 +26,14 @@ text_variant <- getflag("text-variant", "activity_purpose")
 predict_text <- getflag("predict-text", NA_character_)
 mode <- if ("--full" %in% args) "full" else "sample"
 regression <- "--regression" %in% args            # gate run: logged as scope "regression", not counted in the lockbox
+m3_thread <- getflag("m3-thread")                # fastText threads (the regression gate uses 1: deterministic)
 splits_version <- getflag("splits-version")      # read a versioned split set instead of the canonical one
 sn <- getflag("sample"); sample_n <- if (!is.null(sn)) as.integer(sn) else NA_integer_
 if ("--sample" %in% args || !is.na(sample_n)) mode <- "sample"
 if (mode == "sample" && is.na(sample_n)) sample_n <- 10000L
 
 cfg <- if (!is.null(getflag("config"))) load_config(path = file.path(root, getflag("config")), root = root) else load_config()
+if (!is.null(m3_thread)) { cfg$m3 <- cfg$m3 %||% list(); cfg$m3$thread <- as.integer(m3_thread) }
 rv <- getflag("regenerate-splits")
 if (!is.null(rv)) {                              # explicit, creates a NEW version, never touches the canonical splits
   r <- regenerate_splits(cfg, rv); cat(sprintf("new splits version %s: train=%d dev=%d test=%d subsample n=%d\n  -> %s\n  run with --splits-version %s\n",

@@ -69,6 +69,11 @@ suppressMessages({library(fastText); library(data.table); library(jsonlite)})
 
 fit_m3 <- function(train_docs, train_labels, class_text, cfg) {
   p <- .ft_params(cfg)
+  # thread is explicit and recorded with the model. thread = 1 is deterministic (the regression gate uses it);
+  # benchmark runs may stay multithreaded. The bundled fastText binary has no -seed option: its internal seed is
+  # the constant default (0, per-thread rng = seed + thread id), so the seed is fixed by construction.
+  if (!is.null(cfg$m3$thread)) p$thread <- as.integer(cfg$m3$thread)
+  p$thread <- p$thread %||% 8L
   workdir <- cfg$.run_dir %||% tempdir()
   train_file <- file.path(workdir, "ft_train.txt")
   out <- file.path(workdir, "ft_model")

@@ -29,22 +29,22 @@ Rscript -e "library(testthat); library(arrow); testthat::test_dir('tests/testtha
 Rscript scripts/02_harness.R --method M1_stem_maxcode --text-variant activity_purpose --sample 8000
 ```
 
-## Regression gate (standard)
+## Regression gates (standard)
 
-After any change to the engine, the text handling or the environment, run the gate. It re-runs the Norwegian
-regression methods in full mode (`02_harness.R --full --regression`, no LLM calls, not counted in the lockbox)
-and compares them with the committed run folders in `tests/reference/`:
+`scripts/11_regression_gate.R` re-runs the Norwegian regression methods in full mode (`02_harness.R --full
+--regression`: no LLM calls, not counted in the lockbox) and compares them with the committed run folders in
+`tests/reference/`. Exit status 1 on any failure.
 
 ```sh
-LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R                   # all five methods, ~1-2 h with M0b
-Rscript scripts/11_regression_gate.R --methods M0a_majority,M1_stem_maxcode,M2a_full_maxcode   # quick (~6 min)
-Rscript scripts/11_regression_gate.R --runs M3_fasttext=runs/<id>       # compare an existing run
+LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R               # quick gate: M0a, M1, M2a (~6 min) - after every engine part
+LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R --gate full   # full gate: plus M0b, M3 (~1-2 h) - end of a task, before promotion/delivery
+Rscript scripts/11_regression_gate.R --runs M3_fasttext=runs/<id> # compare an existing run
 ```
 
 Tolerances (D-C1/D-C2 in `docs/DECISIONS.md`): metrics 1e-8; predicted codes, rank orderings, split ids and
-hashes identical; calibration/coverage curves 1e-3; the multithreaded fastText (M3) is checked against the
-reference bootstrap intervals and a top-1 agreement bound instead. Exit status 1 on any failure. The harness
-reads the sealed canonical splits and never writes `splits/` or `data/processed/` (D-C5).
+hashes identical; calibration/coverage curves 1e-3. M0b (solver, platform) and M3 (fastText, trained with
+`thread = 1` and a fixed seed in the gate) need aggregate metrics within 1e-3 and at most 1 % differing top-1
+codes. The harness reads the sealed canonical splits and never writes `splits/` or `data/processed/` (D-C5).
 
 Reference runs for the regression gate are in `tests/reference/`. Secrets come from
 environment variables only; `config/*.yml` (except the committed project configs and

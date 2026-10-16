@@ -2,11 +2,13 @@
 # Norwegian regression methods against tests/reference/ (committed run folders, no predictions).
 #
 # Usage:
-#   Rscript scripts/11_regression_gate.R                       # runs all five methods, then compares
+#   Rscript scripts/11_regression_gate.R                       # QUICK gate: M0a, M1_stem_maxcode, M2a_full_maxcode (~6 min)
+#   Rscript scripts/11_regression_gate.R --gate full           # FULL gate: plus M0b and M3 (~1-2 h)
 #   Rscript scripts/11_regression_gate.R --methods M0a_majority,M1_stem_maxcode
 #   Rscript scripts/11_regression_gate.R --runs M0b_tfidf_logreg=runs/<id>,M3_fasttext=runs/<id>   # compare existing runs
 #   Rscript scripts/11_regression_gate.R --config config/esco_isco.yml --reference <dir> ...       # another project
 #
+# Two gates (CLAUDE.md): quick after every engine part; full at the end of every task and before promotion/delivery.
 # Runs are executed with `02_harness.R --full --regression` (scope "regression": not counted in the lockbox),
 # read the sealed canonical splits (hash-verified by the harness) and write nothing but their run folder.
 # No LLM calls: M2a reads the cached enrichment. Exit status 1 when any check fails.
@@ -25,22 +27,27 @@ root <- getwd(); while (!file.exists(file.path(root, "renv.lock")) && dirname(ro
 setwd(root)
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- which(args == paste0("--", n)); if (length(i)) args[i + 1] else d }
-methods <- strsplit(flag("methods", "M0a_majority,M0b_tfidf_logreg,M1_stem_maxcode,M2a_full_maxcode,M3_fasttext"), ",")[[1]]
+GATES <- list(quick = c("M0a_majority", "M1_stem_maxcode", "M2a_full_maxcode"),
+              full  = c("M0a_majority", "M0b_tfidf_logreg", "M1_stem_maxcode", "M2a_full_maxcode", "M3_fasttext"))
+gate <- flag("gate", "quick"); if (!gate %in% names(GATES)) stop("--gate must be quick or full")
+methods <- if (!is.null(flag("methods"))) strsplit(flag("methods"), ",")[[1]] else GATES[[gate]]
 reference <- flag("reference", "tests/reference")
 config <- flag("config"); text_variant <- flag("text-variant", "activity_purpose")
 given <- list(); if (!is.null(flag("runs"))) for (kv in strsplit(flag("runs"), ",")[[1]]) { p <- strsplit(kv, "=")[[1]]; given[[p[1]]] <- p[2] }
 TOL_METRICS <- 1e-8; TOL_CURVES <- 1e-3
 
-# Platform/thread-sensitive methods: results depend on floating-point details that no seed fixes.
-#   M3_fasttext      multithreaded Hogwild SGD: two runs on the SAME machine differ in ~3 % of top-1 codes;
-#   M0b_tfidf_logreg LiblineaR's iterative solver stops on a tolerance, so last-bit differences between
-#                    platforms (Windows reference vs Linux) give a slightly different optimum (top-1 differs in
-#                    ~1 %); on one machine, old and new engine code give the same model (checked, DECISIONS part E).
-# 1e-8 is unattainable for these by construction. The gate checks instead that (a) the key structure of
-# eval_metrics.json is identical, (b) every headline metric of the new run lies inside the REFERENCE run's 95 %
-# bootstrap interval (eval_bootstrap.json), (c) at most the listed share of top-1 codes differ, and it REPORTS
-# the actual deviations. (Proposed amendment of D-C1, DECISIONS.md 2026-10-16 part E.)
-STOCHASTIC <- c(M3_fasttext = 0.05, M0b_tfidf_logreg = 0.02)   # method -> max share of differing top-1 codes
+# Platform-sensitive methods (reviewer decision, DECISIONS.md 2026-10-16 part E):
+#   M0b_tfidf_logreg LiblineaR's iterative solver stops on a tolerance, so last-bit differences between platforms
+#                    (Windows reference vs Linux) give a slightly different optimum;
+#   M3_fasttext      multithreaded Hogwild SGD is not reproducible even on one machine, so the GATE trains with
+#                    thread = 1 and a fixed seed (deterministic; verified by two identical runs). Benchmark runs may
+#                    stay multithreaded; their run-to-run variation is reported, not gated.
+# For both: AGGREGATE metrics within LOOSE_TOL_METRICS (eval_metrics.json without the per_division keys,
+# eval_bootstrap.json, strata.json) and at most LOOSE_TOP1 of the top-1 codes differ. Per-class values, confusion
+# counts and the calibration/coverage curves are reported as information only (they move with a handful of
+# documents) - their maximum deviations are printed. All other methods stay strict (D-C1).
+LOOSE <- c("M0b_tfidf_logreg", "M3_fasttext"); LOOSE_TOL_METRICS <- 1e-3; LOOSE_TOP1 <- 0.01
+EXTRA_HARNESS_ARGS <- list(M3_fasttext = c("--m3-thread", "1"))
 
 # documented exceptions: method -> max number of evaluation-document top-1 codes allowed to differ, with the reason
 EXCEPTIONS <- list()
@@ -78,27 +85,32 @@ for (m in methods) {
   ref <- ref_dir(m); if (is.na(ref)) { add(m, "reference", FALSE, paste("no reference run for", m, "in", reference)); next }
   new <- given[[m]]
   if (is.null(new)) {
-    cmd <- c("scripts/02_harness.R", "--method", m, "--text-variant", text_variant, "--full", "--regression", if (!is.null(config)) c("--config", config))
+    cmd <- c("scripts/02_harness.R", "--method", m, "--text-variant", text_variant, "--full", "--regression", if (!is.null(config)) c("--config", config), EXTRA_HARNESS_ARGS[[m]])
     t0 <- proc.time()[["elapsed"]]; out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), cmd, stdout = TRUE, stderr = TRUE))
     st <- attr(out, "status") %||% 0L
     line <- grep("^DONE ", out, value = TRUE); new <- sub(".*-> ", "", tail(line, 1))
     add(m, "run", identical(st, 0L) && length(line) == 1L, sprintf("harness %s in %.0fs (%s)", if (length(line)) "finished" else "FAILED", proc.time()[["elapsed"]] - t0, if (length(new)) basename(new) else "-"))
     if (!length(line)) { cat(tail(out, 8), sep = "\n"); next }
   }
-  stoch <- m %in% names(STOCHASTIC); max_dis <- if (stoch) STOCHASTIC[[m]] else 0
+  stoch <- m %in% LOOSE; max_dis <- if (stoch) LOOSE_TOP1 else 0
   if (!stoch) {
     cmp_json(m, new, ref, c("eval_metrics.json", "eval_bootstrap.json", "per_division.json", "block00.json", "strata.json", "confusion_top20.json"), TOL_METRICS, "metrics")
     cmp_json(m, new, ref, c("eval_calibration.json", "reliability.json", "coverage_curve.json"), TOL_CURVES, "curve")
     for (f in c("per_division.parquet", "confusion.parquet", "eval_docs.parquet")) cmp_parquet(m, new, ref, f, TOL_METRICS)
     cmp_parquet(m, new, ref, "coverage_curve.parquet", TOL_CURVES)
   } else {
-    xs <- flat(file.path(ref, "eval_metrics.json")); ys <- flat(file.path(new, "eval_metrics.json"))
-    nx <- suppressWarnings(as.numeric(xs)); ny <- suppressWarnings(as.numeric(ys)); okn <- !is.na(nx)
-    add(m, "eval_metrics.json structure", identical(names(xs), names(ys)), sprintf("%d keys; strict D-C1 would see max |diff| %.3g (platform/thread-sensitive method, informational)", length(xs), max(abs(nx[okn] - ny[okn]), na.rm = TRUE)))
-    bx <- fromJSON(file.path(ref, "eval_bootstrap.json")); by <- fromJSON(file.path(new, "eval_bootstrap.json"))
-    for (k in intersect(c("accuracy", "top5", "top10", "macro_f1", "weighted_f1"), names(bx))) {
-      e <- by[[k]]$estimate; add(m, paste0("headline ", k, " in reference CI"), e >= bx[[k]]$ci_lo && e <= bx[[k]]$ci_hi,
-        sprintf("new %.4f vs reference %.4f [%.4f, %.4f]; diff %+.4f", e, bx[[k]]$estimate, bx[[k]]$ci_lo, bx[[k]]$ci_hi, e - bx[[k]]$estimate)) }
+    keyed <- function(f) { x <- flat(file.path(ref, f)); y <- flat(file.path(new, f)); list(x = x, y = y) }
+    num <- function(v) suppressWarnings(as.numeric(v))
+    em <- keyed("eval_metrics.json"); same_keys <- identical(names(em$x), names(em$y))
+    agg <- !grepl("per_division", names(em$x)) & !is.na(num(em$x)); pcl <- grepl("per_division", names(em$x)) & !is.na(num(em$x))
+    d_agg <- if (same_keys) abs(num(em$x)[agg] - num(em$y)[agg]) else Inf
+    add(m, "eval_metrics.json aggregate", same_keys && max(d_agg, 0) <= LOOSE_TOL_METRICS,
+        sprintf("%d aggregate keys, max |diff| %.3g (tol %.0e); per-class keys (info): %d keys, max |diff| %.3g", sum(agg), max(d_agg, 0), LOOSE_TOL_METRICS, sum(pcl), if (same_keys) max(abs(num(em$x)[pcl] - num(em$y)[pcl])) else NA))
+    for (f in c("eval_bootstrap.json", "strata.json")) { k <- keyed(f); d <- abs(num(k$x) - num(k$y)); d[is.na(d)] <- 0
+      add(m, f, identical(names(k$x), names(k$y)) && max(d) <= LOOSE_TOL_METRICS, sprintf("%d keys, max |diff| %.3g (tol %.0e)", length(d), max(d), LOOSE_TOL_METRICS)) }
+    for (f in c("eval_calibration.json", "reliability.json", "coverage_curve.json", "per_division.json", "confusion_top20.json")) { k <- keyed(f)
+      d <- if (identical(names(k$x), names(k$y))) abs(num(k$x) - num(k$y)) else Inf; d[is.na(d)] <- 0
+      add(m, paste0(f, " (info)"), TRUE, sprintf("max |diff| %.3g over %d keys (not gated for this method)", max(d), length(d))) }
   }
   # top-1 codes of the evaluation documents (from eval_docs)
   xd <- as.data.table(read_parquet(file.path(ref, "eval_docs.parquet"))); yd <- as.data.table(read_parquet(file.path(new, "eval_docs.parquet")))

@@ -2,6 +2,34 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part E (addendum): reviewer decision on the gates, M3 thread = 1
+
+- **D-C1 final.** Strict methods (M0a, M1_stem_maxcode, M2a_full_maxcode): metrics 1e-8; codes, rank orderings, split
+  ids and hashes identical; calibration/coverage curves 1e-3. **M0b and M3** (platform-sensitive): **aggregate metrics
+  within 1e-3** (`eval_metrics.json` without the `per_division` keys, `eval_bootstrap.json`, `strata.json`) and
+  **at most 1 % differing top-1 codes**; per-class values, confusion counts and the calibration/coverage curves are
+  reported but not gated for these two. This replaces the earlier proposal (bootstrap interval, 2 % / 5 %).
+- **Two gates** (`--gate quick|full`, CLAUDE.md, README): *quick* = M0a, M1_stem_maxcode, M2a_full_maxcode after every
+  part that touches the engine; *full* = plus M0b and M3 at the end of every task and before promotion or delivery,
+  together with the ESCO parity run and `test-gui-parity.R`.
+- **M3 is trained with `thread = 1` in the gate** (`--m3-thread 1`; `cfg$m3$thread`). The bundled fastText binary has no
+  `-seed` option (passing one aborts); its internal seed is the constant default, so the seed is fixed by construction.
+  **Determinism verified:** two independent full runs with thread = 1 (20261016_073254_3328ae and 20261016_073257_b95dad,
+  run concurrently) give a bit-identical `ft_model.bin` (md5), identical `predictions_full` (998 740 rows),
+  `predictions`, `eval_docs`, `coverage_curve`, `per_division`, `confusion` and identical JSON metrics (tolerance 0).
+  Fit time 790 s (thread = 1) vs 361 s (8 threads, here) vs 59 s (the Windows 32-thread reference).
+- **Deviation of the thread = 1 run from the Windows reference (trained with 8 threads):** accuracy 0.7214 vs 0.7230
+  (-0.0016), top-5 -0.0025, top-10 -0.0009, macro-F1 +0.0054, weighted-F1 -0.0010; largest aggregate difference 0.0081
+  (the macro-F1 family) against the 1e-3 criterion; **top-1 differs in 595 of 10 000 eval docs (5.95 %) and in 4 497 of
+  99 874 full-test docs (4.5 %)** against the 1 % criterion. **The M3 check of the full gate therefore FAILS against the
+  current reference** - not because the engine changed, but because the reference is one realisation of a multithreaded
+  training (for comparison, two 8-thread runs here differ from each other in 2.9 % of the top-1 codes). Benchmarks may
+  stay multithreaded; the run-to-run variation is the reported figure (top-1 2.9 %, accuracy 0.7216-0.7247).
+  **Decision pending:** replace the M3 reference by the deterministic thread = 1 run (the gate is then exact on this
+  platform; Windows vs Linux at thread = 1 is untested), or relax the M3 criteria.
+- Full-gate status with this session's runs: M0a, M1, M2a strict PASS; M0b PASS (aggregate max diff 0.0008, top-1
+  0.96 %); M3 FAIL as above (60 of 65 checks pass).
+
 ## 2026-10-16 — Task 08b part E: complete gate, `scripts/11_regression_gate.R` (D-C1 amendment for M0b/M3)
 
 - **The standard gate is `scripts/11_regression_gate.R`** (README): it runs `02_harness.R --full --regression` per
