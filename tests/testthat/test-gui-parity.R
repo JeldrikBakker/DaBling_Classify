@@ -38,6 +38,9 @@ test_that("CLI-core and GUI runs are identical on the synthetic fixture (M0a, M1
     text = list(variants = list(activity = list("primary"), activity_purpose = list("primary", "secondary"),
                                 activity_purpose_name = list("primary", "secondary", "name")),
                 default_variant = "activity_purpose"))
+  # D-C5: full mode READS sealed splits -> create them explicitly first (what the GUI "make splits" does)
+  sp0 <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
+  make_eval_subsample(cfg, sp0$test[div2 %in% setdiff(txt_sort(unique(sp0$test$div2)), "00")], out_dir = file.path(tmp, "splits"))
   for (meth in c("M0a_majority", "M1_nb")) {
     a <- run_benchmark(cfg, method_id = meth, mode = "full", root = tmp)
     b <- gui_run_benchmark(meth, mode = "full", cfg = cfg, root = tmp, progress = function(m) invisible())

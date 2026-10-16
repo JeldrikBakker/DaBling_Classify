@@ -20,7 +20,8 @@ load_config <- function(path = NULL, root = project_root()) {
   # a readable error instead of yaml's "Permission denied" when a directory or a missing file is passed
   if (!file.exists(path)) stop("config file not found: ", path)
   if (dir.exists(path)) stop("config path is a directory, not a file: ", path)
-  cfg <- yaml::read_yaml(path)
+  # explicit UTF-8: the config must load under any session locale, including the bare C locale (D-C5)
+  cfg <- yaml::yaml.load(paste(readLines(path, encoding = "UTF-8", warn = FALSE), collapse = "\n"))
   cfg$.path <- path
   cfg$.root <- root
   cfg

@@ -144,10 +144,17 @@
       "96": 4
     }
   },
-  "sha256": {
+  "test_readonly": true,
+  "content_sha256": {
+    "train": "32a47e52ad06a031405110f932a9b7f95a900bc14f1bbb5fc4250085c0a60900",
+    "dev": "bfc7b595d11646471316fcfa4452c3ffbed1c043ad09462f3eb8f85281248493",
+    "test": "ebe625e2ae97d107592dd3119b0b32f79916e9ebacbcef9cfe8c1fa02a3c20c2",
+    "eval_subsample": "45965a8f721357bd44e64f39f6bea0ca1cc22b6a990d9a8a6d9ec60c79c7e53c"
+  },
+  "sha256_parquet_bytes_legacy": {
     "train": "5d86f47331cee6b896302a624813613eb07f8618042021cef3780df47ee265bb",
     "dev": "25b35a374d8dc2458865caf2b1eb0f3cdcc05094cbbf4ebdf93f058f8a731d30",
     "test": "d678290e535a3addc023b27e64da88e94cd45a09f6979a0e644213f36f190fb6"
   },
-  "test_readonly": true
+  "sealed": "2026-10-16 05:54:41.998725"
 }

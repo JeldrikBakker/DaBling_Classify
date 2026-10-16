@@ -273,10 +273,17 @@
       "97": 4691
     }
   },
-  "sha256": {
+  "test_readonly": true,
+  "content_sha256": {
+    "train": "4465943aab00e8334d7253939e583a31247fe3765223bffb3e01655beead3cf2",
+    "dev": "ee8441d52d7947db02748fda5d0e72edcd43f348a391d4ffb1f3e771bca4eb54",
+    "test": "7d73f0e0ee0f690e498946a05666705d8a128737546dc1a340bff830f7cc0692",
+    "eval_subsample": "53b8230414aefa6379812169a46e0575cd1c9f05831a09a877d95e14ffd24adc"
+  },
+  "sha256_parquet_bytes_legacy": {
     "train": "e154d363363530d0874a77837216d60326967110dd48f77f276f99f1fbacc0e4",
     "dev": "79ebbf9ee95e6c6225ebcc1d702bbb9109ee2348124e1a03413731db72e20f76",
     "test": "1066817057f648cdc7403aea1639441e767c7398e2b40804a17652abd77e55ac"
   },
-  "test_readonly": true
+  "sealed": "2026-10-16 05:54:45.31845"
 }

@@ -302,6 +302,8 @@ rv_lockbox <- function(root = ".", mode = c("full", "sample", "all")) {
     if (is.null(j)) NULL else data.table(method = j$method %||% NA_character_, scope = j$scope %||% "") }),
     fill = TRUE)
   if (!nrow(d)) return(empty)
+  d <- d[scope != "regression"]                       # D-C5: gate runs do not count
+  if (!nrow(d)) return(empty)
   d[, run_mode := ifelse(grepl("_sample$", scope), "sample", "full")]
   if (mode != "all") d <- d[run_mode == mode]
   if (!nrow(d)) return(empty)

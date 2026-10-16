@@ -23,10 +23,18 @@ method_id <- getflag("method", "M0a_majority")
 text_variant <- getflag("text-variant", "activity_purpose")
 predict_text <- getflag("predict-text", NA_character_)
 mode <- if ("--full" %in% args) "full" else "sample"
+regression <- "--regression" %in% args            # gate run: logged as scope "regression", not counted in the lockbox
+splits_version <- getflag("splits-version")      # read a versioned split set instead of the canonical one
 sn <- getflag("sample"); sample_n <- if (!is.null(sn)) as.integer(sn) else NA_integer_
 if ("--sample" %in% args || !is.na(sample_n)) mode <- "sample"
 if (mode == "sample" && is.na(sample_n)) sample_n <- 10000L
 
 cfg <- load_config()
+rv <- getflag("regenerate-splits")
+if (!is.null(rv)) {                              # explicit, creates a NEW version, never touches the canonical splits
+  r <- regenerate_splits(cfg, rv); cat(sprintf("new splits version %s: train=%d dev=%d test=%d subsample n=%d\n  -> %s\n  run with --splits-version %s\n",
+      rv, r$counts$train, r$counts$dev, r$counts$test, r$subsample_n, r$dir, rv)); quit(status = 0)
+}
 run_benchmark(cfg, method_id = method_id, text_variant = text_variant, mode = mode,
-              sample_n = sample_n, predict_text = predict_text, root = root)
+              sample_n = sample_n, predict_text = predict_text, root = root,
+              regression = regression, splits_version = splits_version)

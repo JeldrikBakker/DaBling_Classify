@@ -2,6 +2,39 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part D: harness hygiene (D-C5)
+
+- **D-C5 The harness reads, never writes, canonical data.** In full mode `run_benchmark()` loads the canonical
+  splits (`splits_load()`), verifies them against the sealed `content_sha256` in `manifest.json`
+  (train ids, dev ids, test `orgnr/div2/seen_in_train`, and the recomputed `eval_subsample`) and **stops with
+  "SPLITS INTEGRITY"** on any deviation or when the manifest is missing/unsealed. It no longer writes
+  `splits/` or `data/processed/` (class text and Klass-note tables are rebuilt in memory; a copy goes to the
+  run folder). The previous behaviour overwrote the canonical splits and derived tables on every run.
+  Sample mode still generates throw-away splits inside the run folder.
+- **New splits only on request, as a NEW version:** `scripts/02_harness.R --regenerate-splits <version>` calls
+  `regenerate_splits()` -> `splits/versions/<version>/` (sealed; never overwrites; the run is not started) and a
+  run uses it with `--splits-version <version>`. The GUI's `gui_make_splits()` already followed this pattern.
+- **Why content hashes instead of parquet bytes.** The old manifest `sha256` hashed the parquet *files*; bytes
+  depend on the arrow writer (version, compression, metadata), so the same split hashed differently on another
+  machine (observed: train/dev ids identical in content, different bytes), and the test hash was taken before
+  `test_ids.parquet` was rewritten with `seen_in_train` - it never matched the file. `content_sha256` hashes the
+  decoded rows in a canonical text form (tab-separated, doubles `%.17g`). The old values are kept as
+  `sha256_parquet_bytes_legacy`.
+- **Sealing (one-time):** `splits_seal()` recorded the content hashes of the existing sets as they are:
+  `splits/`, `splits/esco_isco`, `splits/esco_none` and the two `splits/versions/seed*` sets. `splits/` and
+  the subsample were verified to equal what the engine regenerates (the full-mode run reproduces the sealed
+  subsample hash). `splits_seal()` refuses to run twice.
+- **Gate runs:** `--regression` logs scope `"regression"` (the original scope in `what`); `rv_lockbox()` ignores
+  them. Cleanup of the local, untracked `runs/lockbox_access.jsonl` (backup kept in the session scratchpad):
+  **42 lines (21 full-mode runs of M0a/M1_stem_maxcode/M2a_full_maxcode, 2 scopes each)** were removed, not the 5
+  expected - every full-mode entry in that file stems from this environment's gate runs. 132 `*_sample` lines
+  from the test suite remain (they do not count in the "full" view). The real counter of the Windows machine was
+  never part of this checkout.
+- **UTF-8 config:** `load_config()` reads the YAML with `readLines(encoding = "UTF-8")` + `yaml.load`, so
+  `config/norway_nace.yml` (prompt_language "Norwegian Bokmål") loads under the bare `C` locale (tested in a
+  `LC_ALL=C` subprocess); `txt_check_locale()` still warns.
+- Tests: `tests/testthat/test-splits-readonly.R` (8); the fixture parity test now creates its splits explicitly.
+
 ## 2026-10-16 — Task 08b part C: noise-robust scores (D-C2) and the revised gate (D-C1)
 
 - **D-C2 Scores are rounded to 12 significant digits once, right after `predict()`** (`canonicalise_predictions()`
@@ -33,8 +66,12 @@ Methodological and setup decisions a reviewer might question. Newest first.
   the first three points of the coverage curve (threshold 1.0). Rounding makes them exactly 1.0, i.e. bin 10
   (n 95 -> 98, w 678.6 -> 718.9; the bin-11 keys disappear). `coverage_curve` JSON differs <= 2.5e-4,
   `reliability` <= 1.7e-3, and **91 of 10 000 `coverage_curve.parquet` threshold values (the first 0.06 % of
-  coverage) differ by up to 0.033**, above the 1e-3 curve tolerance. `tests/reference` for M1 is therefore
-  not refreshed automatically: decision pending (kept as is, `reference_prev` untouched).
+  coverage) differ by up to 0.033**.
+- **Decision (reviewer):** the old M1 reference contained an **artefact** - a cosine of 1 + 2e-16 forming its own
+  calibration bin and the first coverage points; a cosine cannot exceed 1, and D-C2 corrects it. The M1 reference
+  files `eval_calibration.json`, `reliability.json`, `coverage_curve.json` and `coverage_curve.parquet` in
+  `tests/reference/20260904_192652_6e8cb3/` were **refreshed from run 20261016_053907_0abca8**; the 1e-3 curve
+  tolerance of D-C1 stays. `tests/reference_prev` (pre-08b copy) is kept until part E is green.
 
 ## 2026-10-16 — Task 08b part A: locale independence of all text handling (D-C4)
 

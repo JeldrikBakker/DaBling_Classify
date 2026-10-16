@@ -10,7 +10,7 @@ suppressMessages({library(arrow); library(data.table)})
 # Runs one method/variant end-to-end and writes a run folder. Returns the run id, dir and metrics.
 run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                           mode = c("sample", "full"), sample_n = 10000L, predict_text = NA_character_,
-                          root = project_root()) {
+                          root = project_root(), regression = FALSE, splits_version = NULL) {
   mode <- match.arg(mode)
   # the document-text variant defaults to the project's configured default variant (not a hard-wired
   # "activity_purpose", which only exists for the Norwegian project).
@@ -62,14 +62,27 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   # Full-mode splits + class text are project-scoped so a second project cannot clobber the first's.
   # cfg$paths$splits / cfg$paths$class_text default to the historical shared locations, so the
   # Norwegian project (which sets neither) is byte-identical; other projects set project-specific paths.
-  splits_dir <- if (mode == "full") file.path(root, cfg$paths$splits %||% "splits") else file.path(run$dir, "splits")
-  ct_path    <- if (mode == "full") file.path(root, cfg$paths$class_text %||% "data/processed/class_text.parquet") else file.path(run$dir, "class_text.parquet")
+  # D-C5: in full mode the canonical splits are READ and verified against their sealed content hashes
+  # (an optional versioned set via splits_version); the harness never writes splits/ or data/processed/.
+  # Derived class texts are rebuilt in memory and a copy goes to the run folder. Sample mode generates
+  # throw-away splits inside the run folder.
+  ct_path <- file.path(run$dir, "class_text.parquet")
   t <- proc.time()[["elapsed"]]
-  sp <- make_splits(cfg, train_path = train_path, test_path = test_path, out_dir = splits_dir)
   excl <- cfg$eval$exclude_divisions %||% character()
-  all_truth <- txt_sort(unique(sp$test$div2))
-  valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
-  sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = splits_dir)
+  if (mode == "full") {
+    splits_dir <- file.path(root, cfg$paths$splits %||% "splits")
+    if (!is.null(splits_version)) splits_dir <- file.path(splits_dir, "versions", splits_version)
+    sp <- splits_load(cfg, dir = splits_dir, train_path = train_path, test_path = test_path)
+    all_truth <- txt_sort(unique(sp$test$div2))
+    valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
+    sub <- splits_eval_subsample(cfg, sp, valid_div, dir = splits_dir)
+  } else {
+    splits_dir <- file.path(run$dir, "splits")
+    sp <- make_splits(cfg, train_path = train_path, test_path = test_path, out_dir = splits_dir)
+    all_truth <- txt_sort(unique(sp$test$div2))
+    valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
+    sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = splits_dir)
+  }
   log_stage(run, "splits", proc.time()[["elapsed"]] - t)
   cat(sprintf("splits: train=%d dev=%d test=%d | valid divisions=%d (excl %s) | subsample n=%d sum_w=%.0f\n",
               sp$manifest$counts$train, sp$manifest$counts$dev, sp$manifest$counts$test,
@@ -88,7 +101,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
       cn <- build_class_codes_notes(ct$class_codes, klass_path, key)
       cfg$.class_codes_notes      <- class_text_from_notes(cn, "notes_full", key)
       cfg$.class_codes_notes_incl <- class_text_from_notes(cn, "notes_incl", key)
-      if (mode == "full") write_parquet(cn, file.path(root, "data/processed/class_notes_split.parquet"))
+      write_parquet(cn, file.path(run$dir, "class_notes_split.parquet"))
     } else {                                      # no notes: M2a still works from titles + enrichment
       cn <- codes_notes_from_titles(ct$class_codes, key)
     }
@@ -115,7 +128,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
 
   # ---- predict on the evaluation subsample (TEST read -> lockbox) ----
   t <- proc.time()[["elapsed"]]
-  log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample")
+  log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample", regression = regression)
   if (!is.na(predict_text)) {
     variant <- sub("^enriched_", "", predict_text)
     enr <- as.data.table(read_parquet(file.path(root, cfg$paths$text_enrich %||%
@@ -136,7 +149,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   # ---- predict on the full valid test set (skipped in --predict-text mode) ----
   t <- proc.time()[["elapsed"]]
   if (is.na(predict_text)) {
-    log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid")
+    log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid", regression = regression)
     full_valid <- merge(sp$test[div2 %in% valid_div], test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
     pred_full <- canonicalise_predictions(method$predict(model, full_valid, top_k = 10L))
     write_parquet(pred_full, file.path(run$dir, "predictions_full.parquet"))
