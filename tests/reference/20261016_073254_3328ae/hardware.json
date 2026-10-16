@@ -1,0 +1,10 @@
+{
+  "ollama_model": {
+    "model": "qwen3:14b",
+    "architecture": null,
+    "parameters": null,
+    "quantization": null,
+    "context_length": null,
+    "manifest_digest": null
+  }
+}

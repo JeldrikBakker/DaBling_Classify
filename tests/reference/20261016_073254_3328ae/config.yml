@@ -1,0 +1,115 @@
+data:
+  id_col: orgnr
+  label_col: nace_21_code
+  split_col: ~
+  language_col: ~
+  text_roles:
+    primary: company_activity
+    secondary: company_purpose
+    name: company_name
+labels:
+  labelled: yes
+  target_rule:
+    kind: truncate
+    n_chars: 2
+  exclude_codes: '00'
+  hierarchy: ~
+classification:
+  source: from_data
+  name: Norwegian NACE (SN 2025)
+  domain: economic activities
+  from_data:
+    code_col: nace_21_code
+    title_variants:
+    - key: nb
+      title_col: nace_21_name_nb
+    - key: en
+      title_col: nace_21_name_en
+  notes: data/raw/klass/sn2025_v3218_nb.json
+  enrich: data/processed/class_enrich_v0.1.parquet
+language:
+  code: nb
+  stemmer:
+    snowball: norwegian
+  stopwords: 'no'
+  stopwords_by_variant:
+    nb: 'no'
+    en: en
+  prompt_language: Norwegian Bokmål
+text:
+  variants:
+    activity: primary
+    activity_purpose:
+    - primary
+    - secondary
+    activity_purpose_name:
+    - primary
+    - secondary
+    - name
+  default_variant: activity_purpose
+  join: |2+
+
+  skip_if_identical: yes
+llm:
+  provider: ollama
+  base_url: http://localhost:11434
+  model: qwen3:14b
+  temperature: 0
+  seed: 1
+  num_ctx: 2048
+  think: no
+  keep_alive: 5m
+  request_timeout_sec: 120
+  openai_compat:
+    base_url: http://localhost:11434/v1
+    api_key_env: OPENAI_API_KEY
+embeddings:
+  provider: ollama
+  base_url: http://localhost:11434
+  model: dengcao/Qwen3-Embedding-0.6B:Q8_0
+run:
+  seed: 1
+  sample_size: 10000
+  nace_level: 2
+  dev_fraction: 0.1
+  subsample_target: 10000
+eval:
+  valid_divisions: ~
+  exclude_divisions: '00'
+  topk:
+  - 1
+  - 5
+  - 10
+m0b:
+  solver: LiblineaR_L2LR_ovr
+  cost_grid:
+  - 1.0
+  - 3.0
+  - 10.0
+  - 30.0
+  - 100.0
+  tune_subsample_n: 100000
+  vocab:
+    ngram_max: 2
+    min_df: 5
+    max_terms: 200000
+m1:
+  max_terms: 50000
+bootstrap:
+  B: 1000
+  seed: 1
+calibrate:
+  method: isotonic
+  n_bins: 10
+paths:
+  train: train_norwaydata_2026-01-13.parquet
+  test: test_norwaydata_2026-01-13.parquet
+  klass_notes: data/raw/klass/sn2025_v3218_nb.json
+  class_enrich: data/processed/class_enrich_v0.1.parquet
+  text_enrich: data/processed/doc_enrich_v0.3_subsample.parquet
+  fasttext_tuning: data/processed/fasttext_tuning.json
+  processed: data/processed
+  cache_llm: cache/llm
+  runs: runs
+m3:
+  thread: 1

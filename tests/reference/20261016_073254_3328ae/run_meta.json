@@ -1,0 +1,9 @@
+{
+  "method": "M3_fasttext",
+  "mode": "full",
+  "label": "activity_purpose",
+  "seed": 1,
+  "config_path": "/home/user/dabling_classification/config/config.yml",
+  "git_commit": "6b396dac0c8b402205dc13b08776c5e22c592a6b",
+  "started": "2026-10-16 07:32:54.361826"
+}

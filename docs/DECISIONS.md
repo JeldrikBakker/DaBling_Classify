@@ -2,6 +2,67 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — OpenAI connectivity test (2 calls max, permission given for this test only)
+
+- **Scope/permission:** the reviewer allowed at most two calls: `GET /v1/models` (no model call) and **one** chat
+  completion. Done exactly so; no further calls. `OPENAI_API_KEY` was present in the environment (never printed or
+  stored). Token estimate before the call: ~550 prompt + 150-210 completion tokens, `max_tokens` 600.
+- **Models:** 135 ids returned. Chat-capable small tiers: `gpt-4.1-nano`, `gpt-4o-mini`, `gpt-5-nano`, `gpt-5.4-nano`
+  (+ dated variants), newer families `gpt-5.x`/`gpt-6`. **Tested: `gpt-4.1-nano` (`gpt-4.1-nano-2025-04-14`).** Chosen
+  as the smallest tier that accepts `temperature 0` and `seed`: the `gpt-5*-nano` models are reasoning models and
+  do not take a temperature, so a call there could have wasted one of the two calls.
+- **Call:** `doc_enrich_v0.3` (system + user, unchanged text), one Norwegian text from the cached subsample (orgnr
+  993235040, 235 characters, `input_language` no), `response_format = json_schema` strict with the v0.2/v0.3 schema
+  (`main_activity`, `normalised_text`, `keywords`, `ancillary`, `input_language`), temperature 0, seed 1.
+- **Result:** HTTP 200, **latency 2.68 s** (Qwen3:14b local, cached record: 2.68 s), **555 prompt + 144 completion
+  tokens** (Qwen3: 510 + 211), finish `stop`, no reasoning tokens, `cached_tokens` 0. **JSON valid** with exactly the
+  five schema fields, all non-empty, correct types. **Bokmål: yes** (no Nynorsk markers; `virksomheten`, `driver`,
+  `tilbyr`, `innen`, `samt`; `input_language` = "no").
+- **Content vs the cached Qwen3 answer (not identical, as expected; same fields filled):** `main_activity` practically the
+  same. `normalised_text`: both cover the four stated activities; gpt-4.1-nano also folds the premises letting
+  ("framleie og utleie av egne lokaler") into the sentence, Qwen3 leaves it only in `ancillary`. `keywords`: Qwen3 three
+  descriptive phrases; gpt-4.1-nano three short terms ("seil", "tekstiler", "maritime sektor"), dropping the consulting
+  and Italian-language activities. `ancillary`: Qwen3 only the premises clause (as a string in the cache record);
+  gpt-4.1-nano a list of two, one of which ("konsulentbistand innen kultur og språk") is not boilerplate. One text
+  only - no quality conclusion; the keyword coverage and the ancillary rule would need a labelled comparison first.
+- **Cost (one call extrapolated):** the API returns no prices; at the published list price as I know it, **USD 0.10 per
+  1M input and 0.40 per 1M output tokens (not re-verified today)**, this call cost USD 0.000113, i.e. about
+  **USD 0.113 per 1 000 texts** (input 0.056 + output 0.058); 10 000 texts ~ USD 1.1, the 99 874-document test ~ USD 11.
+  Caveats: one text of average-to-short length; ~480 of the 555 prompt tokens are the fixed system prompt (a prompt-cache or
+  batch discount was not tested and would lower the input share); price per token must be checked against the current
+  price list before any real use. For reference the Qwen3 route costs no money but ~2.7 s per text on the local GPU.
+- No code was built for this; the data policy for any real use of an external API (public demo data only, CLAUDE.md
+  known problem 6) is unchanged.
+
+## 2026-10-16 — Task 08b closing: M3 reference replaced (thread = 1), re-referencing rule
+
+- **Decision (reviewer): the M3 reference is the deterministic thread = 1 run.** `tests/reference/20260905_172209_0af0f2`
+  (the original Windows run) was replaced by `tests/reference/20261016_073254_3328ae` (the thread = 1 run whose
+  twin 20261016_073257_b95dad is bit-identical; same file set as the other references, no predictions, no model files).
+  **Cause:** the Windows reference was ONE realisation of a multithreaded fastText training (Hogwild SGD, 8 threads,
+  not reproducible), so it can never serve as a reproducibility reference - not even on the same machine.
+  **Recorded run-to-run variation of multithreaded training (8 threads, same seed, this machine):** top-1 codes differ in
+  **2.9 %** of the evaluation documents between two runs; accuracy **0.7216-0.7247** (Windows run 0.7230); the
+  difference to the Windows run was 3.4-3.7 %. Benchmarks may stay multithreaded and report this variation.
+- **Diff shown (old Windows reference -> new thread = 1 reference, full test):** accuracy 0.7230 -> 0.7214 (-0.0016), top-5
+  0.9241 -> 0.9216, top-10 0.9591 -> 0.9582, macro-F1 0.5392 -> 0.5446, weighted-F1 0.7188 -> 0.7178; top-1 codes differ in
+  595 of 10 000 eval docs (5.95 %) and in 4 497 of 99 874 full-test docs (4.5 %); all 20 files of the reference folder
+  change (metrics, curves, confusion, per-division, eval_docs, cost, hardware, session info). The M3 fit time changes
+  59 s (32 threads) -> 790 s (1 thread, 4-core Linux).
+- **Gate criteria unchanged for M0b and M3** (aggregate metrics 1e-3, <= 1 % differing top-1); per-class values and the
+  calibration/coverage curves stay informational, not gated, for these two. Windows vs Linux at thread = 1 is untested.
+- **D-C1, addition - re-referencing rule:** a reference in `tests/reference` may only be replaced with a **documented cause**
+  and the **diff shown** (which files/fields, how many rows, the headline numbers old -> new) in DECISIONS.md, on the
+  reviewer's explicit decision. Never to make a failing gate pass silently. Done so far: M1 curve files (D-C2 artefact,
+  part D) and M3 (this entry).
+- **Full gate, final run (after the re-reference; `--gate full`, 4 224 s; runs started 08:06-09:16):** **PASSED, 70 of 70
+  checks.** M0a, M1_stem_maxcode, M2a_full_maxcode strict (metrics/curves maxabs 0; codes and ranks identical on 99 874
+  docs; scores <= 5e-13). M0b: aggregate max diff 0.0008 (tol 1e-3), bootstrap 0.0004, strata 0.0008, top-1 differs
+  in 96 of 10 000 eval docs (0.96 %). M3 (thread = 1): **reproduces its new reference exactly** (all diffs 0; top-1
+  0 of 10 000 and 0 of 99 874) - a third independent run, 1 h later. ESCO parity (full, `config/esco_isco.yml`,
+  `--regression`, 0 LLM calls): M0a 0.0918, M1_stem 0.3509, M2a_full 0.3644, M0b 0.6100, unchanged; `test-gui-parity.R`
+  20 expectations pass; offline suite 97 tests, 0 failed. `splits/` and `data/processed/` untouched by all runs.
+
 ## 2026-10-16 — Task 08b part E (addendum): reviewer decision on the gates, M3 thread = 1
 
 - **D-C1 final.** Strict methods (M0a, M1_stem_maxcode, M2a_full_maxcode): metrics 1e-8; codes, rank orderings, split
