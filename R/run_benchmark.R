@@ -127,7 +127,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   } else {
     sub_docs <- merge(sub$subsample, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
   }
-  pred <- method$predict(model, sub_docs, top_k = 10L)
+  pred <- canonicalise_predictions(method$predict(model, sub_docs, top_k = 10L))   # D-C2
   code_universe <- setdiff(txt_sort(unique(c(sp$train$div2, sp$test$div2))), excl)
   validate_contract(pred, valid_codes = code_universe)
   write_parquet(pred, file.path(run$dir, "predictions.parquet"))
@@ -138,12 +138,12 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   if (is.na(predict_text)) {
     log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid")
     full_valid <- merge(sp$test[div2 %in% valid_div], test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
-    pred_full <- method$predict(model, full_valid, top_k = 10L)
+    pred_full <- canonicalise_predictions(method$predict(model, full_valid, top_k = 10L))
     write_parquet(pred_full, file.path(run$dir, "predictions_full.parquet"))
     excl_recs <- sp$test[div2 %in% excl]
     if (nrow(excl_recs)) {
       excl_docs <- merge(excl_recs, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
-      pred_excl <- method$predict(model, excl_docs, top_k = 1L)
+      pred_excl <- canonicalise_predictions(method$predict(model, excl_docs, top_k = 1L))
       write_parquet(pred_excl[rank == 1L, .(doc_id, code, score)], file.path(run$dir, "predictions_excluded.parquet"))
     }
   } else pred_full <- pred
@@ -160,7 +160,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   boot <- bootstrap_metrics(dd, valid_div, B = as.integer(cfg$bootstrap$B),
                             seed = cfg$bootstrap$seed, topk = topk)
 
-  dev_pred <- method$predict(model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L)
+  dev_pred <- canonicalise_predictions(method$predict(model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L))
   dev_tab <- merge(dev_pred[rank == 1L, .(doc_id, score, pred = code)],
                    dev_valid[, .(doc_id = orgnr, true = div2)], by = "doc_id")
   dev_cal  <- data.table(score = dev_tab$score,

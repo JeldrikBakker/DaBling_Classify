@@ -81,7 +81,7 @@ fit_m0b <- function(train_docs, train_labels, class_text, cfg) {
 predict_m0b <- function(model, docs, top_k = 10L) {
   X <- .to_csr(.m0b_matrix(docs$text, model$vectorizer, model$tfidf, fit = FALSE, tok = model$tok %||% txt_word_tokenizer))
   pr <- predict(model$model, X, proba = TRUE)
-  P <- pr$probabilities                     # rows = docs, cols = classes
+  P <- canonicalise_scores(pr$probabilities)  # rows = docs, cols = classes; D-C2 noise-free before top-k
   cls <- colnames(P); n <- nrow(P); k <- min(as.integer(top_k), ncol(P))
   top_idx <- apply(P, 1, function(r) order(r, decreasing = TRUE)[seq_len(k)])  # k x n
   rows <- rep(seq_len(n), each = k); cols <- as.vector(top_idx)

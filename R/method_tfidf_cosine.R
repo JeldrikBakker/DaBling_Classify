@@ -43,6 +43,7 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 # Shared: turn an n x C dense score matrix (columns labelled by `codes`) into the ranked
 # (doc_id, code, score, rank) contract; all-zero rows -> a single NA prediction.
 .topk_contract <- function(S, ids, codes, top_k) {
+  S <- canonicalise_scores(S)                                  # D-C2: top-k is chosen on noise-free scores
   n <- nrow(S); k <- min(as.integer(top_k), ncol(S))
   ord <- apply(S, 1L, function(r) order(r, decreasing = TRUE)[seq_len(k)])  # k x n
   rows <- rep(seq_len(n), each = k); cols <- as.vector(ord)

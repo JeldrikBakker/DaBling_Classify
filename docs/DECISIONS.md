@@ -2,6 +2,40 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part C: noise-robust scores (D-C2) and the revised gate (D-C1)
+
+- **D-C2 Scores are rounded to 12 significant digits once, right after `predict()`** (`canonicalise_predictions()`
+  in `R/contract.R`, applied in `run_benchmark()` to the subsample, full, excluded and dev predictions; the
+  cosine and logreg top-k are also chosen on rounded scores). Rows are re-ranked per document by
+  **score descending, then code ascending** (radix, NA last); document order and columns are kept; the
+  function is idempotent. Everything downstream (calibration bins, coverage thresholds, ranks) therefore
+  sees noise-free input. Test: `tests/testthat/test-canonicalise.R`; impact report: `scripts/11_tie_report.R`.
+- **D-C1 (revised).** Metrics within **1e-8**; predicted codes, rank orderings, split ids and content hashes
+  **byte-identical**; calibration and coverage curves within **1e-3** (see the known exception below).
+  Timing/hardware/session fields excluded; parquet/JSON file md5 is never used.
+- **Ties created by rounding, full test (99 874 docs), measured on the original Windows predictions:**
+
+  | method | top-k entries | exact ties in raw scores | NEW ties from rounding | of which change the order | top-1 changed |
+  |---|---|---|---|---|---|
+  | M0a_majority | 99 874 | 0 | 0 | 0 | 0 |
+  | M0b_tfidf_logreg | 998 740 | 2 | 5 | 2 (2 docs) | **2** |
+  | M1_stem_maxcode | 929 683 | 162 266 | 0 | 0 | 0 |
+  | M2a_full_maxcode | 960 589 | 42 750 | 0 | 0 | 0 |
+  | M3_fasttext | 998 740 | 21 474 | 0 | 0 | 0 |
+
+  Max score change from rounding 5e-13. The 2 M0b top-1 changes are probabilities equal within 1e-12;
+  the M0b reference must be refreshed for them in part E (effect on the 10 000-doc metrics unknown until then).
+- **Result after D-C2 (Norwegian, full):** M1 under `C.UTF-8` and `nl_NL.utf8` gives identical predictions
+  (scores identical, maxabs 0); versus the Windows predictions codes/rankings identical. Metrics of M0a, M1,
+  M2a identical to `tests/reference_prev` (maxabs 0); M0a and M2a curves identical too (`<=1.3e-9`).
+- **Known exception (M1 only, a reference artefact, not a regression):** in the pre-08b M1 run 3 documents
+  had a cosine of 1 + 2e-16, which put them in a separate calibration bin 11 (`before.table.*11`) and made them
+  the first three points of the coverage curve (threshold 1.0). Rounding makes them exactly 1.0, i.e. bin 10
+  (n 95 -> 98, w 678.6 -> 718.9; the bin-11 keys disappear). `coverage_curve` JSON differs <= 2.5e-4,
+  `reliability` <= 1.7e-3, and **91 of 10 000 `coverage_curve.parquet` threshold values (the first 0.06 % of
+  coverage) differ by up to 0.033**, above the 1e-3 curve tolerance. `tests/reference` for M1 is therefore
+  not refreshed automatically: decision pending (kept as is, `reference_prev` untouched).
+
 ## 2026-10-16 — Task 08b part A: locale independence of all text handling (D-C4)
 
 - **D-C4 One rule for the whole engine** (`R/text_locale.R`): lower-casing `txt_lower` (stringi/ICU,

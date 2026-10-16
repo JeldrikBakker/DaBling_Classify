@@ -42,3 +42,25 @@ validate_contract <- function(pred, valid_codes = NULL) {
   }
   invisible(TRUE)
 }
+
+# ---- D-C2: noise-robust scores and a fixed tie-break -------------------------------------------
+# Scores differ in the last bits between BLAS builds / thread counts / OSes (~1e-16 relative). Everything
+# downstream (top-k choice, ranks, calibration bins, coverage thresholds) must not see that noise, so
+# scores are rounded to SCORE_DIGITS significant digits once, right after predict(), and documents'
+# rows are re-ranked with the fixed rule  score desc, then code asc (radix, NA last).
+# Row order across documents (first appearance) and column order are kept. Idempotent.
+SCORE_DIGITS <- 12L
+
+canonicalise_scores <- function(x, digits = SCORE_DIGITS) signif(x, digits)
+
+canonicalise_predictions <- function(pred, digits = SCORE_DIGITS) {
+  d <- data.table::copy(pred)
+  cols <- names(pred)
+  d[, .di := match(doc_id, unique(doc_id))]
+  d[, score := canonicalise_scores(score, digits)]
+  d <- d[order(.di, -score, code, method = "radix", na.last = TRUE)]
+  d[, rank := seq_len(.N), by = .di]
+  d[, .di := NULL]
+  data.table::setcolorder(d, cols)
+  d[]
+}
