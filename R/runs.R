@@ -33,11 +33,13 @@ start_run <- function(cfg, method = NA_character_, mode = "full", label = NULL) 
   env <- new.env(parent = emptyenv())
   env$id <- id; env$dir <- dir; env$root <- root; env$method <- method; env$mode <- mode
   env$stages <- list(); env$llm <- NULL
+  if (exists("job_note_run", mode = "function")) job_note_run(dir)   # GUI job: tell the job manager which run folder this is (no-op elsewhere)
   env
 }
 
 log_stage <- function(run, name, seconds) {
   run$stages[[length(run$stages) + 1L]] <- list(stage = name, seconds = as.numeric(seconds))
+  if (exists("job_progress", mode = "function")) job_progress(stage = paste0(run$method, ": ", name, " done"))   # no-op outside a GUI job
   invisible(run)
 }
 

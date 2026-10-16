@@ -1,55 +1,80 @@
-# app.R -- Classification Workbench GUI: a thin shell over the engine (tasks 02-07). Nothing is
-# computed here; every action calls a function in R/gui_actions.R, which the CLI scripts also call.
-# One background job runs at a time app-wide (F2): a shared `job` state, a status bar on every tab,
-# run buttons disabled while a job runs, and a start-up check for a job still alive from a previous
-# session (pid file). Start with: shiny::runApp().  Old prototype modules live in R/legacy/.
+# app.R -- Classification Workbench: the shell (task 09 part A). Header, stepper with per-step status, status
+# card, job status bar, five screen placeholders (built in tasks 10-14) with Previous/Next, Settings, and a
+# Legacy entry that keeps the earlier Project / Enrichment / Labelling / Benchmark modules reachable so the
+# parity test and the regression gates keep running. Nothing is computed here: every action calls the engine
+# (R/gui_actions.R) and every long action goes through the ONE job manager (R/jobs.R). Start: shiny::runApp().
 
 suppressPackageStartupMessages({library(shiny); library(DT); library(shinyjs)})
 source("R/load_engine.R")
 root <- load_engine()
-# Serve rendered reports over http so the GUI can open/download them: a file:// link from an http
-# page is blocked by the browser (opened empty popups). This maps reports/ to /reports/<file>.
-if (dir.exists(file.path(root, "reports")))
+if (dir.exists(file.path(root, "reports")))      # rendered reports are served over http (a file:// link from an http page is blocked)
   shiny::addResourcePath("reports", file.path(root, "reports"))
+shiny::addResourcePath("workbench", file.path(root, "inst", "www"))
 
-ui <- navbarPage(
-  title = "Classification Workbench", id = "nav",
-  header = tagList(shinyjs::useShinyjs(), uiOutput("statusbar")),
-  tabPanel("Project & data", project_ui("project")),
-  tabPanel("Enrichment",     enrichment_ui("enrich")),
-  tabPanel("Labelling",      labelling_ui("label")),
-  tabPanel("Benchmark",      benchmark_ui("bench")))
+ui <- function(request) {
+  shiny::tagList(
+    shinyjs::useShinyjs(), wb_css_link(),
+    shiny::uiOutput("wb_header"), shiny::uiOutput("wb_stepper"), shiny::uiOutput("wb_status"), shiny::uiOutput("wb_jobbar"),
+    shiny::uiOutput("wb_main"),
+    # the earlier modules live in ONE static container (shown on demand) so their inputs and logs survive navigation
+    shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
+      shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
+      shiny::tabsetPanel(id = "legacy_tabs",
+        shiny::tabPanel(i18n("legacy.project"), project_ui("project")),
+        shiny::tabPanel(i18n("legacy.enrich"),  enrichment_ui("enrich")),
+        shiny::tabPanel(i18n("legacy.label"),   labelling_ui("label")),
+        shiny::tabPanel(i18n("legacy.bench"),   benchmark_ui("bench"))))),
+    shiny::uiOutput("wb_navbar"))
+}
 
 server <- function(input, output, session) {
-  job <- reactiveValues(proc = NULL, action = "", since = NULL)   # the single app-wide job
-  # the active project config, shared across tabs (set by the Project tab, read by Benchmark so it
-  # runs the selected project and greys out methods the project cannot support).
-  active_cfg <- reactiveVal(tryCatch(load_config(root = root), error = function(e) NULL))
+  lang <- shiny::reactiveVal("en")
+  nav  <- shiny::reactiveValues(screen = "data", sub = list(data = "data", enrich = "classes", label = "batches"))
+  job  <- do.call(shiny::reactiveValues, as.list(job_new()))     # the single app-wide job (same object shape as in the tests)
+  active_cfg <- shiny::reactiveVal(tryCatch(load_config(root = root), error = function(e) NULL))
 
-  # start-up check: a job still alive from a previous session?
-  live <- find_live_job(root)
-  if (!is.null(live) && isTRUE(live$alive)) {
-    showModal(modalDialog(title = "A background job is still running from a previous session",
-      sprintf("PID %s (%s), started %s. Wait for it, or terminate it and mark its run ABORTED?",
-              live$pid, live$action, live$since),
-      footer = tagList(actionButton("job_wait", "Wait for it"),
-                       actionButton("job_kill", "Terminate it", class = "btn-danger")),
+  # ---- start-up: a job still alive from a previous session? (pid file, cross-platform) ----
+  orphan <- job_find_orphan(root)
+  if (!is.null(orphan)) {
+    shiny::showModal(shiny::modalDialog(title = i18n("orphan.title"),
+      i18n("orphan.body", orphan$pid, orphan$action, orphan$since),
+      footer = shiny::tagList(shiny::actionButton("job_wait", i18n("orphan.wait")),
+                              shiny::actionButton("job_kill", i18n("orphan.terminate"), class = "btn-danger")),
       easyClose = FALSE))
-  } else clear_job_pid(root)   # stale pid file from a clean shutdown
-  observeEvent(input$job_kill, {
-    if (!is.null(live)) tryCatch(tools::pskill(live$pid), error = function(e) NULL)
-    clear_job_pid(root); abort_incomplete_runs(root, "terminated at app start"); removeModal() })
-  observeEvent(input$job_wait, removeModal())
+  }
+  shiny::observeEvent(input$job_kill, { job_resolve_orphan(root, orphan, terminate = TRUE); shiny::removeModal() })
+  shiny::observeEvent(input$job_wait, shiny::removeModal())
 
-  busy <- reactive({ p <- job$proc; !is.null(p) && isTRUE(tryCatch(p$is_alive(), error = function(e) FALSE)) })
-  output$statusbar <- renderUI({
-    if (busy()) div(class = "alert alert-warning", style = "margin:4px 8px;padding:6px 10px",
-      shiny::icon("spinner"), sprintf(" busy: %s since %s", job$action, format(job$since, "%H:%M:%S")))
-    else NULL })
-  # clear the shared job when its process ends (the modules keep their own handle for the log)
-  observe({ p <- job$proc; if (is.null(p)) return()
-    invalidateLater(700, session)
-    if (!isTRUE(tryCatch(p$is_alive(), error = function(e) FALSE))) { job$proc <- NULL; clear_job_pid(root) } })
+  # ---- the job timer: collect output, detect the end (isolate: polling must not retrigger itself) ----
+  shiny::observe({ shiny::invalidateLater(700, session); shiny::isolate(job_poll(job, root)) })
+  shiny::observeEvent(input$wb_job_cancel, job_cancel(job, root))
+
+  # ---- navigation ----
+  shiny::observeEvent(input$wb_goto, {
+    p <- strsplit(input$wb_goto, "|", fixed = TRUE)[[1]]; scr <- p[1]; sb <- if (length(p) > 1) p[2] else ""
+    nav$screen <- scr
+    if (nzchar(sb) && !is.null(WB_SUBS[[scr]])) nav$sub[[scr]] <- sb
+  })
+  shiny::observeEvent(input$wb_lang, lang(input$wb_lang))
+  cur_sub <- shiny::reactive(nav$sub[[nav$screen]] %||% "")
+
+  # ---- project state for the status card and the stepper (re-read when the job ends, and every 10 s) ----
+  pstatus <- shiny::reactive({ job$state; shiny::invalidateLater(10000, session); project_status(active_cfg(), root) })
+
+  output$wb_header <- shiny::renderUI(wb_header_ui(pstatus()$name %||% NA_character_, lang()))
+  output$wb_stepper <- shiny::renderUI(wb_stepper_ui(pstatus()$steps %||% list(), nav$screen, lang()))
+  output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
+  output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job), lang()) })
+  output$wb_navbar <- shiny::renderUI(wb_nav_bar_ui(nav$screen, cur_sub(), lang()))
+
+  shiny::observe(shinyjs::toggle("wb_legacy", condition = identical(nav$screen, "legacy")))
+  output$wb_main <- shiny::renderUI({
+    scr <- nav$screen
+    if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
+    else if (scr == "settings") shiny::tags$section(class = "wb-screen", shiny::tags$h1(i18n("title.settings", lang = lang())),
+                                  shiny::tags$div(class = "wb-placeholder", i18n("settings.placeholder", lang = lang())))
+    else NULL    # legacy: the static container above
+  })
 
   project_server("project", root = root, job = job, active_cfg = active_cfg)
   enrichment_server("enrich", root = root, job = job)

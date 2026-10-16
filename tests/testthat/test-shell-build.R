@@ -1,0 +1,94 @@
+# The shell (task 09 part A): navigation order, stepper/status card/job bar/nav bar builders, the project
+# state behind them, and a smoke test that app.R builds. Offline, synthetic fixture.
+suppressMessages({library(testthat); library(shiny)})
+root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
+if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
+source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
+html <- function(x) paste(as.character(x), collapse = "")
+
+test_that("navigation follows the mockup: Data, Setup, Classes, Texts, Batches, Coding, Design, Results", {
+  sq <- wb_nav_sequence()
+  expect_identical(paste(sq$screen, sq$sub, sep = "/"),
+    c("data/data", "data/setup", "enrich/classes", "enrich/texts", "label/batches", "label/coding", "design/", "results/"))
+  expect_null(wb_nav_prev("data", "data")); expect_null(wb_nav_next("results", ""))
+  expect_identical(unlist(wb_nav_next("data", "data")), c(screen = "data", sub = "setup"))
+  expect_identical(unlist(wb_nav_next("data", "setup")), c(screen = "enrich", sub = "classes"))
+  expect_identical(unlist(wb_nav_next("label", "batches")), c(screen = "label", sub = "coding"))   # Batches -> Coding -> Design
+  expect_identical(unlist(wb_nav_next("label", "coding")), c(screen = "design", sub = ""))
+  expect_identical(unlist(wb_nav_prev("design", "")), c(screen = "label", sub = "coding"))
+  expect_identical(unlist(wb_nav_prev("enrich", "classes")), c(screen = "data", sub = "setup"))
+})
+
+test_that("every screen gets stepper, sub-tabs in order and a Previous/Next bar with the target titles", {
+  for (scr in WB_STEPS) {
+    nb <- html(wb_nav_bar_ui(scr, WB_SUBS[[scr]][1] %||% ""))
+    expect_match(nb, "wb-nav")
+    expect_equal(grepl("Previous", nb), scr != "data", info = scr)
+    expect_equal(grepl("Next:", nb), scr != "results", info = scr)
+  }
+  expect_match(html(wb_nav_bar_ui("data", "data")), "Next: Setup")
+  expect_match(html(wb_nav_bar_ui("data", "setup")), "Previous: Data")
+  expect_match(html(wb_nav_bar_ui("data", "setup")), "Next: Classes")
+  expect_match(html(wb_nav_bar_ui("design", "")), "Previous: Coding")
+  expect_null(wb_nav_bar_ui("settings", ""))
+  st <- html(wb_subtabs_ui("label", "coding")); expect_true(regexpr("Batches", st) < regexpr("Coding", st))
+  expect_match(html(wb_screen_ui("enrich", "texts")), 'data-sub="texts"')
+})
+
+test_that("the stepper shows five steps plus Settings, with done/current/to do/blocked", {
+  s <- html(wb_stepper_ui(list(data = "done", enrich = "todo", label = "blocked", design = "blocked", results = "blocked"), "enrich"))
+  for (t in c("1 Data &amp; setup", "2 Enrich", "3 Label", "4 Design &amp; run", "5 Results &amp; report", "Settings")) expect_match(s, t, fixed = TRUE)
+  expect_equal(lengths(regmatches(s, gregexpr('class="wb-step[ "]', s))), 6L)
+  expect_match(s, 'wb-step done'); expect_match(s, 'wb-step blocked'); expect_match(s, 'wb-step todo current')
+})
+
+test_that("the status card shows sets, unique texts, overlap, open flags and the test-set counter with its help", {
+  ps <- list(loaded = TRUE, sets = list(train = 440746L, dev = 44080L, test = 110182L), unique = 286587L, total = 440746L,
+             overlap = 0.39, flags = 2L, lockbox = 14L)
+  h <- html(wb_status_card_ui(ps))
+  for (t in c("train 440,746 · dev 44,080 · test 110,182", "locked", "286,587 / 440,746", "39%", "Test set used", "14×", "Open flags"))
+    expect_match(h, t, fixed = TRUE)
+  expect_match(h, "How many times the locked test set has been used")
+  expect_match(html(wb_status_card_ui(list(loaded = FALSE))), "no project loaded")
+})
+
+test_that("the job bar shows action, stage, elapsed, ETA and a Cancel button while busy", {
+  js <- list(state = "running", busy = TRUE, action = "benchmark: M1", stage = "fit done", progress = 0.5, elapsed_s = 75, eta_s = 75)
+  h <- html(wb_job_bar_ui(js))
+  for (t in c("Running: benchmark: M1", "stage: fit done", "elapsed 1:15", "ETA 1:15", "50%", "Cancel")) expect_match(h, t, fixed = TRUE)
+  expect_match(html(wb_job_bar_ui(modifyList(js, list(progress = NA_real_, eta_s = NA_real_)))), "ETA —", fixed = TRUE)
+  expect_null(wb_job_bar_ui(list(state = "idle", busy = FALSE)))
+  expect_match(html(wb_job_bar_ui(list(state = "cancelled", busy = FALSE, action = "x"))), "ABORTED")
+})
+
+test_that("project_status derives the sets, uniqueness, overlap and step states from the project", {
+  p <- fixture_project(); ps <- project_status(p$cfg, p$root)
+  expect_true(ps$loaded); expect_true(ps$splits_sealed); expect_equal(ps$sets$test, ps$sets$test)
+  m <- jsonlite::read_json(file.path(p$root, "splits", "manifest.json"))
+  expect_equal(ps$sets$train, m$counts$train + m$counts$dev); expect_equal(ps$sets$dev, m$counts$dev)
+  expect_true(ps$unique <= ps$total && ps$unique > 0); expect_true(ps$overlap >= 0 && ps$overlap <= 1)
+  expect_identical(ps$steps$data, "done"); expect_identical(ps$steps$enrich, "todo"); expect_identical(ps$steps$results, "todo")
+  unlink(file.path(p$root, "splits", "manifest.json"))                           # no sealed splits -> later steps blocked
+  ps2 <- project_status(p$cfg, p$root); expect_identical(ps2$steps$data, "todo"); expect_identical(ps2$steps$design, "blocked")
+  expect_false(project_status(NULL, p$root)$loaded)
+})
+
+test_that("the test-set counter counts distinct real runs: not regression gates, not sample mode", {
+  r <- tempfile("lb"); dir.create(file.path(r, "runs"), recursive = TRUE)
+  writeLines(c(
+    '{"run_id":"a","method":"M0a","scope":"subsample"}', '{"run_id":"a","method":"M0a","scope":"full_valid"}',   # one real run
+    '{"run_id":"b","method":"M1","scope":"regression","what":"subsample"}', '{"run_id":"b","method":"M1","scope":"regression"}',
+    '{"run_id":"c","method":"M1","scope":"subsample_sample"}', '{"run_id":"d","method":"M3","scope":"subsample"}'),
+    file.path(r, "runs", "lockbox_access.jsonl"))
+  expect_equal(lockbox_uses(r), 2L)
+  expect_equal(lockbox_uses(tempfile()), 0L)
+})
+
+test_that("app.R builds: UI has the shell outputs and the legacy container, server is a function", {
+  old <- setwd(root); on.exit(setwd(old), add = TRUE)
+  app <- suppressWarnings(source(file.path(root, "app.R"), local = new.env())$value)
+  expect_s3_class(app, "shiny.appobj")
+  h <- html(app$httpHandler(list(REQUEST_METHOD = "GET", PATH_INFO = "/", QUERY_STRING = "", HTTP_HOST = "x", rook.input = NULL))$content)
+  for (id in c("wb_header", "wb_stepper", "wb_status", "wb_jobbar", "wb_main", "wb_legacy", "wb_navbar")) expect_match(h, id, fixed = TRUE)
+  expect_true(is.function(app$serverFuncSource()))
+})

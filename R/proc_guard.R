@@ -25,34 +25,41 @@ abort_incomplete_runs <- function(root = ".", reason = "incomplete (no summary.j
   marked
 }
 
-# ---- pid file: one per active GUI job, written into the run folder it is producing ----
+# ---- pid file: the one live GUI job app-wide (runs/gui_job.pid) ----
+# Lines: pid, action, since, process create time (to tell a recycled pid from the real job), job dir.
+# The job manager (R/jobs.R) writes it; the same job also drops a job.pid into the run folder it produces.
 .pidfile <- function(root) file.path(root, "runs", "gui_job.pid")
 
-# Record the current live job (a callr process pid + action + start time) app-wide.
-write_job_pid <- function(root, pid, action = "job") {
-  writeLines(c(as.character(pid), action, format(Sys.time())), .pidfile(root))
+.proc_create_time <- function(pid) tryCatch(format(as.numeric(ps::ps_create_time(ps::ps_handle(pid))), nsmall = 3),
+                                            error = function(e) NA_character_)
+.proc_alive <- function(pid, create_time = NA_character_) {
+  h <- tryCatch(ps::ps_handle(as.integer(pid)), error = function(e) NULL)
+  if (is.null(h) || !isTRUE(tryCatch(ps::ps_is_running(h), error = function(e) FALSE))) return(FALSE)
+  if (is.na(create_time) || !nzchar(create_time)) return(TRUE)
+  ct <- tryCatch(format(as.numeric(ps::ps_create_time(h)), nsmall = 3), error = function(e) NA_character_)
+  is.na(ct) || identical(ct, create_time)
 }
 
-# Shared app-wide single-job helpers used by the GUI modules. `job` is a reactiveValues with
-# fields proc/action/since. job_busy() is TRUE while the one job runs; job_start() records it.
+# Record the current live job (a callr process pid + action + start time) app-wide.
+write_job_pid <- function(root, pid, action = "job", job_dir = "") {
+  dir.create(dirname(.pidfile(root)), showWarnings = FALSE, recursive = TRUE)
+  writeLines(c(as.character(pid), action, format(Sys.time()), .proc_create_time(pid) %||% "", job_dir), .pidfile(root))
+}
+
+# Shared app-wide single-job helper used by the GUI modules and the job manager. `job` is a
+# reactiveValues (app) or an environment (tests) with a `proc` field.
 job_busy <- function(job) {
   p <- job$proc; !is.null(p) && isTRUE(tryCatch(p$is_alive(), error = function(e) FALSE))
 }
-job_start <- function(job, root, proc, action) {
-  job$proc <- proc; job$action <- action; job$since <- Sys.time()
-  tryCatch(write_job_pid(root, proc$get_pid(), action), error = function(e) NULL)
-  invisible(proc)
-}
 clear_job_pid <- function(root) { f <- .pidfile(root); if (file.exists(f)) unlink(f) }
 
-# Is a job from a previous session still alive? Returns NULL, or a list(pid, action, since, alive).
+# Is a job from a previous session still alive? Returns NULL, or a list(pid, action, since, alive, job_dir).
+# Works on every platform (ps), and compares the process create time so a recycled pid is not mistaken for the job.
 find_live_job <- function(root) {
   f <- .pidfile(root); if (!file.exists(f)) return(NULL)
   ln <- readLines(f, warn = FALSE); pid <- suppressWarnings(as.integer(ln[1]))
   if (is.na(pid)) return(NULL)
-  alive <- tryCatch(pid %in% as.integer(system2("tasklist", c("/FI", paste0("PID eq ", pid), "/NH", "/FO", "CSV"),
-             stdout = TRUE, stderr = FALSE) |> (\(x) regmatches(x, regexpr("\"[0-9]+\"", x)))() |>
-             gsub(pattern = "\"", replacement = "")), error = function(e) FALSE)
-  list(pid = pid, action = ln[2] %||% "job", since = ln[3] %||% "", alive = isTRUE(alive))
+  list(pid = pid, action = ln[2] %||% "job", since = ln[3] %||% "", job_dir = ln[5] %||% "",
+       alive = .proc_alive(pid, ln[4] %||% NA_character_))
 }
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a

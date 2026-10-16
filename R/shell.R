@@ -1,0 +1,151 @@
+# R/shell.R -- the app shell (task 09 part A): header, stepper, status card, job status bar, Previous/Next
+# bar and the screen skeletons. Visual contract: docs/design/workbench_mockup.html. Every string comes from
+# i18n(); the builders are plain functions returning htmltools tags (testable without a running app).
+# Navigation is a flat sequence of (screen, sub-tab) so that Previous/Next follow the mockup order:
+#   Data -> Setup -> Classes -> Texts -> Batches -> Coding -> Design -> Results.
+# No side effects at source time. (Needs shiny; load after load_engine().)
+
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+
+WB_STEPS <- c("data", "enrich", "label", "design", "results")
+WB_SUBS  <- list(data = c("data", "setup"), enrich = c("classes", "texts"), label = c("batches", "coding"))
+WB_TASK  <- list(data = "task_10", enrich = "task_11", label = "task_12", design = "task_13", results = "task_14")
+
+wb_nav_sequence <- function() {
+  rows <- lapply(WB_STEPS, function(s) {
+    subs <- WB_SUBS[[s]]
+    data.frame(screen = s, sub = if (is.null(subs)) "" else subs, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
+}
+
+# position of (screen, sub) in the sequence; a screen without sub-tabs has sub ""
+.wb_pos <- function(screen, sub = "") {
+  sq <- wb_nav_sequence()
+  if (!nzchar(sub %||% "") && !is.null(WB_SUBS[[screen]])) sub <- WB_SUBS[[screen]][1]
+  which(sq$screen == screen & sq$sub == (sub %||% ""))[1]
+}
+wb_nav_next <- function(screen, sub = "") {
+  sq <- wb_nav_sequence(); i <- .wb_pos(screen, sub)
+  if (is.na(i) || i >= nrow(sq)) NULL else as.list(sq[i + 1L, ])
+}
+wb_nav_prev <- function(screen, sub = "") {
+  sq <- wb_nav_sequence(); i <- .wb_pos(screen, sub)
+  if (is.na(i) || i <= 1L) NULL else as.list(sq[i - 1L, ])
+}
+# the human title of a navigation target: the sub-tab title if there is one, else the screen title
+wb_nav_title <- function(target, lang = NULL) {
+  if (nzchar(target$sub)) i18n(paste0("sub.", target$screen, ".", target$sub), lang = lang)
+  else i18n(paste0("title.", target$screen), lang = lang)
+}
+
+.wb_go_js <- function(screen, sub = "") sprintf("Shiny.setInputValue('wb_goto', '%s|%s', {priority: 'event'})", screen, sub)
+
+wb_format_duration <- function(secs) {
+  if (is.null(secs) || is.na(secs)) return("—")
+  secs <- round(secs); sprintf("%d:%02d", secs %/% 60L, secs %% 60L)
+}
+
+# ? help icon; the text is an i18n key
+wb_help <- function(key, lang = NULL) shiny::tags$span(class = "wb-help", title = i18n(key, lang = lang), "?")
+
+wb_header_ui <- function(project_name, lang = "en") {
+  shiny::tags$header(class = "wb-header",
+    shiny::tags$span(class = "brand", i18n("brand", lang = lang)),
+    shiny::tags$span(class = "proj", if (is.na(project_name %||% NA)) i18n("header.no_project", lang = lang)
+                                     else i18n("header.project", project_name, lang = lang)),
+    shiny::tags$span(class = "spacer"),
+    shiny::tags$select(id = "wb_lang_select", `aria-label` = i18n("header.language", lang = lang),
+      onchange = "Shiny.setInputValue('wb_lang', this.value, {priority: 'event'})",
+      shiny::tags$option(value = "en", selected = if (identical(lang, "en")) NA else NULL, "English"),
+      shiny::tags$option(value = "nl", selected = if (identical(lang, "nl")) NA else NULL, "Nederlands"),
+      shiny::tags$option(value = "de", selected = if (identical(lang, "de")) NA else NULL, "Deutsch")),
+    shiny::tags$button(onclick = .wb_go_js("legacy"), i18n("title.legacy", lang = lang)),
+    shiny::tags$button(onclick = .wb_go_js("settings"), paste0("⚙ ", i18n("header.settings", lang = lang))))
+}
+
+# statuses: list(data=, enrich=, ...) each done|todo|blocked ; current: the screen being shown
+wb_stepper_ui <- function(statuses, current, lang = NULL) {
+  step <- function(s) {
+    st <- statuses[[s]] %||% "todo"
+    cls <- paste(c("wb-step", st, if (identical(current, s)) "current"), collapse = " ")
+    shiny::tags$div(class = cls, `data-s` = s, `data-state` = st,
+      title = i18n(paste0("step.state.", st), lang = lang), onclick = .wb_go_js(s),
+      shiny::tags$span(class = "dot"), shiny::tags$span(i18n(paste0("step.", s), lang = lang)))
+  }
+  shiny::tags$nav(class = "wb-stepper", id = "stepper",
+    lapply(WB_STEPS, step),
+    shiny::tags$div(class = paste("wb-step settings", if (identical(current, "settings")) "current"), `data-s` = "settings",
+      onclick = .wb_go_js("settings"), shiny::tags$span(class = "dot", style = "background:transparent"),
+      paste0("⚙ ", i18n("step.settings", lang = lang))))
+}
+
+wb_status_card_ui <- function(ps, lang = NULL) {
+  if (!isTRUE(ps$loaded))
+    return(shiny::tags$div(class = "wb-status", shiny::tags$span(i18n("header.no_project", lang = lang))))
+  nn <- function(x) if (is.null(x) || is.na(x)) i18n("status.none", lang = lang) else format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+  ov <- if (is.na(ps$overlap %||% NA_real_)) i18n("status.none", lang = lang) else sprintf("%.0f%%", 100 * ps$overlap)
+  shiny::tags$div(class = "wb-status", id = "statuscard",
+    shiny::tags$span(i18n("status.sets", lang = lang), ": ", shiny::tags$b(
+      paste0(i18n("status.sets_value", nn(ps$sets$train), nn(ps$sets$dev), nn(ps$sets$test), lang = lang),
+             " (", i18n("status.locked", lang = lang), ")")), wb_help("help.sets", lang)),
+    shiny::tags$span(i18n("status.unique", lang = lang), ": ",
+      shiny::tags$b(i18n("status.unique_value", nn(ps$unique), nn(ps$total), lang = lang)), wb_help("help.unique", lang)),
+    shiny::tags$span(i18n("status.overlap", lang = lang), ": ", shiny::tags$b(class = "flag", ov), wb_help("help.overlap", lang)),
+    shiny::tags$span(i18n("status.flags", lang = lang), ": ",
+      shiny::tags$b(class = if ((ps$flags %||% 0L) > 0) "flag", nn(ps$flags)), wb_help("help.flags", lang)),
+    shiny::tags$span(i18n("status.lockbox", lang = lang), ": ",
+      shiny::tags$b(id = "lockcount", i18n("status.lockbox_value", nn(ps$lockbox), lang = lang)), wb_help("help.lockbox", lang)))
+}
+
+# job status bar: visible on every screen while a job runs (and for a moment after it ends)
+wb_job_bar_ui <- function(js, lang = NULL) {
+  if (is.null(js) || identical(js$state, "idle")) return(NULL)
+  if (!isTRUE(js$busy)) {
+    msg <- switch(js$state, finished = i18n("job.finished", js$action, lang = lang), failed = i18n("job.failed", js$action, lang = lang),
+                  cancelled = i18n("job.cancelled", js$action, lang = lang), NULL)
+    return(if (is.null(msg)) NULL else shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = js$state, msg))
+  }
+  bar <- if (!is.na(js$progress)) shiny::tags$div(class = "bar", shiny::tags$span(style = sprintf("width:%d%%", round(100 * js$progress))))
+  shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = "running",
+    shiny::tags$b(i18n("job.running", js$action, lang = lang)),
+    if (nzchar(js$stage)) shiny::tags$span(i18n("job.stage", js$stage, lang = lang)),
+    shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
+    shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)),
+    bar,
+    if (!is.na(js$progress)) shiny::tags$span(i18n("job.progress", round(100 * js$progress), lang = lang)),
+    shiny::tags$button(id = "wb_job_cancel_btn", onclick = "Shiny.setInputValue('wb_job_cancel', Math.random(), {priority: 'event'})",
+                       i18n("job.cancel", lang = lang)))
+}
+
+# Previous / Next bar at the bottom of every screen (not on settings / legacy)
+wb_nav_bar_ui <- function(screen, sub = "", lang = NULL) {
+  if (!screen %in% WB_STEPS) return(NULL)
+  pv <- wb_nav_prev(screen, sub); nx <- wb_nav_next(screen, sub)
+  shiny::tags$div(class = "wb-nav", id = "navbar",
+    if (!is.null(pv)) shiny::tags$button(id = "wb_prev", onclick = .wb_go_js(pv$screen, pv$sub),
+      i18n("nav.previous_to", wb_nav_title(pv, lang), lang = lang)) else shiny::tags$span(),
+    shiny::tags$span(class = "note"),
+    if (!is.null(nx)) shiny::tags$button(id = "wb_next", class = "primary", onclick = .wb_go_js(nx$screen, nx$sub),
+      i18n("nav.next_to", wb_nav_title(nx, lang), lang = lang)) else shiny::tags$span())
+}
+
+wb_subtabs_ui <- function(screen, sub, lang = NULL) {
+  subs <- WB_SUBS[[screen]]
+  if (is.null(subs)) return(NULL)
+  shiny::tags$div(class = "wb-subtabs", lapply(subs, function(s)
+    shiny::tags$a(class = if (identical(s, sub)) "on", `data-sub` = s, onclick = .wb_go_js(screen, s),
+                  i18n(paste0("sub.", screen, ".", s), lang = lang))))
+}
+
+# a screen of the five-step flow: title, sub-tabs and a placeholder body until its task builds it
+wb_screen_ui <- function(screen, sub = "", lang = NULL) {
+  if (!nzchar(sub) && !is.null(WB_SUBS[[screen]])) sub <- WB_SUBS[[screen]][1]
+  shiny::tags$section(class = "wb-screen", id = paste0("screen_", screen),
+    shiny::tags$h1(i18n(paste0("title.", screen), lang = lang)),
+    wb_subtabs_ui(screen, sub, lang),
+    shiny::tags$div(class = "wb-placeholder",
+      i18n("placeholder.body", i18n(paste0("placeholder.", WB_TASK[[screen]]), lang = lang), lang = lang)))
+}
+
+wb_css_link <- function() shiny::tags$link(rel = "stylesheet", href = "workbench/workbench.css")

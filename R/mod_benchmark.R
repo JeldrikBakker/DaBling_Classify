@@ -11,14 +11,24 @@
   source("R/load_engine.R"); load_engine(root)          # single load order (incl. project, intake)
   cfg <- if (!is.null(config_path) && nzchar(config_path)) load_config(path = config_path, root = root)
          else load_config(root = root)
-  for (m in methods) {
+  for (i in seq_along(methods)) {
+    m <- methods[i]
+    job_progress(stage = m, progress = (i - 1) / length(methods))          # progress = methods finished / methods
     cat("==== ", m, " ====\n"); flush.console()
     gui_run_benchmark(m, text_variant = if (identical(text_variant, "")) NULL else text_variant,
                       predict_text = if (identical(predict_text, "none")) NA else predict_text,
                       mode = mode, sample_n = as.integer(sample_n), cfg = cfg, root = root,
                       progress = function(x) { cat(x, "\n"); flush.console() })
   }
+  job_progress(stage = "done", progress = 1)
   cat("ALL DONE\n")
+}
+
+# background worker: render the benchmark report for the chosen runs (a job, like every long action)
+.mod_render_bg <- function(root, run_dirs) {
+  setwd(root)
+  source("R/load_engine.R"); load_engine(root)
+  gui_render_report(run_dirs, root = root, progress = function(x) { cat(x, "\n"); flush.console() })
 }
 
 benchmark_ui <- function(id) {
@@ -44,7 +54,7 @@ benchmark_ui <- function(id) {
             shiny::tableOutput(ns("lockbox")))),
         shiny::h5("Run log"), shiny::verbatimTextOutput(ns("log"))),
       shiny::tabPanel("Results",
-        shiny::helpText("Pick runs to compare (newest first). All panels read the run folders with the report's own functions."),
+        shiny::helpText(i18n("help.bench.results")),
         shiny::radioButtons(ns("runmode"), "Show runs of mode", c("full", "sample", "all"), "full", inline = TRUE),
         shiny::uiOutput(ns("runpick")),
         shiny::wellPanel(   # B3: render button directly under the run browser, clearly labelled
@@ -97,13 +107,12 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
       un <- unavailable()
       sel_un <- intersect(mtab()$id[input$methods_rows_selected %||% integer()], un)
       if (length(un))
-        shiny::div(class = "text-muted", shiny::tags$small(sprintf(
-          "classification.source = 'none': %d label-free method(s) need class texts and cannot run.", length(un))))
+        shiny::div(class = "text-muted", shiny::tags$small(i18n("help.bench.none_class_texts", length(un))))
       else if (!length(input$methods_rows_selected))
-        shiny::div(class = "text-warning", "Select at least one method above to enable Run.")
+        shiny::div(class = "text-warning", i18n("help.bench.select_one"))
       else if (length(sel_un))
-        shiny::div(class = "text-danger", sprintf("%s cannot run for this project (no class texts).", paste(sel_un, collapse = ", ")))
-      else shiny::helpText(sprintf("%d method(s) selected.", length(input$methods_rows_selected))) })
+        shiny::div(class = "text-danger", i18n("help.bench.cannot_run", paste(sel_un, collapse = ", ")))
+      else shiny::helpText(i18n("help.bench.n_selected", length(input$methods_rows_selected))) })
 
     # the Text-field selector offers the ACTIVE project's variants (not the hard-wired NACE ones).
     shiny::observe({ c <- pcfg(); if (is.null(c) || is.null(c$text$variants)) return()
@@ -113,8 +122,7 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
     output$lockbox <- shiny::renderTable(rv_lockbox(root, input$lbmode %||% "full"))
 
     # ---- run selected methods in background ----
-    proc <- shiny::reactiveVal(NULL); logbuf <- shiny::reactiveVal(character())
-    done_notified <- shiny::reactiveVal(TRUE)
+    notified_dir <- shiny::reactiveVal("")          # which finished job we already announced
     # F3: Run is enabled only when a method is selected and no job is running; the hint says why.
     shiny::observe(shinyjs::toggleState("run",
       condition = length(input$methods_rows_selected) > 0 && !(!is.null(job) && job_busy(job))))
@@ -126,22 +134,21 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
       methods <- setdiff(mtab()$id[sel], unavailable())    # point 7: drop methods the project can't run
       if (!length(methods)) { shiny::showNotification(
         "Selected methods need class texts, but classification.source = 'none'.", type = "warning"); return() }
-      logbuf(character()); done_notified(FALSE)
       shiny::showNotification(sprintf("Started: %s (%s)", paste(methods, collapse = ", "), input$mode),
                               type = "message", duration = 4)   # B2: start feedback
       cpath <- tryCatch(pcfg()$.path, error = function(e) NULL)   # run the ACTIVE project's config
-      p <- callr::r_bg(.mod_bench_bg, args = list(root = root, methods = methods, config_path = cpath,
-        text_variant = input$tvar, predict_text = input$ptext, mode = input$mode, sample_n = input$n),
-        supervise = TRUE, package = FALSE)
-      proc(p); if (!is.null(job)) job_start(job, root, p, paste0("benchmark: ", paste(methods, collapse = ","))) })
-    shiny::observe({ p <- proc(); if (is.null(p)) return(); shiny::invalidateLater(700, session)
-      new <- tryCatch(p$read_output_lines(), error = function(e) character())
-      if (length(new)) logbuf(c(logbuf(), new))
-      if (!p$is_alive() && !done_notified()) { done_notified(TRUE)   # B2: end feedback
-        shiny::showNotification("Benchmark run finished.", type = "message", duration = 5) } })
-    output$log <- shiny::renderText(paste(logbuf(), collapse = "\n"))
-    shiny::observeEvent(input$cancel, { p <- proc()
-      if (!is.null(p) && p$is_alive()) { p$kill(); logbuf(c(logbuf(), "*** cancelled ***")) } })
+      tryCatch(job_run(job, root, action = paste0("benchmark: ", paste(methods, collapse = ",")), owner = "bench",
+                       fn = .mod_bench_bg, args = list(root = root, methods = methods, config_path = cpath,
+                         text_variant = input$tvar, predict_text = input$ptext, mode = input$mode, sample_n = input$n)),
+               wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
+    # end-of-job feedback (B2): once per finished benchmark job
+    shiny::observe({ job$tick
+      if (!is.null(job) && identical(job$owner, "bench") && job$state %in% c("finished", "failed", "cancelled") &&
+          !identical(notified_dir(), job$job_dir %||% "")) { notified_dir(job$job_dir %||% "")
+        shiny::showNotification(switch(job$state, finished = "Benchmark run finished.", failed = "Benchmark run failed.",
+                                       "Benchmark run cancelled."), type = "message", duration = 5) } })
+    output$log <- shiny::renderText({ job$tick; paste(job$logs[["bench"]], collapse = "\n") })
+    shiny::observeEvent(input$cancel, job_cancel(job, root))
 
     # ---- results: browse runs, then read them with report_views ----
     runs <- shiny::reactive({ shiny::invalidateLater(3000, session)
@@ -188,7 +195,7 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
         src <- if (is.list(st) && isTRUE(st$ok)) st$html else file.path(root, "reports", "benchmark_report.html")
         file.copy(src, file, overwrite = TRUE) })
     output$reportlink <- shiny::renderUI({ st <- rstate()
-      if (identical(st, "idle")) shiny::helpText("Not rendered yet.")
+      if (identical(st, "idle")) shiny::helpText(i18n("help.bench.not_rendered"))
       else if (identical(st, "busy"))
         shiny::div(shiny::icon("spinner", class = "fa-spin"), " Rendering report ...")
       else if (isTRUE(st$ok)) shiny::tagList(
@@ -200,18 +207,26 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
           shiny::downloadButton(ns("dlreport"), "Download", class = "btn-sm btn-default"),
           shiny::tags$div(shiny::tags$small(paste0("path: ", st$html))))
       else shiny::div(class = "alert alert-danger",
-                      paste("render failed:", st$message %||% "unknown error")) })
+                      i18n("help.bench.render_failed", st$message %||% "unknown error")) })
     shiny::observeEvent(input$render, {
       if (!length(input$runsel)) {
         shiny::showNotification("Select at least one run to render.", type = "warning"); return() }
       rstate("busy")                                     # F5: show busy immediately
-      shiny::showNotification("Rendering report ...", type = "message", duration = 4)
-      res <- tryCatch(gui_render_report(input$runsel, root = root, progress = function(x) invisible()),
-                      error = function(e) list(ok = FALSE, message = conditionMessage(e)))
-      rstate(res)                                         # F5: done-with-link or error-with-message
-      shiny::showNotification(if (isTRUE(res$ok)) "Report rendered." else
-        paste("Render failed:", res$message %||% "unknown error"),
-        type = if (isTRUE(res$ok)) "message" else "error", duration = if (isTRUE(res$ok)) 5 else NULL) })
+      started <- tryCatch({ job_run(job, root, action = "render report", owner = "render", fn = .mod_render_bg,
+                                    args = list(root = root, run_dirs = input$runsel)); TRUE },
+                          wb_job_busy = function(e) { shiny::showNotification(conditionMessage(e), type = "warning"); FALSE })
+      if (!started) { rstate("idle"); return() }
+      shiny::showNotification("Rendering report ...", type = "message", duration = 4) })
+    # the render job ends -> done-with-link or error-with-message (F5), never a silent no-op
+    rendered_dir <- shiny::reactiveVal("")
+    shiny::observe({ job$tick
+      if (!is.null(job) && identical(job$owner, "render") && job$state %in% c("finished", "failed", "cancelled") &&
+          !identical(rendered_dir(), job$job_dir %||% "")) { rendered_dir(job$job_dir %||% "")
+        res <- if (identical(job$state, "finished") && is.list(job$result)) job$result else
+          list(ok = FALSE, message = if (identical(job$state, "cancelled")) "cancelled" else paste(utils::tail(job$logs[["render"]], 1), collapse = ""))
+        rstate(res)
+        shiny::showNotification(if (isTRUE(res$ok)) "Report rendered." else paste("Render failed:", res$message %||% "unknown error"),
+          type = if (isTRUE(res$ok)) "message" else "error", duration = if (isTRUE(res$ok)) 5 else NULL) } })
   })
 }
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a

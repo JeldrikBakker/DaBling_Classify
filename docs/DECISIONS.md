@@ -2,6 +2,48 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 09 part A: shell and job manager
+
+- **Job manager (`R/jobs.R`, no shiny).** One background job app-wide via `job_run()` (callr); a second start is refused
+  with an error of class `wb_job_busy`. The child reports through files: `runs/jobs/<id>/status.json` (stage, progress,
+  the run folder(s) it produces; `job_progress()` / `job_note_run()` are no-ops outside a job, so scripts and the CLI are
+  unaffected), `runs/gui_job.pid` (app-wide: pid, action, start, **process create time**, job dir) and a `job.pid` inside
+  the run folder. **Cancel** kills the process tree and writes `ABORTED` into the run folder (a failed job gets it too);
+  **restart detection** (`job_find_orphan()` / `job_resolve_orphan()`) offers wait / terminate; a stale pid file (process
+  gone) is removed and its run marked ABORTED. `job_poll()` collects output and detects the end; `job_status()` gives
+  action, stage, elapsed, ETA, progress for the status bar.
+- **Fixed on the way:** the previous `find_live_job()` asked Windows' `tasklist` and therefore could not detect a live job
+  on Linux; it now uses `ps` and compares the create time, so a recycled pid is not taken for the job (tested).
+  `job_start()` (no callers left) is gone. Hooks in the engine: `start_run()` calls `job_note_run()`, `log_stage()` calls
+  `job_progress()` (guarded, no-ops without a job) - the only engine edits; quick gate afterwards.
+- **Progress and ETA are not invented:** a benchmark job's progress = methods finished / methods selected, with the stage
+  text from `log_stage`; ETA = elapsed x (1-p)/p once p > 2 %, else "ETA -". Enrichment and rendering report the stage only.
+- **Every long GUI action goes through the manager:** benchmark, enrichment (classes, texts) and report rendering (the
+  render ran synchronously inside the observer before). Profiling and splits in the Project module stay synchronous
+  (they are not in the task's list); they only check `job_busy()`. The `gui_*` functions stay callable synchronously, which
+  the parity test uses (no callr process in that test).
+- **Shell (`R/shell.R`, `app.R`, `inst/www/workbench.css` copied from the mockup):** header (brand, project, interface
+  language, Legacy, Settings), stepper with per-step state (done / current / to do / blocked), status card, job bar,
+  Previous/Next bar and five placeholder screens; sub-tab order Data > Setup > Classes > Texts > Batches > Coding > Design >
+  Results. Screens 1-5 are built in tasks 10-14; Settings arrives in part C. **Legacy** (header) holds the old Project,
+  Enrichment, Labelling and Benchmark modules in one static container (state survives navigation).
+- **Status card definitions (until task 10):** *sets* = train file rows (incl. dev), dev, test (from the sealed manifest,
+  as in the mockup); *unique texts* = distinct normalised primary texts of the train file (`proj_normalise_text`) over
+  its rows; *seen in train* = share of `seen_in_train` in the sealed test ids; *open flags* = 0 (health check is task 10);
+  *test set used* = distinct run ids with a real test read - regression-gate runs (scope "regression") and sample-mode runs
+  excluded, so one run counts once, not twice. Step states: data done when the splits are sealed; enrich when the class
+  enrichment layer exists; results when a finished run exists; later steps are blocked until the data step is done.
+- **Observed:** the shell shows "Project: config" when the default `config/config.yml` copy is loaded (the name is the
+  file's basename); a project chosen in Legacy > Project & data shows its own name. Deviation to settle in task 10.
+- `R/i18n.R` and `inst/i18n/en.json` exist in a minimal form (key lookup, English fallback logged once); the Dutch and
+  German tables, persistence of the user setting and the "no hard-coded string" test are part B. The mockup's own NL/DE
+  stepper strings are the starting point.
+- Tests: `test-jobs.R` (9, real callr processes: run, single job, progress/ETA, cancel -> ABORTED, failure, orphan,
+  stale and recycled pid, no-ops), `test-shell-build.R` (8: navigation order, bars, status card, project state, counter,
+  app.R builds). The jobs test went green at the first attempt, so no switch to Opus was needed. A headless-browser
+  walk-through (stepper, Previous/Next through all sub-tabs, Legacy tabs, language switch) found no errors beyond one 404
+  for a static resource (not investigated).
+
 ## 2026-10-16 — External-LLM policy per project (`llm.external_allowed`)
 
 - **Decision (reviewer): the policy lives in the project config, not in the code.** `config/schema.yml` gains

@@ -24,14 +24,14 @@ enrichment_ui <- function(id) {
     shiny::h3("Enrichment"),
     shiny::tabsetPanel(
       shiny::tabPanel("Division descriptions",
-        shiny::p("Class texts per division (Norwegian and English), with the number of five-digit codes."),
+        shiny::p(i18n("help.enrich.classes")),
         DT::DTOutput(ns("classtext"))),
       shiny::tabPanel("Enrich divisions",
         shiny::fluidRow(
           shiny::column(4,
             shiny::selectInput(ns("cprompt"), "Class-side prompt", choices = NULL),
             shiny::actionButton(ns("run_classes"), "Enrich divisions", class = "btn-primary"),
-            shiny::helpText("Cached LLM calls are free; each run is a run folder with the prompt, model digest and LLM stats."),
+            shiny::helpText(i18n("help.enrich.cached")),
             shiny::uiOutput(ns("cprompt_note"))),
           shiny::column(8,
             shiny::h5("Before / after (per division)"),
@@ -69,7 +69,7 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
     shiny::updateSelectInput(session, "tprompt", choices = tprompts,
       selected = if ("doc_enrich_v0.3" %in% tprompts) "doc_enrich_v0.3" else if (length(tprompts)) tprompts[1] else NULL)
     output$cprompt_note <- shiny::renderUI(
-      if (!length(cprompts)) shiny::div(class = "alert alert-warning", "No class-side prompt available yet (written in task 05).") else NULL)
+      if (!length(cprompts)) shiny::div(class = "alert alert-warning", i18n("help.enrich.no_class_prompt")) else NULL)
 
     # Panel A: division descriptions
     ct <- tryCatch(as.data.frame(arrow::read_parquet(rp("data/processed/class_text.parquet"))),
@@ -99,8 +99,7 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
         hrs <- tryCatch(cost$projection$full_valid_test$hours, error = function(e) NA)
         shiny::tagList(
           shiny::div(class = "alert alert-danger",
-            sprintf("Full valid test = one LLM call per record; projected ~%s h (throughput measurement). Confirm to proceed.",
-                    if (is.null(hrs) || is.na(hrs)) "?" else hrs)),
+            i18n("help.enrich.full_cost", if (is.null(hrs) || is.na(hrs)) "?" else hrs)),
           shiny::checkboxInput(session$ns("confirm_full"), "I understand the cost; enrich the full test", FALSE))
       } })
     tstats <- tryCatch(jsonlite::read_json(rp("runs/task06_text_enrich_cost.json"), simplifyVector = TRUE),
@@ -138,20 +137,17 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
                   sprintf("%.1f%%", 100 * (s$calls_from_cache %||% s$n_from_cache %||% 0) / max(total, 1)),
                   s$invalid_json %||% s$n_invalid_json %||% 0, s$wall_minutes %||% NA)) })
 
-    # ---- async runner shared by both enrich actions ----
-    proc <- shiny::reactiveVal(NULL); logbuf <- shiny::reactiveVal(character())
-    last_action <- shiny::reactiveVal(""); done_notified <- shiny::reactiveVal(TRUE)
+    # ---- both enrich actions go through the ONE job manager ----
+    last_action <- shiny::reactiveVal(""); notified_dir <- shiny::reactiveVal("")
     shiny::observe({ b <- !is.null(job) && job_busy(job)
       shinyjs::toggleState("run_classes", condition = !b); shinyjs::toggleState("run_texts", condition = !b) })
     launch <- function(action, prompt_version, target = "subsample", confirmed = FALSE) {
-      if (!is.null(job) && job_busy(job)) {
-        shiny::showNotification(paste("A job is already running:", job$action), type = "warning"); return() }
-      logbuf(character()); rundir(NA_character_); runstats(NULL); last_action(action); done_notified(FALSE)
-      shiny::showNotification(paste("Started:", action), type = "message", duration = 3)   # B2: start feedback
-      p <- callr::r_bg(.mod_enrich_bg, args = list(root = root, action = action,
-        prompt_version = prompt_version, target = target, confirmed = confirmed),
-        supervise = TRUE, package = FALSE)
-      proc(p); if (!is.null(job)) job_start(job, root, p, action)
+      rundir(NA_character_); runstats(NULL); last_action(action)
+      ok <- tryCatch({ job_run(job, root, action = action, owner = "enrich", fn = .mod_enrich_bg,
+                               args = list(root = root, action = action, prompt_version = prompt_version,
+                                           target = target, confirmed = confirmed)); TRUE },
+                     wb_job_busy = function(e) { shiny::showNotification(conditionMessage(e), type = "warning"); FALSE })
+      if (ok) shiny::showNotification(paste("Started:", action), type = "message", duration = 3)   # B2: start feedback
     }
     shiny::observeEvent(input$run_classes, {
       if (!length(cprompts)) { shiny::showNotification("No class prompt available."); return() }
@@ -161,27 +157,25 @@ enrichment_server <- function(id, root = getwd(), job = NULL) {
       if (full && !isTRUE(input$confirm_full)) {
         shiny::showNotification("Confirm the full-test cost first.", type = "warning"); return() }
       launch("enrich_texts", input$tprompt, target = input$target, confirmed = isTRUE(input$confirm_full)) })
-    shiny::observe({ p <- proc(); if (is.null(p)) return()
-      shiny::invalidateLater(500, session)
-      new <- tryCatch(p$read_output_lines(), error = function(e) character())
-      if (length(new)) { for (ln in new) if (grepl("^RUNDIR: ", ln)) rundir(sub("^RUNDIR: ", "", ln))
-        logbuf(c(logbuf(), new)) }
-      if (!p$is_alive()) { er <- tryCatch(p$read_error_lines(), error = function(e) character())
-        if (length(er)) logbuf(c(logbuf(), er))
+    # the run folder is announced on the job's output ("RUNDIR: ..."); when the job ends read its LLM stats
+    shiny::observe({ job$tick
+      if (is.null(job) || !identical(job$owner, "enrich")) return()
+      for (ln in job$logs[["enrich"]]) if (grepl("^RUNDIR: ", ln)) rundir(sub("^RUNDIR: ", "", ln))
+      if (job$state %in% c("finished", "failed", "cancelled") && !identical(notified_dir(), job$job_dir %||% "")) {
+        notified_dir(job$job_dir %||% "")
         rd <- rundir(); f <- if (!is.na(rd)) file.path(rd, "llm_stats.json") else NA
         if (!is.na(f) && file.exists(f) && is.null(runstats()))
           runstats(tryCatch(jsonlite::read_json(f, simplifyVector = TRUE), error = function(e) NULL))
-        if (!done_notified()) { done_notified(TRUE)   # B2: end feedback + stats even when all-cache
-          s <- runstats() %||% list()
-          cache <- s$calls_from_cache %||% s$n_from_cache %||% 0
-          fresh <- s$calls_fresh %||% s$n_calls_made %||% 0
-          inv   <- s$invalid_json %||% s$n_invalid_json %||% 0
-          shiny::showNotification(sprintf("Done: %s — %s cache, %s fresh, %s invalid",
-            last_action(), cache, fresh, inv), type = "message", duration = 8) } } })
-    output$log <- shiny::renderText(paste(logbuf(), collapse = "\n"))
-    shiny::observeEvent(input$cancel, { p <- proc()
-      if (is.null(p) || !p$is_alive()) { shiny::showNotification("Nothing running."); return() }
-      p$kill(); logbuf(c(logbuf(), "*** cancelled ***")) })
+        s <- runstats() %||% list()      # B2: end feedback + stats even when all-cache
+        cache <- s$calls_from_cache %||% s$n_from_cache %||% 0
+        fresh <- s$calls_fresh %||% s$n_calls_made %||% 0
+        inv   <- s$invalid_json %||% s$n_invalid_json %||% 0
+        shiny::showNotification(sprintf("Done: %s — %s cache, %s fresh, %s invalid",
+          last_action(), cache, fresh, inv), type = "message", duration = 8) } })
+    output$log <- shiny::renderText({ job$tick; paste(job$logs[["enrich"]], collapse = "\n") })
+    shiny::observeEvent(input$cancel, {
+      if (is.null(job) || !job_busy(job)) { shiny::showNotification("Nothing running."); return() }
+      job_cancel(job, root) })
   })
 }
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a

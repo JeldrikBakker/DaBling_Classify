@@ -1,0 +1,134 @@
+{
+ "brand": "Classification Workbench",
+ "header": {
+  "project": "Project: %s",
+  "settings": "Settings",
+  "language": "Interface language",
+  "no_project": "no project loaded"
+ },
+ "step": {
+  "data": "1 Data & setup",
+  "enrich": "2 Enrich",
+  "label": "3 Label",
+  "design": "4 Design & run",
+  "results": "5 Results & report",
+  "settings": "Settings",
+  "state": {
+   "done": "done",
+   "current": "current",
+   "todo": "to do",
+   "blocked": "blocked"
+  },
+  "why": {
+   "blocked_data": "Needs the data and setup step first (sealed splits).",
+   "done_data": "Splits are sealed.",
+   "done_enrich": "Class enrichment layer present.",
+   "done_results": "At least one finished run."
+  }
+ },
+ "title": {
+  "data": "Data & setup",
+  "enrich": "Enrich",
+  "label": "Label",
+  "design": "Design & run",
+  "results": "Results & report",
+  "settings": "Settings",
+  "legacy": "Legacy"
+ },
+ "sub": {
+  "data": {
+   "data": "Data",
+   "setup": "Setup"
+  },
+  "enrich": {
+   "classes": "Classes",
+   "texts": "Texts"
+  },
+  "label": {
+   "batches": "Batches (manager)",
+   "coding": "Coding (coder)"
+  }
+ },
+ "status": {
+  "sets": "Sets",
+  "sets_value": "train %s · dev %s · test %s",
+  "locked": "locked",
+  "unique": "Unique texts",
+  "unique_value": "%s / %s",
+  "overlap": "Test texts seen in train",
+  "flags": "Open flags",
+  "lockbox": "Test set used",
+  "lockbox_value": "%s×",
+  "none": "—"
+ },
+ "nav": {
+  "previous": "← Previous",
+  "previous_to": "← Previous: %s",
+  "next_to": "Next: %s →"
+ },
+ "job": {
+  "idle": "No background job.",
+  "running": "Running: %s",
+  "stage": "stage: %s",
+  "elapsed": "elapsed %s",
+  "eta": "ETA %s",
+  "eta_unknown": "ETA —",
+  "progress": "%s%%",
+  "cancel": "Cancel",
+  "cancelling": "Cancelling …",
+  "finished": "Finished: %s",
+  "failed": "Failed: %s",
+  "cancelled": "Cancelled: %s (run marked ABORTED)",
+  "busy": "A job is already running: %s",
+  "started": "Started: %s"
+ },
+ "orphan": {
+  "title": "A background job is still running from a previous session",
+  "body": "PID %s (%s), started %s. Wait for it, or terminate it and mark its run ABORTED?",
+  "wait": "Wait for it",
+  "terminate": "Terminate it"
+ },
+ "placeholder": {
+  "body": "This screen is built in a later task (%s). The stepper, status card and navigation are already live; the earlier functionality is reachable under Legacy.",
+  "task_10": "task 10",
+  "task_11": "task 11",
+  "task_12": "task 12",
+  "task_13": "task 13",
+  "task_14": "task 14"
+ },
+ "legacy": {
+  "note": "Functionality from the earlier dashboard, kept reachable until tasks 11 and 13 replace it.",
+  "project": "Project & data",
+  "enrich": "Enrichment",
+  "label": "Labelling",
+  "bench": "Benchmark"
+ },
+ "settings": {
+  "placeholder": "Provider, model and key settings arrive in part C of this task."
+ },
+ "help": {
+  "lockbox": "How many times the locked test set has been used for a measurement. Every look makes the final figure a little more optimistic, so the counter stays visible.",
+  "unique": "Distinct texts after normalisation (lower-case, white-space collapsed, trailing punctuation stripped). The workbench works on counts of unique texts.",
+  "overlap": "Share of test records whose text also occurs in train. Such texts are 'seen': the model may simply have memorised them.",
+  "flags": "Problems found by the health check of the data step; none are computed yet.",
+  "sets": "Train includes the dev set that is carved from it; test is locked and only measured at the end.",
+  "enrich": {
+   "classes": "Class texts per division (Norwegian and English), with the number of five-digit codes.",
+   "cached": "Cached LLM calls are free; each run is a run folder with the prompt, model digest and LLM stats.",
+   "no_class_prompt": "No class-side prompt available yet (written in task 05).",
+   "full_cost": "Full valid test = one LLM call per record; projected ~%s h (throughput measurement). Confirm to proceed."
+  },
+  "bench": {
+   "results": "Pick runs to compare (newest first). All panels read the run folders with the report's own functions.",
+   "none_class_texts": "classification.source = 'none': %d label-free method(s) need class texts and cannot run.",
+   "select_one": "Select at least one method above to enable Run.",
+   "cannot_run": "%s cannot run for this project (no class texts).",
+   "n_selected": "%d method(s) selected.",
+   "not_rendered": "Not rendered yet.",
+   "render_failed": "render failed: %s"
+  },
+  "label": {
+   "phase2": "Interactive labelling / active learning is not part of deliverable 1 (the controlled benchmark). This tab is reserved for the phase-2 human-in-the-loop workflow."
+  }
+ }
+}

@@ -1,0 +1,35 @@
+/* workbench.css -- the shell styles, taken from docs/design/workbench_mockup.html (the visual contract). */
+:root{--ink:#1b2430;--muted:#667085;--line:#d9dee6;--bg:#f5f7fa;--card:#fff;--accent:#1d4ed8;--ok:#0f766e;--warn:#b45309;--bad:#b42318}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.wb-header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:#0f172a;color:#fff}
+.wb-header .brand{font-weight:600;letter-spacing:.2px}
+.wb-header .proj{opacity:.8}
+.wb-header .spacer{flex:1}
+.wb-header select,.wb-header button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 8px}
+.wb-stepper{display:flex;gap:4px;padding:8px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.wb-step{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.wb-step .dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.wb-step.done .dot{background:var(--ok)}
+.wb-step.blocked{opacity:.55}
+.wb-step.blocked .dot{background:var(--bad)}
+.wb-step.current{background:#e8efff;color:var(--accent);font-weight:600}
+.wb-step.current .dot{background:var(--accent)}
+.wb-step.settings{margin-left:auto}
+.wb-status{display:flex;flex-wrap:wrap;gap:6px 22px;padding:8px 20px;background:#eef2f7;border-bottom:1px solid var(--line);font-size:13px}
+.wb-status .flag{color:var(--warn)}
+.wb-status .help{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:var(--line);color:var(--ink);font-size:11px;cursor:help;margin-left:4px}
+.wb-job{display:flex;align-items:center;gap:14px;padding:6px 20px;background:#fff7ed;border-bottom:1px solid #fed7aa;font-size:13px}
+.wb-job .bar{flex:1;max-width:260px;height:8px;background:#fde7cf;border-radius:4px;overflow:hidden}
+.wb-job .bar span{display:block;height:100%;background:var(--warn)}
+.wb-screen{padding:16px 20px 90px;max-width:1180px}
+.wb-screen h1{margin:.2em 0 .1em;font-size:22px}
+.wb-screen .lead{color:var(--muted);margin-top:0}
+.wb-subtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:10px 0 14px}
+.wb-subtabs a{padding:6px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent}
+.wb-subtabs a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.wb-nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--card);border-top:1px solid var(--line)}
+.wb-nav .note{flex:1;color:var(--muted);font-size:12.5px}
+.wb-nav .primary{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 16px}
+.wb-nav button:not(.primary){background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 14px}
+.wb-help{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:var(--line);color:var(--ink);font-size:11px;cursor:help;margin-left:4px}
+.wb-placeholder{padding:30px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);background:#fff}

@@ -6,7 +6,7 @@ labelling_ui <- function(id) {
     shiny::h3("Labelling"),
     shiny::div(class = "alert alert-info",
       shiny::strong("Phase 2 placeholder."),
-      shiny::p("Interactive labelling / active learning is not part of deliverable 1 (the controlled benchmark). This tab is reserved for the phase-2 human-in-the-loop workflow.")))
+      shiny::p(i18n("help.label.phase2"))))
 }
 labelling_server <- function(id) {
   shiny::moduleServer(id, function(input, output, session) invisible(NULL))
