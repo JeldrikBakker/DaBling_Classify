@@ -19,6 +19,7 @@ ui <- function(request) {
     shiny::uiOutput("wb_main"),
     # the earlier modules live in ONE static container (shown on demand) so their inputs, logs and start-up choices survive
     # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
+    shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
       shiny::tabsetPanel(id = "legacy_tabs",
@@ -74,14 +75,14 @@ server <- function(input, output, session) {
   output$wb_navbar <- shiny::renderUI(wb_nav_bar_ui(nav$screen, cur_sub(), lang()))
 
   shiny::observe(shinyjs::toggle("wb_legacy", condition = identical(nav$screen, "legacy")))
+  shiny::observe(shinyjs::toggle("wb_settings", condition = identical(nav$screen, "settings")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
     if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
-    else if (scr == "settings") shiny::tags$section(class = "wb-screen", shiny::tags$h1(i18n("title.settings", lang = lang())),
-                                  shiny::tags$div(class = "wb-placeholder", i18n("settings.placeholder", lang = lang())))
-    else NULL    # legacy: the static container above
+    else NULL    # settings and legacy: static containers above
   })
 
+  settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)
   project_server("project", root = root, job = job, active_cfg = active_cfg)
   enrichment_server("enrich", root = root, job = job)
   labelling_server("label")

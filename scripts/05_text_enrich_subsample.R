@@ -52,7 +52,8 @@ tok_p <- 0L; tok_e <- 0L; n_cache <- 0L; n_invalid <- 0L; t0all <- proc.time()[[
 for (i in seq_along(utext)) {
   t0 <- proc.time()[["elapsed"]]
   r <- enrich_doc_v03(utext[i], prompt, schema, cache_dir = CACHE, model = MODEL, api_base = BASE,
-                      temperature = 0, seed = SEED, num_ctx = NUMCTX, think = FALSE)
+                      temperature = 0, seed = SEED, num_ctx = NUMCTX, think = FALSE,
+                      external_allowed = proj_external_allowed(cfg))
   walls[i] <- proc.time()[["elapsed"]] - t0
   if (isTRUE(r$from_cache)) n_cache <- n_cache + 1L
   if (!isTRUE(r$valid_json)) n_invalid <- n_invalid + 1L

@@ -219,7 +219,8 @@ parse_chat_resp <- function(resp, model) {
 
 ollama_chat_once <- function(system_prompt, user_prompt, schema,
                              model, api_base, temperature, seed, num_ctx, think,
-                             timeout_s) {
+                             timeout_s, external_allowed = FALSE) {
+  llm_guard_transport(api_base, external_allowed)       # defence in depth: a non-local endpoint needs llm.external_allowed
   req <- build_chat_request(system_prompt, user_prompt, schema, model, api_base,
                             temperature, seed, num_ctx, think, timeout_s)
   parse_chat_resp(req_perform(req), model)
@@ -234,7 +235,8 @@ ollama_chat_once <- function(system_prompt, user_prompt, schema,
 run_chat_batch <- function(texts, prompt, concurrency = 4L, cache_dir = NULL,
                            model = "qwen3:14b", api_base = "http://localhost:11434",
                            temperature = 0, seed = 1L, num_ctx = 2048L, think = FALSE,
-                           timeout_s = 120) {
+                           timeout_s = 120, external_allowed = FALSE) {
+  llm_guard_transport(api_base, external_allowed)
   schema <- enrich_schema()
   reqs <- lapply(texts, function(t)
     build_chat_request(prompt$system, render_user(prompt$user, t), schema,
@@ -265,7 +267,7 @@ run_chat_batch <- function(texts, prompt, concurrency = 4L, cache_dir = NULL,
 enrich_document <- function(text, prompt, cache_dir = "cache/llm",
                             model = "qwen3:14b", api_base = "http://localhost:11434",
                             temperature = 0, seed = 1L, num_ctx = 2048L, think = FALSE,
-                            timeout_s = 120, model_digest = NULL, use_cache = TRUE) {
+                            timeout_s = 120, model_digest = NULL, use_cache = TRUE, external_allowed = FALSE) {
   schema  <- enrich_schema()
   sys_p   <- prompt$system
   user_p  <- render_user(prompt$user, text)
@@ -279,12 +281,13 @@ enrich_document <- function(text, prompt, cache_dir = "cache/llm",
     }
   }
 
+  llm_guard_transport(api_base, external_allowed)       # a cache hit never reaches here; a miss on a non-local endpoint needs the flag
   attempts <- 0L; last <- NULL; parsed <- NULL
   for (attempt in 1:2) {                 # initial try + one retry on malformed JSON
     attempts <- attempt
     last <- tryCatch(
       ollama_chat_once(sys_p, user_p, schema, model, api_base,
-                       temperature, seed, num_ctx, think, timeout_s),
+                       temperature, seed, num_ctx, think, timeout_s, external_allowed),
       error = function(e) list(status = -1L, content = "",
                                metrics = list(http_status = -1L, error = conditionMessage(e),
                                               model = model, prompt_eval_count = NA,
@@ -309,3 +312,20 @@ enrich_document <- function(text, prompt, cache_dir = "cache/llm",
   if (use_cache && rec$success) cache_put(cache_dir, key, rec)
   rec
 }
+
+# ---- external-endpoint guard (task 09 part C) ----------------------------------------------------------------------
+# Lives with the Ollama transport so that EVERY route that can reach a non-local endpoint (the provider layer, enrich_document,
+# enrich_class_code, the scripts) is covered by the same rule: a non-local endpoint needs llm.external_allowed: true.
+llm_is_local <- function(base_url) {
+  host <- tryCatch(tolower(httr2::url_parse(base_url)$hostname %||% ""), error = function(e) "")
+  host <- gsub("^\\[|\\]$", "", host)
+  nzchar(host) && (host %in% c("localhost", "::1") || grepl("^127\\.[0-9]+\\.[0-9]+\\.[0-9]+$", host))
+}
+llm_refusal <- function(msg) structure(class = c("wb_external_refused", "error", "condition"), list(message = msg, call = NULL))
+# a remote api_base needs the project flag (called on a cache miss, right before the request)
+llm_guard_transport <- function(api_base, external_allowed = FALSE) {
+  if (!llm_is_local(api_base) && !isTRUE(external_allowed))
+    stop(llm_refusal(sprintf("External LLM endpoint refused: '%s' is not local and the project does not set llm.external_allowed: true.", api_base)))
+  invisible(TRUE)
+}
+

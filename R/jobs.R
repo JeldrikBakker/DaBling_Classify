@@ -66,15 +66,16 @@ job_note_run <- function(run_dir) {
 
 # ---- start ----------------------------------------------------------------------------------
 # Run `fn(args)` in a background process. Refuses (error class wb_job_busy) while another job runs.
-job_run <- function(job, root, action, fn, args = list(), owner = action) {
+job_run <- function(job, root, action, fn, args = list(), owner = action, env = character()) {
   if (job_busy(job)) stop(.job_busy_condition(job$action))
   id <- paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_", substr(digest::digest(runif(1)), 1, 6))
   jd <- file.path(root, "runs", "jobs", id); dir.create(jd, recursive = TRUE, showWarnings = FALSE)
   sf <- file.path(jd, "status.json")
   .status_write(sf, list(action = action, owner = owner, stage = "starting", progress = NA,
                          started = format(Sys.time(), "%Y-%m-%d %H:%M:%S")))
+  # `env`: extra environment variables for the child ONLY (e.g. a dashboard API key); never written to a file or the status
   p <- callr::r_bg(.job_child, args = list(fn = fn, args = args, status = sf, root = root),
-                   supervise = TRUE, package = FALSE, stdout = "|", stderr = "2>&1")
+                   supervise = TRUE, package = FALSE, stdout = "|", stderr = "2>&1", env = c(callr::rcmd_safe_env(), env))
   job$proc <- p; job$action <- action; job$owner <- owner; job$since <- Sys.time()
   job$job_dir <- jd; job$status_file <- sf; job$state <- "running"; job$result <- NULL
   job$exit_status <- NA_integer_; job$logs[[owner]] <- character()

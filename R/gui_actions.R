@@ -137,8 +137,8 @@ gui_render_report <- function(run_dirs = NULL, root = project_root(), progress =
   if (!file.exists(pf))
     return(list(ok = FALSE, message = paste("prompt not available yet:", prompt_version)))
   if (exists("ensure_hardware_fingerprint"))
-    try(ensure_hardware_fingerprint(file.path(root, "runs", "hardware.json"),
-          cfg$llm$model %||% "qwen3:14b", cfg$llm$api_base %||% "http://localhost:11434"), silent = TRUE)
+    try({ pc <- llm_resolve(cfg)
+          ensure_hardware_fingerprint(file.path(root, "runs", "hardware.json"), pc$model %||% "qwen3:14b", pc$base_url, pc$provider) }, silent = TRUE)
   run <- start_run(cfg, method = action, mode = "gui", label = prompt_version)
   progress(paste0("RUNDIR: ", run$dir))
   progress(paste("running", script, paste(script_args, collapse = " "), "(cached calls are free) ..."))

@@ -43,7 +43,7 @@ render_class_user <- function(user_tmpl, fields) {
 enrich_class_code <- function(fields, prompt, cache_dir = "cache/llm",
                               model = "qwen3:14b", api_base = "http://localhost:11434",
                               temperature = 0, seed = 1L, num_ctx = 2048L, think = FALSE,
-                              timeout_s = 120, model_digest = NULL, use_cache = TRUE) {
+                              timeout_s = 120, model_digest = NULL, use_cache = TRUE, external_allowed = FALSE) {
   schema <- class_enrich_schema()
   sys_p  <- prompt$system
   user_p <- render_class_user(prompt$user, fields)
@@ -54,12 +54,13 @@ enrich_class_code <- function(fields, prompt, cache_dir = "cache/llm",
     if (!is.null(hit)) { hit$from_cache <- TRUE; return(hit) }
   }
 
+  llm_guard_transport(api_base, external_allowed)
   attempts <- 0L; last <- NULL; parsed <- NULL
   for (attempt in 1:2) {
     attempts <- attempt
     last <- tryCatch(
       ollama_chat_once(sys_p, user_p, schema, model, api_base,
-                       temperature, seed, num_ctx, think, timeout_s),
+                       temperature, seed, num_ctx, think, timeout_s, external_allowed),
       error = function(e) list(status = -1L, content = "",
                                metrics = list(http_status = -1L, error = conditionMessage(e),
                                               model = model, prompt_eval_count = NA,

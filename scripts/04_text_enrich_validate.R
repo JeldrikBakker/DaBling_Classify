@@ -9,7 +9,7 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite); librar
 root <- getwd()
 while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
 setwd(root)
-source("R/config.R"); source("R/doc_text.R"); source("R/llm_ollama.R")
+source("R/config.R"); source("R/project.R"); source("R/doc_text.R"); source("R/llm_ollama.R")
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 args <- commandArgs(trailingOnly = TRUE)
 N <- as.integer({i <- which(args == "--n"); if (length(i)) args[i + 1] else 500L})
@@ -41,7 +41,7 @@ enrich_v03 <- function(text) {
   hit <- cache_get(CACHE, key); if (!is.null(hit)) { hit$from_cache <- TRUE; return(hit) }
   parsed <- NULL; last <- NULL
   for (attempt in 1:2) {
-    last <- tryCatch(ollama_chat_once(sys_p, user_p, schema, MODEL, BASE, 0, SEED, NUMCTX, FALSE, 120),
+    last <- tryCatch(ollama_chat_once(sys_p, user_p, schema, MODEL, BASE, 0, SEED, NUMCTX, FALSE, 120, proj_external_allowed(cfg)),
                      error = function(e) list(status = -1L, content = "",
                        metrics = list(http_status = -1L, prompt_eval_count = NA, eval_count = NA)))
     parsed <- parse_json_lenient(last$content); if (is_valid_v02(parsed)) break

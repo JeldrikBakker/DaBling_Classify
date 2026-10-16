@@ -74,7 +74,8 @@ for (i in seq_len(nrow(uc))) {
     excluded_or_none = if (nzchar(r$notes_excl)) cap(r$notes_excl, EXCL_CAP) else "None")
   rec <- enrich_class_code(fields, prompt, cache_dir = file.path(root, "cache/llm"),
                            model = model, api_base = api, temperature = 0, seed = seed,
-                           num_ctx = num_ctx, think = FALSE, model_digest = digest_)
+                           num_ctx = num_ctx, think = FALSE, model_digest = digest_,
+                           external_allowed = proj_external_allowed(cfg))
   if (isTRUE(rec$from_cache)) n_cache <- n_cache + 1L
   if (!isTRUE(rec$valid_json)) n_invalid <- n_invalid + 1L
   if (r$incl_capped || r$excl_capped) n_trunc <- n_trunc + 1L

@@ -26,10 +26,15 @@ ollama_model_info <- function(model = "qwen3:14b", api_base = "http://localhost:
 # Refresh the `ollama_model` block in runs/hardware.json (preserving the rest); write it back.
 # Called at the start of every harness run so the model fingerprint is always current.
 ensure_hardware_fingerprint <- function(path, model = "qwen3:14b",
-                                        api_base = "http://localhost:11434") {
+                                        api_base = "http://localhost:11434", provider = "ollama") {
   hw <- if (file.exists(path)) tryCatch(read_json(path, simplifyVector = TRUE),
                                         error = function(e) list()) else list()
-  hw$ollama_model <- ollama_model_info(model, api_base)
+  # the Ollama quantisation/digest block only for a local Ollama as before; other providers report their fingerprint per call
+  if (identical(provider, "ollama")) hw$ollama_model <- ollama_model_info(model, api_base)
+  host <- tryCatch(httr2::url_parse(api_base)$hostname %||% "", error = function(e) "")
+  hw$llm_provider <- list(provider = provider, model = model, endpoint_host = host,
+                          external = identical(provider, "openai") || !llm_is_local(api_base),
+                          note = if (identical(provider, "ollama")) "model digest: see ollama_model" else "hosted/remote model: exact repetition is not guaranteed; the cache is the only guarantee; per-call fingerprints are in the call records")
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
   tmp <- paste0(path, ".tmp")
   write_json(hw, tmp, auto_unbox = TRUE, pretty = TRUE, null = "null")

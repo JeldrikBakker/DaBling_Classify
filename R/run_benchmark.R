@@ -17,8 +17,8 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- cfg$text$default_variant %||% "activity_purpose"
   # refresh the hardware fingerprint's Ollama model block; robust if Ollama is down (NA fields).
   if (exists("ensure_hardware_fingerprint"))
-    try(ensure_hardware_fingerprint(file.path(root, "runs", "hardware.json"),
-          cfg$llm$model %||% "qwen3:14b", cfg$llm$api_base %||% "http://localhost:11434"), silent = TRUE)
+    try({ pc <- llm_resolve(cfg)
+          ensure_hardware_fingerprint(file.path(root, "runs", "hardware.json"), pc$model %||% "qwen3:14b", pc$base_url, pc$provider) }, silent = TRUE)
   method <- get_method(method_id)
   # classification.source = none: no class texts exist, so only supervised methods (needs_labels) run;
   # the label-free methods score documents against class texts and cannot (point 7).

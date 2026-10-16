@@ -15,16 +15,17 @@ is_valid_v02 <- function(p) is.list(p) &&
 enrich_doc_v03 <- function(text, prompt, schema, cache_dir = "cache/llm",
                            model = "qwen3:14b", api_base = "http://localhost:11434",
                            temperature = 0, seed = 1L, num_ctx = 2048L, think = FALSE,
-                           timeout_s = 120, use_cache = TRUE) {
+                           timeout_s = 120, use_cache = TRUE, external_allowed = FALSE) {
   sys_p <- prompt$system; user_p <- render_user(prompt$user, text)
   key <- cache_key(prompt$version, model, temperature, seed, num_ctx, think, sys_p, user_p)
   if (use_cache) {
     hit <- cache_get(cache_dir, key); if (!is.null(hit)) { hit$from_cache <- TRUE; return(hit) }
   }
+  llm_guard_transport(api_base, external_allowed)       # a cache hit returned above; a miss on a non-local endpoint needs the flag
   parsed <- NULL; last <- NULL
   for (attempt in 1:2) {
     last <- tryCatch(ollama_chat_once(sys_p, user_p, schema, model, api_base,
-                                      temperature, seed, num_ctx, think, timeout_s),
+                                      temperature, seed, num_ctx, think, timeout_s, external_allowed),
                      error = function(e) list(status = -1L, content = "",
                        metrics = list(http_status = -1L, prompt_eval_count = NA, eval_count = NA)))
     parsed <- parse_json_lenient(last$content); if (is_valid_v02(parsed)) break
