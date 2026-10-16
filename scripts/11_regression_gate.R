@@ -1,0 +1,126 @@
+# scripts/11_regression_gate.R -- the standard regression gate (D-C1). Compares fresh full runs of the
+# Norwegian regression methods against tests/reference/ (committed run folders, no predictions).
+#
+# Usage:
+#   Rscript scripts/11_regression_gate.R                       # runs all five methods, then compares
+#   Rscript scripts/11_regression_gate.R --methods M0a_majority,M1_stem_maxcode
+#   Rscript scripts/11_regression_gate.R --runs M0b_tfidf_logreg=runs/<id>,M3_fasttext=runs/<id>   # compare existing runs
+#   Rscript scripts/11_regression_gate.R --config config/esco_isco.yml --reference <dir> ...       # another project
+#
+# Runs are executed with `02_harness.R --full --regression` (scope "regression": not counted in the lockbox),
+# read the sealed canonical splits (hash-verified by the harness) and write nothing but their run folder.
+# No LLM calls: M2a reads the cached enrichment. Exit status 1 when any check fails.
+#
+# D-C1 tolerances:  metrics (accuracy/top-k/F1/bootstrap/per-division/confusion/eval_docs numerics) 1e-8;
+#                   predicted codes and rank orderings byte-identical;
+#                   calibration / reliability / coverage curves 1e-3.
+# Predictions: tests/reference holds none, so (a) the top-1 code of every evaluation document is taken from
+# eval_docs.parquet (non-numeric columns must be identical), and (b) when the ORIGINAL run's
+# predictions_full.parquet is still on disk (runs/<ref id>/), codes+ranks are compared on the full test set
+# and scores within 1e-8 (the new scores are rounded to 12 digits, D-C2).
+# Exceptions are explicit and documented (DECISIONS.md), never silent.
+suppressMessages({library(arrow); library(data.table); library(jsonlite)})
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+root <- getwd(); while (!file.exists(file.path(root, "renv.lock")) && dirname(root) != root) root <- dirname(root)
+setwd(root)
+args <- commandArgs(trailingOnly = TRUE)
+flag <- function(n, d = NULL) { i <- which(args == paste0("--", n)); if (length(i)) args[i + 1] else d }
+methods <- strsplit(flag("methods", "M0a_majority,M0b_tfidf_logreg,M1_stem_maxcode,M2a_full_maxcode,M3_fasttext"), ",")[[1]]
+reference <- flag("reference", "tests/reference")
+config <- flag("config"); text_variant <- flag("text-variant", "activity_purpose")
+given <- list(); if (!is.null(flag("runs"))) for (kv in strsplit(flag("runs"), ",")[[1]]) { p <- strsplit(kv, "=")[[1]]; given[[p[1]]] <- p[2] }
+TOL_METRICS <- 1e-8; TOL_CURVES <- 1e-3
+
+# Platform/thread-sensitive methods: results depend on floating-point details that no seed fixes.
+#   M3_fasttext      multithreaded Hogwild SGD: two runs on the SAME machine differ in ~3 % of top-1 codes;
+#   M0b_tfidf_logreg LiblineaR's iterative solver stops on a tolerance, so last-bit differences between
+#                    platforms (Windows reference vs Linux) give a slightly different optimum (top-1 differs in
+#                    ~1 %); on one machine, old and new engine code give the same model (checked, DECISIONS part E).
+# 1e-8 is unattainable for these by construction. The gate checks instead that (a) the key structure of
+# eval_metrics.json is identical, (b) every headline metric of the new run lies inside the REFERENCE run's 95 %
+# bootstrap interval (eval_bootstrap.json), (c) at most the listed share of top-1 codes differ, and it REPORTS
+# the actual deviations. (Proposed amendment of D-C1, DECISIONS.md 2026-10-16 part E.)
+STOCHASTIC <- c(M3_fasttext = 0.05, M0b_tfidf_logreg = 0.02)   # method -> max share of differing top-1 codes
+
+# documented exceptions: method -> max number of evaluation-document top-1 codes allowed to differ, with the reason
+EXCEPTIONS <- list()
+
+ref_dir <- function(m) { for (d in list.dirs(reference, recursive = FALSE)) {
+    s <- tryCatch(fromJSON(file.path(d, "summary.json")), error = function(e) NULL)
+    if (!is.null(s) && identical(s$method, m)) return(d) }; NA_character_ }
+flat <- function(f) unlist(fromJSON(f, simplifyVector = TRUE))
+res <- list(); add <- function(m, check, ok, detail) res[[length(res) + 1L]] <<- data.table(method = m, check = check, ok = ok, detail = detail)
+
+cmp_json <- function(m, new, ref, files, tol, label) for (f in files) {
+  a <- file.path(ref, f); b <- file.path(new, f)
+  if (!file.exists(a)) next
+  if (!file.exists(b)) { add(m, f, FALSE, "missing in new run"); next }
+  x <- flat(a); y <- flat(b)
+  if (!identical(names(x), names(y))) { add(m, f, FALSE, sprintf("key sets differ (only ref: %s | only new: %s)",
+      paste(head(setdiff(names(x), names(y)), 4), collapse = ","), paste(head(setdiff(names(y), names(x)), 4), collapse = ","))); next }
+  nx <- suppressWarnings(as.numeric(x)); ny <- suppressWarnings(as.numeric(y)); isn <- !is.na(nx) | x == "NA"
+  d <- abs(nx[isn] - ny[isn]); d[is.na(d)] <- 0
+  txt_bad <- sum(x[!isn] != y[!isn], na.rm = TRUE)
+  worst <- if (length(d)) max(d) else 0
+  add(m, f, worst <= tol && txt_bad == 0L, sprintf("%s: %d numeric keys, max |diff| %.3g (tol %.0e), %d text diffs", label, sum(isn), worst, tol, txt_bad))
+}
+cmp_parquet <- function(m, new, ref, f, tol) {
+  a <- file.path(ref, f); b <- file.path(new, f); if (!file.exists(a)) return(invisible())
+  x <- as.data.table(read_parquet(a)); y <- as.data.table(read_parquet(b))
+  if (nrow(x) != nrow(y) || !identical(names(x), names(y))) { add(m, f, FALSE, sprintf("shape differs: %dx%d vs %dx%d", nrow(x), ncol(x), nrow(y), ncol(y))); return(invisible()) }
+  num <- names(x)[vapply(x, is.double, logical(1))]; oth <- setdiff(names(x), num)
+  same <- identical(x[, ..oth], y[, ..oth])
+  worst <- if (length(num)) max(vapply(num, function(c) max(abs(x[[c]] - y[[c]]), 0, na.rm = TRUE), numeric(1))) else 0
+  add(m, f, same && worst <= tol, sprintf("%d rows; non-numeric columns identical=%s; max numeric |diff| %.3g (tol %.0e)", nrow(x), same, worst, tol))
+}
+
+for (m in methods) {
+  ref <- ref_dir(m); if (is.na(ref)) { add(m, "reference", FALSE, paste("no reference run for", m, "in", reference)); next }
+  new <- given[[m]]
+  if (is.null(new)) {
+    cmd <- c("scripts/02_harness.R", "--method", m, "--text-variant", text_variant, "--full", "--regression", if (!is.null(config)) c("--config", config))
+    t0 <- proc.time()[["elapsed"]]; out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), cmd, stdout = TRUE, stderr = TRUE))
+    st <- attr(out, "status") %||% 0L
+    line <- grep("^DONE ", out, value = TRUE); new <- sub(".*-> ", "", tail(line, 1))
+    add(m, "run", identical(st, 0L) && length(line) == 1L, sprintf("harness %s in %.0fs (%s)", if (length(line)) "finished" else "FAILED", proc.time()[["elapsed"]] - t0, if (length(new)) basename(new) else "-"))
+    if (!length(line)) { cat(tail(out, 8), sep = "\n"); next }
+  }
+  stoch <- m %in% names(STOCHASTIC); max_dis <- if (stoch) STOCHASTIC[[m]] else 0
+  if (!stoch) {
+    cmp_json(m, new, ref, c("eval_metrics.json", "eval_bootstrap.json", "per_division.json", "block00.json", "strata.json", "confusion_top20.json"), TOL_METRICS, "metrics")
+    cmp_json(m, new, ref, c("eval_calibration.json", "reliability.json", "coverage_curve.json"), TOL_CURVES, "curve")
+    for (f in c("per_division.parquet", "confusion.parquet", "eval_docs.parquet")) cmp_parquet(m, new, ref, f, TOL_METRICS)
+    cmp_parquet(m, new, ref, "coverage_curve.parquet", TOL_CURVES)
+  } else {
+    xs <- flat(file.path(ref, "eval_metrics.json")); ys <- flat(file.path(new, "eval_metrics.json"))
+    nx <- suppressWarnings(as.numeric(xs)); ny <- suppressWarnings(as.numeric(ys)); okn <- !is.na(nx)
+    add(m, "eval_metrics.json structure", identical(names(xs), names(ys)), sprintf("%d keys; strict D-C1 would see max |diff| %.3g (platform/thread-sensitive method, informational)", length(xs), max(abs(nx[okn] - ny[okn]), na.rm = TRUE)))
+    bx <- fromJSON(file.path(ref, "eval_bootstrap.json")); by <- fromJSON(file.path(new, "eval_bootstrap.json"))
+    for (k in intersect(c("accuracy", "top5", "top10", "macro_f1", "weighted_f1"), names(bx))) {
+      e <- by[[k]]$estimate; add(m, paste0("headline ", k, " in reference CI"), e >= bx[[k]]$ci_lo && e <= bx[[k]]$ci_hi,
+        sprintf("new %.4f vs reference %.4f [%.4f, %.4f]; diff %+.4f", e, bx[[k]]$estimate, bx[[k]]$ci_lo, bx[[k]]$ci_hi, e - bx[[k]]$estimate)) }
+  }
+  # top-1 codes of the evaluation documents (from eval_docs)
+  xd <- as.data.table(read_parquet(file.path(ref, "eval_docs.parquet"))); yd <- as.data.table(read_parquet(file.path(new, "eval_docs.parquet")))
+  if ("pred1" %in% names(xd) && nrow(xd) == nrow(yd)) {
+    nd <- sum((xd$pred1 != yd$pred1) %in% TRUE | xor(is.na(xd$pred1), is.na(yd$pred1)))
+    allow <- if (stoch) floor(max_dis * nrow(xd)) else EXCEPTIONS[[m]]$top1_max %||% 0L
+    add(m, "top-1 codes (eval docs)", nd <= allow, sprintf("%d of %d differ = %.2f%% (allowed %d%s)", nd, nrow(xd), 100 * nd / nrow(xd), allow, if (!is.null(EXCEPTIONS[[m]])) paste0(": ", EXCEPTIONS[[m]]$why) else if (stoch) ", platform/thread-sensitive method" else ""))
+  }
+  # full-test predictions against the original run, when still on disk
+  rj <- fromJSON(file.path(ref, "summary.json")); orig <- file.path("runs", rj$id, "predictions_full.parquet")
+  if (file.exists(orig) && file.exists(file.path(new, "predictions_full.parquet"))) {
+    p <- as.data.table(read_parquet(orig)); q <- as.data.table(read_parquet(file.path(new, "predictions_full.parquet")))
+    k <- merge(p, q, by = c("doc_id", "rank"), suffixes = c(".o", ".n"))
+    t1 <- k[rank == 1L]; d1 <- t1[code.o != code.n | xor(is.na(code.o), is.na(code.n)), .N]
+    dc <- k[code.o != code.n | xor(is.na(code.o), is.na(code.n)), .N]
+    ok <- if (stoch) d1 <= max_dis * nrow(t1) else
+      nrow(p) == nrow(q) && nrow(k) == nrow(p) && d1 <= (EXCEPTIONS[[m]]$top1_max %||% 0L) && (dc == 0L || !is.null(EXCEPTIONS[[m]]))
+    add(m, "predictions_full vs original", ok, sprintf("%d/%d rows; top-1 codes differ in %d of %d docs; all ranked codes differ in %d rows; max |score diff| %.3g",
+        nrow(p), nrow(q), d1, nrow(t1), dc, max(abs(k$score.o - k$score.n))))
+  } else add(m, "predictions_full vs original", TRUE, "original predictions not on disk: only eval-document top-1 checked")
+}
+r <- rbindlist(res); w <- max(nchar(r$method)) 
+for (i in seq_len(nrow(r))) cat(sprintf("%-4s %-*s %-30s %s\n", if (r$ok[i]) "PASS" else "FAIL", w, r$method[i], r$check[i], r$detail[i]))
+cat(sprintf("\nGATE %s: %d checks, %d failed\n", if (all(r$ok)) "PASSED" else "FAILED", nrow(r), sum(!r$ok)))
+quit(status = if (all(r$ok)) 0L else 1L)

@@ -4,6 +4,8 @@
 # Usage: Rscript scripts/02_harness.R --method M0b_tfidf_logreg --full
 #        Rscript scripts/02_harness.R --method M1_stem_maxcode --text-variant activity --sample 8000
 #        Rscript scripts/02_harness.R --method M2a_full_maxcode --predict-text enriched_kw --full
+#        Rscript scripts/02_harness.R --config config/esco_isco.yml --method M0b_tfidf_logreg --full --regression
+# Flags: --regression (gate run, not counted in the lockbox), --splits-version <v>, --regenerate-splits <v>
 
 suppressMessages({library(arrow); library(data.table)})
 root <- getwd()
@@ -29,7 +31,7 @@ sn <- getflag("sample"); sample_n <- if (!is.null(sn)) as.integer(sn) else NA_in
 if ("--sample" %in% args || !is.na(sample_n)) mode <- "sample"
 if (mode == "sample" && is.na(sample_n)) sample_n <- 10000L
 
-cfg <- load_config()
+cfg <- if (!is.null(getflag("config"))) load_config(path = file.path(root, getflag("config")), root = root) else load_config()
 rv <- getflag("regenerate-splits")
 if (!is.null(rv)) {                              # explicit, creates a NEW version, never touches the canonical splits
   r <- regenerate_splits(cfg, rv); cat(sprintf("new splits version %s: train=%d dev=%d test=%d subsample n=%d\n  -> %s\n  run with --splits-version %s\n",

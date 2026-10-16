@@ -2,6 +2,39 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — Task 08b part E: complete gate, `scripts/11_regression_gate.R` (D-C1 amendment for M0b/M3)
+
+- **The standard gate is `scripts/11_regression_gate.R`** (README): it runs `02_harness.R --full --regression` per
+  method (or compares existing runs with `--runs`), compares with `tests/reference`, prints PASS/FAIL per check and
+  exits 1 on any failure. Originals' `predictions_full.parquet` are used when still on disk.
+- **Result, Norwegian full, Linux/R 4.6.1, 4 cores:** M0a, M1_stem_maxcode, M2a_full_maxcode: all 45 checks pass at the
+  D-C1 tolerances (metrics maxabs 0; curves 0; codes/ranks identical on 99 874 docs; scores <= 5e-13).
+  **M0b and M3 cannot meet 1e-8 by construction** and are checked against the reference bootstrap intervals:
+  - **M0b_tfidf_logreg** (3 750 s: vec 113 + tune 1 153 + fit 2 389; the Windows/32-thread reference fit took 1 667 s).
+    vocab 108 258 and best_cost 30 identical, dev accuracy identical to 1e-4, headline accuracy 0.7037 = 0.7037,
+    top-5 -0.0003, top-10 -0.0001, macro-F1 +0.0002. **Top-1 differs in 96 of 10 000 eval docs (0.96 %) and in 738 of
+    99 874 full-test docs (0.74 %)**; strict D-C1 would see max |diff| 0.14 in per-division values (a few classes).
+    *Control:* on this machine the pre-08b engine (commit 7cffe6e) and the current engine give the same M0b model
+    (sample 20 000: top-1 differs in 1 doc = the D-C2 tie, scores <= 5e-13). So the deviation from the Windows
+    reference is not caused by 08b; the likely cause is LiblineaR's tolerance-stopped solver reacting to last-bit
+    floating-point differences between platforms (not tested directly: no Windows machine here).
+  - **M3_fasttext** (8 threads Hogwild SGD): two runs here with the same seed differ from each other in 2.90 % of the
+    eval-doc top-1 codes (accuracy 0.7247 vs 0.7216); against the reference 3.74 % and 3.37 %
+    (3 019 / 99 874 and 2 832 / 99 874 on the full test); accuracy 0.7230 (ref) vs 0.7247 / 0.7216, all headline
+    metrics inside the reference 95 % bootstrap intervals (largest diff macro-F1 +0.0030).
+  - **Proposed amendment of D-C1 (reviewer to confirm):** for M0b and M3 the gate requires (a) identical key structure,
+    (b) headline metrics inside the reference bootstrap interval, (c) top-1 disagreement <= 2 % (M0b) / 5 % (M3), and
+    reports the actual deviations. All other methods stay strict.
+- **ESCO parity (second dataset, `config/esco_isco.yml`, full mode, sealed `splits/esco_isco`, no LLM calls):**
+  M0a 0.0918, M1_stem_maxcode 0.3509, M2a_full_maxcode 0.3644 (0 calls, 0 tokens; enrichment from cache), M0b 0.6100,
+  i.e. the documented ladder 0.092 / 0.351 / 0.364 / 0.610 (DECISIONS 2026-09-06). `test-gui-parity.R` (CLI core vs GUI,
+  incl. the ESCO project) passes. No ESCO run folders were committed, so there is no byte-level ESCO reference.
+- **Lesson:** a script that R is executing (`Rscript scripts/02_harness.R`) must not be edited while it runs: R reads
+  the file lazily, and an edit after `DONE` produced a parse error ("unexpected comma", exit status 1)
+  in the two long runs; the run folders were complete.
+- `tests/reference_prev` removed after the gate was green (recoverable from commit eed84be). `scripts/11_tie_report.R`
+  renamed `scripts/12_tie_report.R`.
+
 ## 2026-10-16 — Task 08b part D: harness hygiene (D-C5)
 
 - **D-C5 The harness reads, never writes, canonical data.** In full mode `run_benchmark()` loads the canonical
@@ -42,7 +75,7 @@ Methodological and setup decisions a reviewer might question. Newest first.
   cosine and logreg top-k are also chosen on rounded scores). Rows are re-ranked per document by
   **score descending, then code ascending** (radix, NA last); document order and columns are kept; the
   function is idempotent. Everything downstream (calibration bins, coverage thresholds, ranks) therefore
-  sees noise-free input. Test: `tests/testthat/test-canonicalise.R`; impact report: `scripts/11_tie_report.R`.
+  sees noise-free input. Test: `tests/testthat/test-canonicalise.R`; impact report: `scripts/12_tie_report.R`.
 - **D-C1 (revised).** Metrics within **1e-8**; predicted codes, rank orderings, split ids and content hashes
   **byte-identical**; calibration and coverage curves within **1e-3** (see the known exception below).
   Timing/hardware/session fields excluded; parquet/JSON file md5 is never used.
