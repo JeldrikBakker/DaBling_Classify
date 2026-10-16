@@ -50,3 +50,21 @@ test_that("the committed config/norway_nace.yml conforms to the schema", {
   cfg$.root <- root
   expect_silent(validate_project(cfg))
 })
+
+test_that("llm.external_allowed: absent/false is fine; true needs a non-empty reason; non-logical is rejected", {
+  cfg <- good(); expect_silent(validate_project(cfg)); expect_false(proj_external_allowed(cfg))
+  cfg$llm <- list(provider = "ollama", external_allowed = FALSE); expect_silent(validate_project(cfg)); expect_false(proj_external_allowed(cfg))
+  cfg$llm <- list(external_allowed = TRUE); expect_error(validate_project(cfg), "llm.external_reason")
+  cfg$llm <- list(external_allowed = TRUE, external_reason = "  "); expect_error(validate_project(cfg), "llm.external_reason")
+  cfg$llm <- list(external_allowed = TRUE, external_reason = "public ESCO data"); expect_silent(validate_project(cfg)); expect_true(proj_external_allowed(cfg))
+  cfg$llm <- list(external_allowed = "yes"); expect_error(validate_project(cfg), "llm.external_allowed")
+})
+
+test_that("the committed project configs declare the external-LLM policy with a reason", {
+  for (f in c("norway_nace.yml", "esco_isco.yml", "esco_none.yml")) {
+    cfg <- yaml::yaml.load(paste(readLines(file.path(root, "config", f), encoding = "UTF-8", warn = FALSE), collapse = "\n"))
+    expect_true(isTRUE(cfg$llm$external_allowed), info = f); expect_true(nzchar(cfg$llm$external_reason), info = f)
+  }
+  ex <- yaml::yaml.load(paste(readLines(file.path(root, "config", "example.yml"), warn = FALSE), collapse = "\n"))
+  expect_false(isTRUE(ex$llm$external_allowed))
+})

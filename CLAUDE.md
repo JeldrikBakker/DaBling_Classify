@@ -31,7 +31,7 @@ The work is reviewed step by step by a methodological reviewer (via chat). You b
 3. The scoring module tunes the threshold on the same labels it reports metrics on. Thresholds are tuned on **dev** only.
 4. `derive_seed_terms()` uses all labelled documents. Seeds come from **train** only.
 5. Enrichment functions default to `temperature = 0.2` while config says `0.0`. Everything runs at 0, explicitly.
-6. The LLM transport is hard-wired to `https://api.openai.com/...`. Replace with a provider layer that targets Ollama's native `/api/chat` (needed to disable thinking and to pass a JSON schema via `format`). Keep the OpenAI-compatible path only as an optional provider for public demo data.
+6. The LLM transport is hard-wired to `https://api.openai.com/...`. Replace with a provider layer that targets Ollama's native `/api/chat` (needed to disable thinking and to pass a JSON schema via `format`). Keep the OpenAI-compatible path only as an optional provider, and only for projects with `llm.external_allowed: true` (with a mandatory `llm.external_reason`); the provider layer enforces it.
 7. `config/config.yml` in the base contains a real API key. **Never copy it, never commit it, never print it.** Secrets come from environment variables only. `.gitignore` must cover `config/*.yml` except a committed `config/example.yml`.
 8. `compute_metrics()` has no top-k accuracy, no confidence intervals, and averages only over classes that occur in predictions ∪ truth. The harness replaces it.
 
@@ -68,6 +68,7 @@ docs/              methodological notes, DECISIONS.md
 **Uniform output contract.** Every method returns, per document, a ranked table `(doc_id, code, score, rank)` — the base's `scores_long_dt` shape. Metrics, calibration and routing are computed by the shared harness, never inside a method.
 
 **LLM discipline (Ollama, qwen3:14b).**
+- **External-LLM policy (per project):** texts may be sent to an external provider (anything but the local Ollama) **only for projects with `llm.external_allowed: true`**; the default is `false`, and `true` requires `llm.external_reason` (validated by `validate_project()`). Currently true: `norway_nace.yml` ("public open data, published by SSB on MinIO for WP10"), `esco_isco.yml` and `esco_none.yml` ("public ESCO data"). Any external call is still an LLM call: it needs the explicit per-task permission below.
 - **Token rule: no LLM call without explicit permission per task.** Always check `cache/llm/` first; before any call, state a token estimate (calls × prompt + output tokens); every task has a stated token budget and stops when it is reached. Offline tests and cached reruns make 0 fresh calls.
 - Temperature 0, fixed seed, thinking/reasoning **disabled** (Qwen3 is a hybrid reasoning model; thinking tokens are wasted here). Set `num_ctx` explicitly.
 - Structured JSON output against a fixed schema; invalid/failed responses are counted and reported, never silently dropped or filled.

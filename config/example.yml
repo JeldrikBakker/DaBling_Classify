@@ -13,7 +13,10 @@ llm:
   think: false               # Qwen3 is hybrid-reasoning; disable thinking
   keep_alive: "5m"
   request_timeout_sec: 120
-  # Optional OpenAI-compatible path, only for public demo data.
+  # External-LLM policy: texts may leave the machine only when this is true, and then a reason is REQUIRED.
+  external_allowed: false     # default false
+  # external_reason: "public open data, published by <who> on <where>"
+  # Optional OpenAI-compatible path, only for projects with external_allowed: true.
   # API key is read from the environment variable named below, never stored here.
   openai_compat:
     base_url: "http://localhost:11434/v1"

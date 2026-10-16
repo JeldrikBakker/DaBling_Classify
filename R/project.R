@@ -86,9 +86,23 @@ validate_project <- function(cfg) {
     need(has(cfg$paths$train) && has(cfg$paths$test),
          "paths.train + paths.test: required unless data.split_col is set")
 
+  # external-LLM policy: external_allowed is a single true/false (default false); true requires a non-empty reason
+  l <- cfg$llm
+  if (!is.null(l) && !is.null(l$external_allowed)) {
+    ok_flag <- is.logical(l$external_allowed) && length(l$external_allowed) == 1L && !is.na(l$external_allowed)
+    need(ok_flag, "llm.external_allowed: must be true or false (default false)")
+    if (ok_flag && isTRUE(l$external_allowed))
+      need(is.character(l$external_reason) && length(l$external_reason) == 1L && nzchar(trimws(l$external_reason)),
+           "llm.external_reason: required (non-empty text) when llm.external_allowed is true")
+  }
+
   if (length(errs)) stop("invalid project config:\n  - ", paste(errs, collapse = "\n  - "), call. = FALSE)
   invisible(cfg)
 }
+
+# May this project's texts be sent to an EXTERNAL LLM provider (anything but a local Ollama)? Default FALSE.
+# The task-09 provider layer calls this before every external request; validate_project() guarantees a reason.
+proj_external_allowed <- function(cfg) isTRUE(cfg$llm$external_allowed)
 
 # ---- accessors (the ONLY place the engine reads a project's columns / rules) -------------------
 proj_id_col     <- function(cfg) cfg$data$id_col

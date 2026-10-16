@@ -81,6 +81,8 @@ llm:
   seed: 1
   num_ctx: 2048
   think: no
+  external_allowed: true
+  external_reason: "public ESCO data"
 paths:
   train: data/processed/esco/train.parquet
   test: data/processed/esco/test.parquet

@@ -2,6 +2,23 @@
 
 Methodological and setup decisions a reviewer might question. Newest first.
 
+## 2026-10-16 — External-LLM policy per project (`llm.external_allowed`)
+
+- **Decision (reviewer): the policy lives in the project config, not in the code.** `config/schema.yml` gains
+  `llm.external_allowed` (bool, **default false**) and `llm.external_reason` (**required, non-empty text when
+  `external_allowed` is true**). `validate_project()` enforces both (non-logical value or missing/blank reason -> error);
+  `proj_external_allowed(cfg)` is the accessor the task-09 provider layer must call before any request to a provider that
+  is not a local Ollama (OpenAI, a remote `openai_compat` base URL, ...). A project without the field is treated as false.
+- **Set to true (with reason):** `config/norway_nace.yml` - "public open data, published by SSB on MinIO for WP10";
+  `config/esco_isco.yml` and `config/esco_none.yml` - "public ESCO data". `config/example.yml` shows `false`.
+- **CLAUDE.md:** "only for public demo data" replaced by "only for projects with `llm.external_allowed: true`"; the
+  per-project policy is a new bullet under LLM discipline. An allowed project still needs the per-task permission and
+  token estimate of the token rule before any call.
+- **Mockup deviation to report in task 09:** the Settings mockup has a plain checkbox "Data may be sent to an external
+  provider"; with this decision it must also ask for the reason when switched on (the yaml requires it).
+- Tests: `test-project.R` (+2: field semantics, the three committed configs and `example.yml`). Quick gate after the
+  change: PASSED, 48 checks. No LLM call involved.
+
 ## 2026-10-16 — OpenAI connectivity test (2 calls max, permission given for this test only)
 
 - **Scope/permission:** the reviewer allowed at most two calls: `GET /v1/models` (no model call) and **one** chat

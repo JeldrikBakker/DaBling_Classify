@@ -62,6 +62,8 @@ llm:
   num_ctx: 2048
   think: false
   keep_alive: "5m"
+  external_allowed: true
+  external_reason: "public open data, published by SSB on MinIO for WP10"
   request_timeout_sec: 120
   openai_compat:
     base_url: "http://localhost:11434/v1"

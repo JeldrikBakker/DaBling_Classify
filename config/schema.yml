@@ -151,6 +151,11 @@ llm:
   num_ctx: int
   think: bool            # must be false
   prompt_versions: map   # (optional) {class_enrich: v0.1, doc_enrich: v0.3}
+  # External-LLM policy (task 09 provider layer enforces it). A project's texts may only be sent to an
+  # external provider (anything but a local Ollama: openai_compat to a remote host, OpenAI, ...) when
+  # external_allowed is true; then external_reason is REQUIRED (why the data may leave the machine).
+  external_allowed: bool # default false
+  external_reason: str   # required when external_allowed is true, e.g. "public open data, published by SSB ..."
 embeddings:
   provider: enum
   base_url: str
