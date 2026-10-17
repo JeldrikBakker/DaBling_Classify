@@ -8,12 +8,13 @@ The work is reviewed step by step by a methodological reviewer (via chat). You b
 
 ## Paths and environment
 
-- Project root (this folder): the repository root; all paths below are relative to it.
+- Project root (this folder): `C:\Users\Gebruiker\Documents\AIML4OS\`
 - Raw data (already here, **read-only, never move/modify/delete**):
   - `train_norwaydata_2026-01-13.parquet`
   - `test_norwaydata_2026-01-13.parquet`
 - **Base prototype to extend** — the unpacked zip inside this folder (expected name `10867983`, an R/Shiny app: `app.R`, `R/`, `config/`). This is the starting point. Its `R/` files are ported into the new structure and extended; the original folder is kept untouched as a pristine reference and is gitignored.
-- Reference machine for the committed runs: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`.
+- **Ollama reference code** (read-only): `C:\Users\Gebruiker\Documents\dabling\` — a related project that already talks to Ollama/`qwen3:14b` and has a small local embedding model under `models/`. Look here for how Ollama is called before writing your own client.
+- Machine: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`.
 - Stack: **R**. The base uses `shiny`, `shinyWidgets`, `DT`, `data.table`, `arrow`, `text2vec`, `Matrix`, `jsonlite`, `httr2`, `digest`, `stopwords` (optional `textcat`). Keep `text2vec` for tf-idf (it is proven in the base and sparse). Add: `quarto`, `testthat`, `renv`, `yaml`, `cli`. Use `renv` from the start and pin versions.
 
 ## What in the base is proven and should be reused
@@ -31,7 +32,7 @@ The work is reviewed step by step by a methodological reviewer (via chat). You b
 3. The scoring module tunes the threshold on the same labels it reports metrics on. Thresholds are tuned on **dev** only.
 4. `derive_seed_terms()` uses all labelled documents. Seeds come from **train** only.
 5. Enrichment functions default to `temperature = 0.2` while config says `0.0`. Everything runs at 0, explicitly.
-6. The LLM transport is hard-wired to `https://api.openai.com/...`. Replace with a provider layer that targets Ollama's native `/api/chat` (needed to disable thinking and to pass a JSON schema via `format`). Keep the OpenAI-compatible path only as an optional provider, and only for projects with `llm.external_allowed: true` (with a mandatory `llm.external_reason`); the provider layer enforces it.
+6. The LLM transport is hard-wired to `https://api.openai.com/...`. Replace with a provider layer that targets Ollama's native `/api/chat` (needed to disable thinking and to pass a JSON schema via `format`). Keep the OpenAI-compatible path only as an optional provider for public demo data.
 7. `config/config.yml` in the base contains a real API key. **Never copy it, never commit it, never print it.** Secrets come from environment variables only. `.gitignore` must cover `config/*.yml` except a committed `config/example.yml`.
 8. `compute_metrics()` has no top-k accuracy, no confidence intervals, and averages only over classes that occur in predictions ∪ truth. The harness replaces it.
 
@@ -68,8 +69,6 @@ docs/              methodological notes, DECISIONS.md
 **Uniform output contract.** Every method returns, per document, a ranked table `(doc_id, code, score, rank)` — the base's `scores_long_dt` shape. Metrics, calibration and routing are computed by the shared harness, never inside a method.
 
 **LLM discipline (Ollama, qwen3:14b).**
-- **External-LLM policy (per project):** texts may be sent to an external provider (anything but the local Ollama) **only for projects with `llm.external_allowed: true`**; the default is `false`, and `true` requires `llm.external_reason` (validated by `validate_project()`). Currently true: `norway_nace.yml` ("public open data, published by SSB on MinIO for WP10"), `esco_isco.yml` and `esco_none.yml` ("public ESCO data"). Any external call is still an LLM call: it needs the explicit per-task permission below.
-- **Token rule: no LLM call without explicit permission per task.** Always check `cache/llm/` first; before any call, state a token estimate (calls × prompt + output tokens); every task has a stated token budget and stops when it is reached. Offline tests and cached reruns make 0 fresh calls.
 - Temperature 0, fixed seed, thinking/reasoning **disabled** (Qwen3 is a hybrid reasoning model; thinking tokens are wasted here). Set `num_ctx` explicitly.
 - Structured JSON output against a fixed schema; invalid/failed responses are counted and reported, never silently dropped or filled.
 - Every call is cached in `cache/llm/` keyed by hash(prompt template version + model + parameters + input) — reuse the base's digest pattern. Reruns must be free.
@@ -110,9 +109,5 @@ The design documents live in `docs/design/`: five screen specifications, `spec_i
 6. **Information policy per design**: `research` (no identifying fields, results are method claims) or `production` (everything available at coding time). Evaluation leakage is never allowed in either; the policy is a label on every row and report.
 7. **One background job at a time, app-wide**, with a visible status (action, stage, elapsed, ETA), cancel that leaves a clean `ABORTED` marker, and a pid file so a restart can detect a running job. UI strings go through i18n keys; the data language is a project setting, the interface language a user setting.
 
-Every task starts with a plan (files, order, risks to the regression gates) and waits for approval. One part per message. **Two regression gates** (`scripts/11_regression_gate.R`, tolerances D-C1/D-C2 in `docs/DECISIONS.md`; the harness reads sealed splits and never writes `splits/` or `data/processed/`, D-C5):
-
-- **Quick gate** (`--gate quick`: M0a, M1_stem_maxcode, M2a_full_maxcode, ~6 min) **after every part that touches the engine**. Strict: metrics 1e-8; codes, rank orderings, split ids and hashes identical; calibration/coverage curves 1e-3. Run the offline test suite with it.
-- **Full gate** (`--gate full`: plus M0b_tfidf_logreg and M3_fasttext, ~1-2 h) **at the end of every task and before promotion or delivery**, together with the ESCO parity run (`config/esco_isco.yml`, `--regression`) and `test-gui-parity.R`. M0b and M3 are platform-sensitive: aggregate metrics within 1e-3 and at most 1 % differing top-1 codes; the gate trains M3 with `thread = 1` (deterministic; the fastText binary has no seed option, its seed is constant), benchmarks may stay multithreaded and report their run-to-run variation.
-- **Re-referencing** (`tests/reference`) only with a documented cause and the diff shown in `docs/DECISIONS.md` (D-C1), on the reviewer's decision - never to make a failing gate pass.
-- Gate runs use `--regression` (logged as scope "regression", not counted in the lockbox). Never edit `scripts/02_harness.R` while a run executes.
+Every task starts with a plan (files, order, risks to the regression gates) and waits for approval. One part per message. After each part that touches the engine: Norwegian byte-identity check (M0a, M1_stem_maxcode, M2a_full_maxcode, M0b, M3) and ESCO parity.
+8. **Every building block declares its dependencies.** A method, preprocessing step, layer builder or combiner registers `declares = list(files = c(...), packages = c(...))` naming the engine files and packages it needs. The production export (task 14b) is built from these declarations, not by static stripping; a test fits and predicts each declared set on the fixture in a clean session. User-added methods in `methods/` follow the same template and are validated on load.
