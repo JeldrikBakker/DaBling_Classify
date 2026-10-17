@@ -88,3 +88,24 @@ De mockup is leidend voor wat de gebruiker ziet: Claude Code bouwt wat daar staa
 ## 5. Volgorde en moment van testen
 
 09 → 10 → 11 → **trunk-test met collega op de echte schermen 1 en 2** → 12 → **test met twee codeurs** → 13 → 14 → 15 → volledige validatie. Na 10 en 11 kun je het Noorse deliverable al opnieuw draaien vanuit de nieuwe schermen; dat is de eerste echte controle dat de herbouw niets gebroken heeft.
+
+## 6. Toevoegingen na de tweede mockup-review (oktober)
+
+### Eigen methoden toevoegen (plugins) — in taak 13, deel A
+De standaard bestaat al: `register_method(id, label, fit, predict, needs_labels, needs_llm)` en het output-contract `(doc_id, code, score, rank)`. Wat erbij komt:
+- een map `methods/` (of `plugins/`) waarin een gebruiker één R-bestand zet dat `register_method()` aanroept; `load_engine()` laadt die map als laatste;
+- een **sjabloonbestand** `methods/TEMPLATE_method.R` met de signatuur van `fit` en `predict`, de verplichte velden (`needs_labels`, `needs_llm`, `declares` — zie export), en commentaar in gewone taal;
+- **validatie bij laden**: de methode wordt op de synthetische fixture gefit en voorspeld; het contract wordt gecontroleerd; faalt dat, dan verschijnt de methode in de picker als "ongeldig: <reden>" en niet als keuze;
+- een knop **Add method** op scherm 4 die het bestand uploadt naar `methods/` en de validatie start; de methode is daarna een gewone rij in het ontwerp;
+- later: dezelfde interface voor Python via reticulate, met hetzelfde sjabloon.
+Plugins zijn code en draaien in het proces van de werkbank; dat is voor intern gebruik aanvaardbaar en wordt in de README benoemd.
+
+### Productie-export — nieuwe taak 14b (na scherm 5)
+Een benchmark-dashboard is geen productiecomponent. Na promotie van een pijplijn moet de werkbank een **zelfstandig, minimaal artefact** kunnen uitleveren dat in een statistisch proces hangt. Aanpak: **export by construction**, niet statisch strippen van willekeurige code.
+- Elke bouwsteen (methode, voorbewerking, laag, combinator) **declareert** wat hij nodig heeft: de R-functies/bestanden en de pakketten (`declares = list(files = ..., packages = ...)`). Het ontwerp van scherm 4 kent de bouwstenen van de pijplijn, dus de vereiste set is de vereniging van hun declaraties; `codetools::findGlobals` als controle dat niets vergeten is (en een test die faalt als een gedeclareerde set de fixture niet kan voorspellen).
+- Het exportpakket bevat: de benodigde engine-functies, de gefitte artefacten (model, vocabulaire/IDF, klasselagen, kalibratie, drempels), één entrypoint `predict_new(texts, covariates)` dat gerangschikte codes, gekalibreerde scores en de routingbeslissing (auto / handmatig) teruggeeft, een `renv.lock` met alleen de benodigde pakketten, een README met de herkomst (ontwerp, versies, rapport-hash, informatiebeleid) en de modelkaart. **Nooit**: de testset, de lockbox, de GUI, de LLM-cache van evaluatiedata.
+- Vorm: een R-package (`dabling.<project>`) of een map met `source()`-volgorde; keuze in het plan. Een `targets`/visNetwork-afhankelijkheidsgraaf is een nuttige weergave van dezelfde declaraties, geen vervanging ervan.
+- Acceptatie: het exportpakket voorspelt op de fixture en op een steekproef van de testset exact wat de werkbank voorspelde (contract-gelijk), zonder de werkbank geïnstalleerd te hebben.
+
+### Raakt dit taak 09 of 10?
+Nauwelijks. Taak 09 heeft `load_engine()` als enige laadvolgorde en de registry als enige methode-interface — precies de twee haken die plugins en export nodig hebben. Eén regel komt er nu al bij in CLAUDE.md (v2-regel 8): **elke bouwsteen declareert zijn afhankelijkheden** (bestanden, pakketten). Taak 10 bouwt niets dat daarmee botst, maar nieuwe engine-bestanden volgen de regel vanaf nu, zodat 14b niet hoeft te achterhalen wat waarvan afhangt.
