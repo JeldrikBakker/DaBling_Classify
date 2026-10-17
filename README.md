@@ -1,4 +1,4 @@
-<p align="center"><img src="inst/www/dabling_classification.png" alt="Classification Workbench" width="320"></p>
+<p align="center"><img src="inst/www/dabling_classify.png" alt="Classification Workbench" width="320"></p>
 
 # Classification Workbench (AIML4OS WP10, Cluster 2)
 
