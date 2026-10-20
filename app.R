@@ -19,6 +19,7 @@ ui <- function(request) {
     shiny::uiOutput("wb_main"),
     # the earlier modules live in ONE static container (shown on demand) so their inputs, logs and start-up choices survive
     # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
+    shinyjs::hidden(shiny::tags$div(id = "wb_data", data_ui("data"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
@@ -72,16 +73,22 @@ server <- function(input, output, session) {
   output$wb_stepper <- shiny::renderUI(wb_stepper_ui(pstatus()$steps %||% list(), nav$screen, lang()))
   output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
   output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job), lang()) })
-  output$wb_navbar <- shiny::renderUI(wb_nav_bar_ui(nav$screen, cur_sub(), lang()))
+  output$wb_navbar <- shiny::renderUI({
+    nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))
+      i18n("data.saved_as", sub(paste0(root, "/"), "", active_cfg()$.path, fixed = TRUE), lang = lang()) else ""
+    wb_nav_bar_ui(nav$screen, cur_sub(), lang(), note = nt) })
 
   shiny::observe(shinyjs::toggle("wb_legacy", condition = identical(nav$screen, "legacy")))
   shiny::observe(shinyjs::toggle("wb_settings", condition = identical(nav$screen, "settings")))
+  shiny::observe(shinyjs::toggle("wb_data", condition = identical(nav$screen, "data") && identical(cur_sub(), "data")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
-    if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
+    if (identical(scr, "data") && identical(cur_sub(), "data")) NULL     # screen 1 Data: the static container above
+    else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
     else NULL    # settings and legacy: static containers above
   })
 
+  data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)
   project_server("project", root = root, job = job, active_cfg = active_cfg)
   enrichment_server("enrich", root = root, job = job)

@@ -86,3 +86,17 @@ paths:
   processed: data/processed
   cache_llm: cache/llm
   runs: runs
+
+files:
+- path: data/processed/esco/train.parquet
+  role: train
+  kind: parquet
+  sha256: 61aaf948883f123008f376d655d2351958d85a006f4401d6e51b78de6833d139
+  rows: 2276
+  added: '2026-10-20'
+- path: data/processed/esco/test.parquet
+  role: test
+  kind: parquet
+  sha256: c912598e5c3316ae6af14dfe1422086939ea5c0b26b8626d1e948894ecfb0f98
+  rows: 741
+  added: '2026-10-20'

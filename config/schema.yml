@@ -24,6 +24,10 @@ data:
   label_col: str         # (required if labels.labelled) column holding the raw code/label
   split_col: str|null    # (optional) column with values train/dev/test; null => use paths.train + paths.test
   language_col: str|null # (optional) per-record ISO language code; null => language.code for all
+  id_generated: bool     # (optional, task 10) true when the data has no id column: ids are generated and reported (then omit id_col)
+  time_col: str|null     # (optional, task 10) date/period column, for temporal splits and drift
+  covariates: list       # (optional, task 10) [{col, type: numeric|categorical|date, available_at_coding: bool}];
+                         #   available_at_coding: false => never used as a feature (leakage rule)
   text_roles:            # (required) map role -> source column. `primary` is required; others optional.
     primary: str         # (required) the main description column (mapped internally; used for seen/unseen)
     secondary: str|null  # (optional) supporting description
@@ -39,6 +43,9 @@ labels:
     kind: enum           #   as_is | truncate | map
     n_chars: int         #   (truncate) keep the first n characters of the code (NACE 2-digit => 2)
     map_file: path       #   (map) a parquet/csv with columns (from, to) mapping raw code -> eval label
+  kind: enum             # (optional, task 10) single (default) | multi | hierarchical
+  multi: map             # (kind multi) {separator: str} or {columns: [col, col, ...]}
+  levels: list           # (kind hierarchical) one entry per level: {name, col} or {name, n_chars} (derivation rule)
   exclude_codes: list    # (optional) raw label values that are NOT a class (the "00" rule); default []
   hierarchy: path|null   # (optional) parquet/csv (child, parent) parent map for future hierarchical eval
 
@@ -182,3 +189,20 @@ paths:
   processed: path        # (optional) default data/processed
   cache_llm: path        # (optional) default cache/llm
   runs: path             # (optional) default runs
+
+# ============================================================================================
+# files -- the project's sources (task 10 part A; written by screen 1, optional for older configs)
+# ============================================================================================
+files:                   # list, one entry per source
+  - path: path           # file path (csv, txt, xlsx, parquet, rds, RData); omitted for kind sql
+    role: enum           # train | dev | test | reference | unlabelled | to_split
+    kind: enum           # csv | txt | xlsx | parquet | rds | rdata | sql (default: from the file extension)
+    options: map         # csv/txt {delim, header, encoding, na}; xlsx {sheet}; rdata {object}
+    sql: map             # kind sql: {driver: duckdb|sqlite|odbc, dbdir | dsn, table | query, user_env, password_env}
+                         #   credentials only as NAMES of environment variables
+    sha256: str          # content hash recorded at intake (for sql: hash of the source definition)
+    rows: int            # row count recorded at intake
+    added: str           # date added
+    period: str          # (required for role reference) e.g. 2019-2024
+    code_version: str    # (required for role reference) classification version of its codes
+# At most one train and one test file; they must equal paths.train / paths.test (what the harness reads).

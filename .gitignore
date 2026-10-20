@@ -22,3 +22,6 @@ config/*.yml
 !config/esco_none.yml
 # pristine base prototype
 10867983/
+# task 10: converted rds/RData sources and uploaded files are local working copies
+data/processed/_sources/
+data/uploads/

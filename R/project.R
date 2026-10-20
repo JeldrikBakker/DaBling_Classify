@@ -20,7 +20,7 @@ validate_project <- function(cfg) {
   d <- cfg$data
   need(!is.null(d), "data: section missing")
   if (!is.null(d)) {
-    need(has(d$id_col), "data.id_col: required (unique record id column)")
+    need(has(d$id_col) || isTRUE(d$id_generated), "data.id_col: required (unique record id column), or data.id_generated: true")
     need(is.list(d$text_roles) && has(d$text_roles$primary),
          "data.text_roles.primary: required (main text column)")
   }
@@ -85,6 +85,41 @@ validate_project <- function(cfg) {
   if (is.null(cfg$data$split_col) || !has(cfg$data$split_col))
     need(has(cfg$paths$train) && has(cfg$paths$test),
          "paths.train + paths.test: required unless data.split_col is set")
+
+  # task 10 part A: files (roles, provenance), column roles, label kind. All optional and additive: a config
+  # without them behaves exactly as before.
+  fl <- cfg$files
+  if (!is.null(fl)) {
+    need(is.list(fl) && length(fl) > 0L, "files: must be a list of sources when given")
+    for (i in seq_along(fl)) { f <- fl[[i]]; w <- sprintf("files[%d]", i)
+      need(has(f$role) && f$role %in% SRC_ROLES, sprintf("%s.role: one of %s", w, paste(SRC_ROLES, collapse = ", ")))
+      k <- f$kind %||% tryCatch(src_kind_from_path(f$path), error = function(e) NA_character_)
+      need(!is.na(k) && k %in% SRC_KINDS, sprintf("%s.kind: one of %s", w, paste(SRC_KINDS, collapse = ", ")))
+      if (identical(k, "sql")) need(has(f$sql$table) || has(f$sql$query), sprintf("%s.sql: a table or a query is required", w))
+      else need(has(f$path), sprintf("%s.path: required", w))
+      if (identical(f$role, "reference")) {
+        need(has(f$period), sprintf("%s.period: required for a reference file (e.g. 2019-2024)", w))
+        need(has(f$code_version), sprintf("%s.code_version: required for a reference file (classification version of its codes)", w))
+      }
+    }
+    roles <- vapply(fl, function(f) f$role %||% "", character(1))
+    for (r in c("train", "test")) need(sum(roles == r) <= 1L, sprintf("files: at most one '%s' file (the engine reads one per role)", r))
+    # the engine still reads paths.train / paths.test: they must name the same files as the roles
+    for (r in c("train", "test")) if (sum(roles == r) == 1L && !is.null(cfg$paths[[r]]))
+      need(identical(fl[[which(roles == r)]]$path, cfg$paths[[r]]), sprintf("files: the '%s' file must equal paths.%s", r, r))
+  }
+  cv <- cfg$data$covariates
+  if (!is.null(cv) && length(cv)) for (i in seq_along(cv)) { v <- cv[[i]]; w <- sprintf("data.covariates[%d]", i)
+    need(has(v$col), sprintf("%s.col: required", w))
+    need(has(v$type) && v$type %in% c("numeric", "categorical", "date"), sprintf("%s.type: numeric | categorical | date", w))
+    need(is.logical(v$available_at_coding) && length(v$available_at_coding) == 1L && !is.na(v$available_at_coding),
+         sprintf("%s.available_at_coding: true or false (false = never used as a feature)", w)) }
+  if (isTRUE(cfg$data$id_generated)) need(!has(cfg$data$id_col), "data.id_generated: true means there is no id column; drop data.id_col")
+  lk <- cfg$labels$kind %||% "single"
+  need(lk %in% c("single", "multi", "hierarchical"), "labels.kind: single | multi | hierarchical")
+  if (identical(lk, "multi")) need(has(cfg$labels$multi$separator) || length(cfg$labels$multi$columns) > 1L,
+                                   "labels.multi: a separator or two or more label columns")
+  if (identical(lk, "hierarchical")) need(length(cfg$labels$levels) > 0L, "labels.levels: required for hierarchical labels (a column or a derivation rule per level)")
 
   # optional display name
   if (!is.null(cfg$project$name))

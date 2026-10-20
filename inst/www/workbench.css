@@ -40,3 +40,15 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .wb-nav button:not(.primary){background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 14px}
 .wb-help{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:var(--line);color:var(--ink);font-size:11px;cursor:help;margin-left:4px}
 .wb-placeholder{padding:30px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);background:#fff}
+.wb-table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+.wb-table th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line)}
+.wb-table td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.wb-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.wb-table select,.wb-table input[type=text]{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--card)}
+.wb-table button.ghost{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:6px;padding:4px 8px;cursor:pointer}
+.wb-panel{background:#eef2f7;border-radius:8px;padding:14px 16px}
+.wb-panel .wb-doc{white-space:pre-line;margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wb-screen .action{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wb-screen .action .note{color:var(--muted);font-size:13px}
+.wb-screen .flag{color:var(--warn)}
+.wb-screen .muted{color:var(--muted)} .wb-screen .small{font-size:13px}

@@ -122,13 +122,13 @@ wb_job_bar_ui <- function(js, lang = NULL) {
 }
 
 # Previous / Next bar at the bottom of every screen (not on settings / legacy)
-wb_nav_bar_ui <- function(screen, sub = "", lang = NULL) {
+wb_nav_bar_ui <- function(screen, sub = "", lang = NULL, note = "") {
   if (!screen %in% WB_STEPS) return(NULL)
   pv <- wb_nav_prev(screen, sub); nx <- wb_nav_next(screen, sub)
   shiny::tags$div(class = "wb-nav", id = "navbar",
     if (!is.null(pv)) shiny::tags$button(id = "wb_prev", onclick = .wb_go_js(pv$screen, pv$sub),
       i18n("nav.previous_to", wb_nav_title(pv, lang), lang = lang)) else shiny::tags$span(),
-    shiny::tags$span(class = "note"),
+    shiny::tags$span(class = "note", note),
     if (!is.null(nx)) shiny::tags$button(id = "wb_next", class = "primary", onclick = .wb_go_js(nx$screen, nx$sub),
       i18n("nav.next_to", wb_nav_title(nx, lang), lang = lang)) else shiny::tags$span())
 }
