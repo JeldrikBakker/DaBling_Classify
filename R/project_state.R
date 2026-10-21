@@ -1,8 +1,8 @@
 # R/project_state.R -- what the shell shows about the active project: the status card (sets, unique texts,
 # test texts seen in train, open flags, test-set uses) and the per-step status of the stepper. Read-only: it
 # never writes splits/ or data/processed/ (D-C5). Cheap enough to compute when a project is loaded.
-# Until task 10 builds the health check, "open flags" is 0 and "unique texts" is a direct count of the
-# normalised primary text of the train file. No side effects at source time.
+# Until task 10 part D builds the health check, "open flags" is 0; "unique texts" comes from the unit-table
+# manifest (part B). No side effects at source time.
 
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
@@ -32,21 +32,24 @@ lockbox_uses <- function(root) {
   length(unique(vapply(recs[keep], function(j) j$run_id %||% NA_character_, character(1))))
 }
 
-# distinct normalised primary texts of the train file (train + dev material), cached per file state.
-# Blank texts (NA, empty or white space only - the profile's own definition) are NOT texts: they are left out of
-# both the unique count and the total and reported apart, so the card and the task-01 profile agree on the denominator.
+# unique texts of the train file, read from the unit-table manifest (task 10 part B): never computed on the fly.
+# Blank texts (D-D1) are not texts: left out of both the unique count and the total and reported apart. The manifest
+# counts only when it was built for the CURRENT file content and mapping (sha256 cached per file size + mtime);
+# otherwise the card says "not yet computed" and offers the button that builds it (units_write_project, as a job).
+.ps_file_sha <- function(p) {
+  fi <- file.info(p); key <- paste("sha", p, fi$size, as.numeric(fi$mtime))
+  if (is.null(.ps_cache[[key]])) .ps_cache[[key]] <- digest::digest(file = p, algo = "sha256")
+  .ps_cache[[key]]
+}
 project_unique_texts <- function(cfg, root) {
+  none <- list(unique = NA_integer_, total = NA_integer_, blank = NA_integer_, computed = FALSE, overlap = NA_real_)
+  man <- tryCatch(units_manifest(cfg, root), error = function(e) NULL); s <- man$sets$train
   p <- tryCatch(proj_path(root, cfg$paths$train), error = function(e) NA_character_)
-  if (is.na(p) || !file.exists(p)) return(list(unique = NA_integer_, total = NA_integer_, blank = NA_integer_))
-  key <- paste(p, file.info(p)$size, as.numeric(file.info(p)$mtime))
-  if (!is.null(.ps_cache[[key]])) return(.ps_cache[[key]])
-  res <- tryCatch({
-    col <- proj_role_col(cfg, "primary")
-    x <- arrow::read_parquet(p, col_select = tidyselect::all_of(col))[[1]]
-    blank <- is.na(x) | !nzchar(trimws(x))
-    list(unique = length(unique(proj_normalise_text(x[!blank], proj_text_locale(cfg)))), total = sum(!blank), blank = sum(blank))
-  }, error = function(e) list(unique = NA_integer_, total = NA_integer_, blank = NA_integer_))
-  .ps_cache[[key]] <- res; res
+  if (is.null(s) || is.na(p) || !file.exists(p)) return(none)
+  if (!identical(s$file_sha256, .ps_file_sha(p)) || !identical(man$mapping_sha256, .units_mapping_hash(cfg)))
+    return(utils::modifyList(none, list(stale = TRUE)))
+  list(unique = as.integer(s$unique_texts), total = as.integer(s$nonblank_records), blank = as.integer(s$blank_records),
+       computed = TRUE, overlap = man$overlap_test_in_train$share %||% NA_real_)
 }
 
 project_status <- function(cfg, root) {
@@ -55,9 +58,10 @@ project_status <- function(cfg, root) {
   man <- tryCatch(jsonlite::read_json(file.path(sd, "manifest.json"), simplifyVector = FALSE), error = function(e) NULL)
   counts <- man$counts
   sealed <- !is.null(man$content_sha256$train) && !is.null(man$content_sha256$test)
-  overlap <- tryCatch({ tid <- arrow::read_parquet(file.path(sd, "test_ids.parquet"), col_select = "seen_in_train")
-                        mean(tid$seen_in_train) }, error = function(e) NA_real_)
   u <- project_unique_texts(cfg, root)
+  overlap <- if (!is.na(u$overlap)) u$overlap else
+    tryCatch({ tid <- arrow::read_parquet(file.path(sd, "test_ids.parquet"), col_select = "seen_in_train")
+               mean(tid$seen_in_train) }, error = function(e) NA_real_)
   enrich_f <- cfg$paths$class_enrich %||% ""
   has_enrich <- nzchar(enrich_f) && file.exists(proj_path(root, enrich_f))
   rd <- list.dirs(file.path(root, "runs"), recursive = FALSE)
@@ -72,6 +76,7 @@ project_status <- function(cfg, root) {
   list(loaded = TRUE, name = project_name(cfg), splits_sealed = sealed,
        sets = list(train = if (!is.null(counts)) counts$train + counts$dev else NA_integer_,
                    dev = counts$dev %||% NA_integer_, test = counts$test %||% NA_integer_),
-       unique = u$unique, total = u$total, blank = u$blank, overlap = overlap, flags = 0L,
+       unique = u$unique, total = u$total, blank = u$blank, units_computed = isTRUE(u$computed), units_stale = isTRUE(u$stale),
+       overlap = overlap, flags = 0L,
        lockbox = lockbox_uses(root), steps = st)
 }

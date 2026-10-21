@@ -25,3 +25,4 @@ config/*.yml
 # task 10: converted rds/RData sources and uploaded files are local working copies
 data/processed/_sources/
 data/uploads/
+data/processed/*/units/

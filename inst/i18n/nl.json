@@ -60,7 +60,11 @@
   "lockbox": "Testset gebruikt",
   "lockbox_value": "%s×",
   "none": "—",
-  "blank": "%s leeg"
+  "blank": "%s leeg",
+  "not_computed": "nog niet berekend",
+  "units_stale": "nog niet berekend (data of koppeling gewijzigd)",
+  "compute": "Berekenen",
+  "units_job": "Unieke teksten berekenen"
  },
  "nav": {
   "previous": "← Vorige",

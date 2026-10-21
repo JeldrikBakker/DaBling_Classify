@@ -52,6 +52,11 @@ server <- function(input, output, session) {
   # ---- the job timer: collect output, detect the end (isolate: polling must not retrigger itself) ----
   shiny::observe({ shiny::invalidateLater(700, session); shiny::isolate(job_poll(job, root)) })
   shiny::observeEvent(input$wb_job_cancel, job_cancel(job, root))
+  # the status card's "Compute": build the unit tables (data step) as the one background job
+  shiny::observeEvent(input$wb_units_compute, { c <- active_cfg(); if (is.null(c$.path)) return()
+    tryCatch(job_run(job, root, action = i18n("status.units_job", lang = lang()), owner = "units", fn = units_job,
+                     args = list(root = root, cfg_path = c$.path)),
+             wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
 
   # ---- navigation ----
   shiny::observeEvent(input$wb_goto, {

@@ -42,7 +42,8 @@ build_eval_table <- function(pred, truth, meta, topk = c(1L, 5L, 10L)) {
   }))
   macro_f1 <- mean(per$f1)
   weighted_f1 <- if (sum(per$support) > 0) sum(per$support * per$f1) / sum(per$support) else 0
-  list(n = nrow(d), n_classes = length(valid),
+  # n = number of evaluation records: on a unit table (task 10, D-D2) each row stands for n_sample records
+  list(n = if ("n_sample" %in% names(d)) sum(d$n_sample) else nrow(d), n_classes = length(valid),
        accuracy = acc, topk = as.list(topk_acc),
        macro_f1 = macro_f1, weighted_f1 = weighted_f1, per_division = per)
 }
@@ -50,7 +51,8 @@ build_eval_table <- function(pred, truth, meta, topk = c(1L, 5L, 10L)) {
 # Unweighted + weighted metric sets over the valid divisions.
 compute_metrics <- function(dd, valid_divisions = NULL, topk = c(1L, 5L, 10L)) {
   valid <- valid_divisions %||% txt_sort(unique(dd$true))
-  dd <- copy(dd); dd[, .w1 := 1]
+  # unweighted = every evaluation record counts once; a unit row counts for its n_sample records
+  dd <- copy(dd); if ("n_sample" %in% names(dd)) dd[, .w1 := n_sample] else dd[, .w1 := 1]
   list(valid_divisions = valid,
        unweighted = .metric_core(dd, valid, ".w1", topk),
        weighted   = .metric_core(dd, valid, "weight", topk))

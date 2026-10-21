@@ -60,7 +60,11 @@
   "lockbox": "Test set used",
   "lockbox_value": "%s×",
   "none": "—",
-  "blank": "%s blank"
+  "blank": "%s blank",
+  "not_computed": "not yet computed",
+  "units_stale": "not yet computed (data or mapping changed)",
+  "compute": "Compute",
+  "units_job": "Compute unique texts"
  },
  "nav": {
   "previous": "← Previous",

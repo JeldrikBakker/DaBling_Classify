@@ -64,7 +64,11 @@
   "lockbox": "Testset verwendet",
   "lockbox_value": "%s×",
   "none": "—",
-  "blank": "%s leer"
+  "blank": "%s leer",
+  "not_computed": "noch nicht berechnet",
+  "units_stale": "noch nicht berechnet (Daten oder Zuordnung geändert)",
+  "compute": "Berechnen",
+  "units_job": "Eindeutige Texte berechnen"
  },
  "nav": {
   "previous": "← Zurück",

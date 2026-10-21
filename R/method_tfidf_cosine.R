@@ -169,3 +169,6 @@ register_method("M2a_full_maxcode", "+ LLM keywords, notes and examples",
                   .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg),
                                       tok = .stem_tok(cfg), codes = cfg$.class_codes_m2a_full),
                 .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
+declare_methods(c("M1_nb", "M1_en", "M1_nb_maxcode", "M1_stem_maxcode", "M1_notes_maxcode", "M1_notes_incl_maxcode",
+                  "M2a_kw_maxcode", "M2a_full_maxcode"),
+                files = "method_tfidf_cosine.R", packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))

@@ -44,7 +44,7 @@ test_that("the stepper shows five steps plus Settings, with done/current/to do/b
 
 test_that("the status card shows sets, unique texts, overlap, open flags and the test-set counter with its help", {
   ps <- list(loaded = TRUE, sets = list(train = 440746L, dev = 44080L, test = 110182L), unique = 286587L, total = 440746L,
-             overlap = 0.39, flags = 2L, lockbox = 14L)
+             units_computed = TRUE, overlap = 0.39, flags = 2L, lockbox = 14L)
   h <- html(wb_status_card_ui(ps))
   for (t in c("train 440,746 · dev 44,080 · test 110,182", "locked", "286,587 / 440,746", "39%", "Test set used", "14×", "Open flags"))
     expect_match(h, t, fixed = TRUE)
@@ -66,6 +66,8 @@ test_that("project_status derives the sets, uniqueness, overlap and step states 
   expect_true(ps$loaded); expect_true(ps$splits_sealed); expect_equal(ps$sets$test, ps$sets$test)
   m <- jsonlite::read_json(file.path(p$root, "splits", "manifest.json"))
   expect_equal(ps$sets$train, m$counts$train + m$counts$dev); expect_equal(ps$sets$dev, m$counts$dev)
+  expect_true(is.na(ps$unique)); expect_false(ps$units_computed)                 # task 10 B: counts come from the units manifest only
+  p$cfg$project <- list(name = "fx"); units_write_project(p$cfg, p$root); ps <- project_status(p$cfg, p$root)
   expect_true(ps$unique <= ps$total && ps$unique > 0); expect_true(ps$overlap >= 0 && ps$overlap <= 1)
   expect_identical(ps$steps$data, "done"); expect_identical(ps$steps$enrich, "todo"); expect_identical(ps$steps$results, "todo")
   unlink(file.path(p$root, "splits", "manifest.json"))                           # no sealed splits -> later steps blocked
@@ -97,14 +99,15 @@ test_that("blank texts are not unique texts: left out of the count and the total
   r <- tempfile("blank"); dir.create(r)
   arrow::write_parquet(data.frame(id = 1:8, txt = c("Salg av seil.", "salg av seil", "SALG  AV SEIL!", "Annet", NA, "", "   ", "Annet."),
                                   stringsAsFactors = FALSE), file.path(r, "t.parquet"))
-  cfg <- list(paths = list(train = "t.parquet"), data = list(id_col = "id", text_roles = list(primary = "txt")), language = list(code = "nb"))
-  u <- project_unique_texts(cfg, r)
+  cfg <- list(project = list(name = "blank"), paths = list(train = "t.parquet"), data = list(id_col = "id", text_roles = list(primary = "txt")),
+              labels = list(labelled = FALSE), language = list(code = "nb"))
+  units_write_project(cfg, r); u <- project_unique_texts(cfg, r)
   expect_equal(u$total, 5L); expect_equal(u$blank, 3L); expect_equal(u$unique, 2L)       # "salg av seil" and "annet"
   h <- html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = u$unique, total = u$total,
-                                   blank = u$blank, overlap = 0.1, flags = 0L, lockbox = 0L)))
+                                   blank = u$blank, units_computed = TRUE, overlap = 0.1, flags = 0L, lockbox = 0L)))
   expect_match(h, "2 / 5", fixed = TRUE); expect_match(h, "3 blank", fixed = TRUE)
-  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L,
+  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L, units_computed = TRUE,
                                           overlap = 0.1, flags = 0L, lockbox = 0L), "nl")), "3 leeg", fixed = TRUE)
-  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L,
+  expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L, units_computed = TRUE,
                                            overlap = 0.1, flags = 0L, lockbox = 0L), "de")), "3 leer", fixed = TRUE)
 })

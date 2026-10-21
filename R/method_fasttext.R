@@ -91,3 +91,4 @@ predict_m3 <- function(model, docs, top_k = 10L) {
 
 register_method("M3_fasttext", "fastText, supervised",
                 fit_m3, predict_m3, needs_labels = TRUE, needs_llm = FALSE)
+declare_methods("M3_fasttext", files = "method_fasttext.R", packages = c("fastText", "jsonlite"))

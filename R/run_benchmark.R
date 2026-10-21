@@ -43,21 +43,6 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     test_path  <- samp_one(test_path,  file.path(run$dir, "sample_test.parquet"))
   }
 
-  # read the id + the text-role columns from config, map id -> internal orgnr, and build the document
-  # text with the project's rule (proj_doc_text); the variant selects which roles are concatenated.
-  id_col <- proj_id_col(cfg)
-  role_cols <- Filter(Negate(is.null),
-                      setNames(lapply(c("primary","secondary","name"),
-                                      function(r) proj_role_col(cfg, r)), c("primary","secondary","name")))
-  load_text <- function(path) {
-    d <- as.data.table(read_parquet(path,
-           col_select = tidyselect::all_of(c(id_col, unlist(role_cols, use.names = FALSE)))))
-    setnames(d, id_col, "orgnr")
-    vals <- lapply(role_cols, function(col) d[[col]])
-    d[, text := proj_doc_text(cfg, vals, text_variant)]
-    d[, .(orgnr, text)]
-  }
-
   # ---- splits + valid divisions (D-B7 exclusion) ----
   # Full-mode splits + class text are project-scoped so a second project cannot clobber the first's.
   # cfg$paths$splits / cfg$paths$class_text default to the historical shared locations, so the
@@ -114,8 +99,25 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   }
   log_stage(run, "class_text", proc.time()[["elapsed"]] - t)
 
-  # ---- document text tables ----
-  train_text <- load_text(train_path); test_text <- load_text(test_path)
+  # ---- the unit tables (task 10 part B, D-D2): unique raw text-role tuples with weights, built in memory ----
+  # The document text of every record comes through its unit (the same function of the same role values).
+  # D-D5: a stored artefact for the same file content must equal this build (fatal HARD CHECK otherwise).
+  t <- proc.time()[["elapsed"]]
+  rec_train <- proj_read_records(cfg, train_path); rec_test <- proj_read_records(cfg, test_path)
+  ub_train <- units_build(cfg, rec_train); ub_test <- units_build(cfg, rec_test)
+  units_status <- if (mode == "full") c(train = units_verify(cfg, root, "train", ub_train, train_path),
+                                        test  = units_verify(cfg, root, "test",  ub_test,  test_path)) else c(train = "sample", test = "sample")
+  train_text <- units_record_text(cfg, ub_train, text_variant, rec_train); test_text <- units_record_text(cfg, ub_test, text_variant, rec_test)
+  rm(rec_train, rec_test)
+  # train_count (records in the train file with the same normalised primary text); seen = train_count > 0 must
+  # reproduce the sealed D-B1 flag for every test record (HARD CHECK)
+  tc_u <- units_train_count(ub_test$units, ub_train$units)
+  test_tc <- data.table(orgnr = ub_test$members$orgnr, train_count = tc_u[match(ub_test$members$unit_id, ub_test$units$unit_id)])
+  chk <- merge(sp$test[, .(orgnr, seen_in_train)], test_tc, by = "orgnr")
+  if (nrow(chk) != nrow(sp$test) || any((chk$train_count > 0L) != chk$seen_in_train))
+    stop(sprintf("HARD CHECK failed: train_count > 0 differs from the sealed seen_in_train flag for %d of %d test records",
+                 sum((chk$train_count > 0L) != chk$seen_in_train) + abs(nrow(sp$test) - nrow(chk)), nrow(sp$test)), call. = FALSE)
+  log_stage(run, "units", proc.time()[["elapsed"]] - t)
   train_core <- merge(sp$train[split == "train" & div2 %in% valid_div], train_text, by = "orgnr")
   dev_valid  <- merge(sp$train[split == "dev"   & div2 %in% valid_div], train_text, by = "orgnr")
   cfg$.tuning <- list(docs = dev_valid[, .(doc_id = orgnr, text)], labels = dev_valid$div2)
@@ -140,7 +142,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   } else {
     sub_docs <- merge(sub$subsample, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
   }
-  pred <- canonicalise_predictions(method$predict(model, sub_docs, top_k = 10L))   # D-C2
+  pred <- predict_units(method, model, sub_docs, top_k = 10L)   # D-C2; one prediction per distinct text, expanded
   code_universe <- setdiff(txt_sort(unique(c(sp$train$div2, sp$test$div2))), excl)
   validate_contract(pred, valid_codes = code_universe)
   write_parquet(pred, file.path(run$dir, "predictions.parquet"))
@@ -151,12 +153,12 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   if (is.na(predict_text)) {
     log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid", regression = regression)
     full_valid <- merge(sp$test[div2 %in% valid_div], test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
-    pred_full <- canonicalise_predictions(method$predict(model, full_valid, top_k = 10L))
+    pred_full <- predict_units(method, model, full_valid, top_k = 10L)
     write_parquet(pred_full, file.path(run$dir, "predictions_full.parquet"))
     excl_recs <- sp$test[div2 %in% excl]
     if (nrow(excl_recs)) {
       excl_docs <- merge(excl_recs, test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
-      pred_excl <- canonicalise_predictions(method$predict(model, excl_docs, top_k = 1L))
+      pred_excl <- predict_units(method, model, excl_docs, top_k = 1L)
       write_parquet(pred_excl[rank == 1L, .(doc_id, code, score)], file.path(run$dir, "predictions_excluded.parquet"))
     }
   } else pred_full <- pred
@@ -168,12 +170,19 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   topk <- as.integer(cfg$eval$topk %||% c(1L, 5L, 10L))
   truth <- sub$subsample[, .(doc_id = orgnr, true_code = div2)]
   meta  <- sub$subsample[, .(doc_id = orgnr, weight, seen_in_train)]
-  dd <- build_eval_table(pred, truth, meta, topk)
-  mets <- compute_metrics_strata(dd, valid_div, topk)
+  dd <- build_eval_table(pred, truth, meta, topk)                     # per evaluation record (bootstrap, calibration, artefacts)
+  dd_u <- build_eval_table_units(pred, sub_docs, truth, meta, topk)   # per unit: (text, truth, seen), weight = sum of record weights
+  mets <- compute_metrics_strata(dd_u, valid_div, topk)               # the reported metrics come from the unit table
+  # equal up to the order of summation: relative difference |a - b| / max(1, |b|) <= 1e-12 (weighted counts reach
+  # ~1e5, where one unit in the last place is ~1e-11 in absolute terms)
+  ud <- metrics_diff(mets, compute_metrics_strata(dd, valid_div, topk)); unit_diff <- ud$abs
+  if (is.na(ud$rel) || ud$rel > 1e-12)
+    stop(sprintf("HARD CHECK failed: metrics on the unit table differ from the metrics on the records (max relative diff %s at %s)",
+                 format(ud$rel), ud$key), call. = FALSE)
   boot <- bootstrap_metrics(dd, valid_div, B = as.integer(cfg$bootstrap$B),
                             seed = cfg$bootstrap$seed, topk = topk)
 
-  dev_pred <- canonicalise_predictions(method$predict(model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L))
+  dev_pred <- predict_units(method, model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L)
   dev_tab <- merge(dev_pred[rank == 1L, .(doc_id, score, pred = code)],
                    dev_valid[, .(doc_id = orgnr, true = div2)], by = "doc_id")
   dev_cal  <- data.table(score = dev_tab$score,
@@ -210,6 +219,13 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
           coverage_at_95 = cov$coverage_at_95, coverage_at_90 = cov$coverage_at_90), "eval_calibration.json")
   write_parquet(cov$curve, file.path(run$dir, "coverage_curve.parquet"))
   write_parquet(dd, file.path(run$dir, "eval_docs.parquet"))
+  write_parquet(dd_u[, !"text"], file.path(run$dir, "eval_units.parquet"))
+  wj(list(version = UNITS_VERSION, artefact = as.list(units_status),
+          train_file = list(records = nrow(ub_train$members), units = nrow(ub_train$units)),
+          test_file = list(records = nrow(ub_test$members), units = nrow(ub_test$units)),
+          eval_records = nrow(dd), eval_units = nrow(dd_u), predicted_texts_eval = attr(pred, "n_units"),
+          predicted_texts_full = attr(pred_full, "n_units") %||% NA, max_abs_diff_units_vs_records = unit_diff, max_rel_diff_units_vs_records = ud$rel, max_rel_diff_key = ud$key,
+          fit_weights = method$fit_weights %||% "expand"), "eval_units.json")
   write_parquet(dd[, .(w = sum(weight)), by = .(true, pred1)], file.path(run$dir, "confusion.parquet"))
   write_parquet(mets$overall$weighted$per_division, file.path(run$dir, "per_division.parquet"))
   if (!is.null(model$best_cost)) wj(list(best_cost = model$best_cost, cost_grid = model$cost_grid,

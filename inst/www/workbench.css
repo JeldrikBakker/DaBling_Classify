@@ -52,3 +52,4 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .wb-screen .action .note{color:var(--muted);font-size:13px}
 .wb-screen .flag{color:var(--warn)}
 .wb-screen .muted{color:var(--muted)} .wb-screen .small{font-size:13px}
+.wb-status .wb-mini{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--card);padding:1px 8px;cursor:pointer}

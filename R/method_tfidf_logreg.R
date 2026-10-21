@@ -93,3 +93,4 @@ predict_m0b <- function(model, docs, top_k = 10L) {
 
 register_method("M0b_tfidf_logreg", "Logistic regression on TF-IDF",
                 fit_m0b, predict_m0b, needs_labels = TRUE, needs_llm = FALSE)
+declare_methods("M0b_tfidf_logreg", files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "LiblineaR", "SparseM", "stringi"))

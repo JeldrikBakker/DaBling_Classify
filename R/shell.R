@@ -90,7 +90,11 @@ wb_status_card_ui <- function(ps, lang = NULL) {
       paste0(i18n("status.sets_value", nn(ps$sets$train), nn(ps$sets$dev), nn(ps$sets$test), lang = lang),
              " (", i18n("status.locked", lang = lang), ")")), wb_help("help.sets", lang)),
     shiny::tags$span(i18n("status.unique", lang = lang), ": ",
-      shiny::tags$b(i18n("status.unique_value", nn(ps$unique), nn(ps$total), lang = lang)),
+      if (!isTRUE(ps$units_computed)) shiny::tagList(
+        shiny::tags$b(i18n(if (isTRUE(ps$units_stale)) "status.units_stale" else "status.not_computed", lang = lang)), " ",
+        shiny::tags$button(id = "wb_units_btn", class = "wb-mini", onclick = "Shiny.setInputValue('wb_units_compute', Math.random(), {priority: 'event'})",
+                           i18n("status.compute", lang = lang)))
+      else shiny::tags$b(i18n("status.unique_value", nn(ps$unique), nn(ps$total), lang = lang)),
       if (!is.null(ps$blank) && !is.na(ps$blank) && ps$blank > 0)
         shiny::tags$span(class = "blank", paste0(" · ", i18n("status.blank", nn(ps$blank), lang = lang))),
       wb_help("help.unique", lang)),
