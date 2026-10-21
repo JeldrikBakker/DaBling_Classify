@@ -172,10 +172,11 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   meta  <- sub$subsample[, .(doc_id = orgnr, weight, seen_in_train)]
   dd <- build_eval_table(pred, truth, meta, topk)                     # per evaluation record (bootstrap, calibration, artefacts)
   dd_u <- build_eval_table_units(pred, sub_docs, truth, meta, topk)   # per unit: (text, truth, seen), weight = sum of record weights
-  mets <- compute_metrics_strata(dd_u, valid_div, topk)               # the reported metrics come from the unit table
-  # equal up to the order of summation: relative difference |a - b| / max(1, |b|) <= 1e-12 (weighted counts reach
-  # ~1e5, where one unit in the last place is ~1e-11 in absolute terms)
-  ud <- metrics_diff(mets, compute_metrics_strata(dd, valid_div, topk)); unit_diff <- ud$abs
+  # Reported metrics: on the expanded records (byte-identical to the references; reviewer decision (b), D-D6). The same
+  # metrics on the unit table are computed in every run and must agree up to the order of summation: relative
+  # difference |a - b| / max(1, |b|) <= 1e-12 (weighted counts reach ~1e5, where one unit in the last place is ~1e-11).
+  mets <- compute_metrics_strata(dd, valid_div, topk)
+  ud <- metrics_diff(compute_metrics_strata(dd_u, valid_div, topk), mets); unit_diff <- ud$abs
   if (is.na(ud$rel) || ud$rel > 1e-12)
     stop(sprintf("HARD CHECK failed: metrics on the unit table differ from the metrics on the records (max relative diff %s at %s)",
                  format(ud$rel), ud$key), call. = FALSE)
