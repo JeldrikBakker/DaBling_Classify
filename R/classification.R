@@ -122,6 +122,9 @@ classification_label_counts <- function(cfg, root = cfg$.root) {
 }
 classification_validate <- function(cfg, skel, counts) {
   if (!nrow(skel$codes) || !nrow(counts)) return(list(checked = FALSE))
+  # a skeleton built from the data comes from the TRAIN file: codes that occur only in test are not "outside the
+  # classification" but test-only codes (the health check reports those separately), so only train material is checked
+  if (identical(skel$source, "from_data")) counts <- counts[role %in% c("train", "to_split")]
   tot <- counts[, .(n = sum(n)), by = code]
   excl_raw <- unique(c(unlist(cfg$labels$exclude_codes), unlist(cfg$eval$exclude_divisions)))
   not_class <- tot[code %in% excl_raw | proj_target(cfg, code) %in% excl_raw]

@@ -119,6 +119,7 @@ splits_load <- function(cfg, dir = file.path(cfg$.root, "splits"),
                         train_path = file.path(cfg$.root, cfg$paths$train),
                         test_path  = file.path(cfg$.root, cfg$paths$test)) {
   m <- .splits_manifest(dir)
+  if (identical(m$layout, "pooled")) return(.splits_load_pooled(cfg, dir, m, train_path, test_path))
   want <- m$content_sha256
   if (is.null(want$train) || is.null(want$dev) || is.null(want$test))
     stop("SPLITS: ", dir, "/manifest.json has no content_sha256 (unsealed). Run splits_seal() once, or create a ",
@@ -139,9 +140,31 @@ splits_load <- function(cfg, dir = file.path(cfg$.root, "splits"),
   list(train = tr, test = te, manifest = m, out_dir = dir, seen_share = mean(te$seen_in_train))
 }
 
-# the evaluation subsample is recomputed in memory (same RNG use as before) and must equal the sealed file
+# a setup version (task 10 part D) whose records were reassigned across the two files: both files are read, every
+# record gets its set from the version's id lists, and the id lists must match their sealed content hashes
+.splits_load_pooled <- function(cfg, dir, m, train_path, test_path) {
+  want <- m$content_sha256
+  fail <- function(what, got, exp) stop(sprintf("SPLITS INTEGRITY: %s differs from the sealed manifest in %s\n  expected %s\n  got      %s",
+                                                what, dir, exp, got), call. = FALSE)
+  all <- rbind(.read_split_cols(train_path, cfg), .read_split_cols(test_path, cfg))
+  if (anyDuplicated(all$orgnr)) stop("SPLITS: record ids are not unique across the train and test file (pooled version)", call. = FALSE)
+  ids <- lapply(c(train = "train", dev = "dev"), function(n) .read_ids(dir, n)$orgnr); tid <- .read_ids(dir, "test")
+  for (n in c("train", "dev")) { h <- .content_hash(data.table(orgnr = ids[[n]])); if (!identical(h, want[[n]])) fail(paste(n, "ids"), h, want[[n]]) }
+  h <- .content_hash(tid[, .(orgnr, div2, seen_in_train)]); if (!identical(h, want$test)) fail("test_ids.parquet", h, want$test)
+  miss <- setdiff(c(ids$train, ids$dev, tid$orgnr), all$orgnr); if (length(miss)) fail("ids not found in the data", length(miss), 0)
+  tr <- all[orgnr %in% c(ids$train, ids$dev)][, split := fifelse(orgnr %in% ids$dev, "dev", "train")]
+  te <- all[match(tid$orgnr, orgnr)]
+  if (!identical(te$div2, tid$div2)) fail("test labels (target rule) vs test_ids.parquet", "differ", "equal")
+  te[, seen_in_train := tid$seen_in_train]
+  list(train = tr, test = te, manifest = m, out_dir = dir, seen_share = mean(te$seen_in_train))
+}
+
+# the evaluation subsample is recomputed in memory (same RNG use as before) and must equal the sealed file; a setup
+# version with its own evaluation-sample rule (minimum per class) records it in the manifest
 splits_eval_subsample <- function(cfg, sp, valid_div, dir = sp$out_dir) {
-  sub <- make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = NULL)
+  es <- sp$manifest$eval_sample
+  sub <- if (is.null(es)) make_eval_subsample(cfg, sp$test[div2 %in% valid_div], out_dir = NULL)
+         else make_eval_subsample_min(cfg, sp$test[div2 %in% valid_div], es$target, es$min_per_class, sp$manifest$seed %||% cfg$run$seed)
   want <- sp$manifest$content_sha256$eval_subsample
   if (is.null(want)) stop("SPLITS: manifest in ", dir, " has no content_sha256$eval_subsample (unsealed).", call. = FALSE)
   got <- .content_hash(sub$subsample)

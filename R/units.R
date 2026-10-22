@@ -174,6 +174,7 @@ units_verify <- function(cfg, root, role, b, file_path) {
 # their input order (each record gets its text's ranked rows). Equal to canonicalise(method$predict(records))
 # because every registered method predicts each document independently (tested for all methods).
 predict_units <- function(method, model, docs, top_k = 10L) {
+  if (!nrow(docs)) { out <- data.table(doc_id = docs$doc_id, code = character(), score = numeric(), rank = integer()); attr(out, "n_units") <- 0L; return(out) }
   u <- unique(docs$text); ui <- match(docs$text, u)
   ud <- data.table(doc_id = sprintf("u%09d", seq_along(u)), text = u)
   pu <- canonicalise_predictions(method$predict(model, ud, top_k = top_k))

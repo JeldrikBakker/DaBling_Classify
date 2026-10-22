@@ -100,7 +100,7 @@ wb_status_card_ui <- function(ps, lang = NULL) {
       wb_help("help.unique", lang)),
     shiny::tags$span(i18n("status.overlap", lang = lang), ": ", shiny::tags$b(class = "flag", ov), wb_help("help.overlap", lang)),
     shiny::tags$span(i18n("status.flags", lang = lang), ": ",
-      shiny::tags$b(class = if ((ps$flags %||% 0L) > 0) "flag", nn(ps$flags)), wb_help("help.flags", lang)),
+      shiny::tags$b(class = if (isTRUE(ps$flags > 0)) "flag", nn(ps$flags)), wb_help("help.flags", lang)),
     shiny::tags$span(i18n("status.lockbox", lang = lang), ": ",
       shiny::tags$b(id = "lockcount", i18n("status.lockbox_value", nn(ps$lockbox), lang = lang)), wb_help("help.lockbox", lang)))
 }
@@ -126,14 +126,14 @@ wb_job_bar_ui <- function(js, lang = NULL) {
 }
 
 # Previous / Next bar at the bottom of every screen (not on settings / legacy)
-wb_nav_bar_ui <- function(screen, sub = "", lang = NULL, note = "") {
+wb_nav_bar_ui <- function(screen, sub = "", lang = NULL, note = "", next_js = NULL) {
   if (!screen %in% WB_STEPS) return(NULL)
   pv <- wb_nav_prev(screen, sub); nx <- wb_nav_next(screen, sub)
   shiny::tags$div(class = "wb-nav", id = "navbar",
     if (!is.null(pv)) shiny::tags$button(id = "wb_prev", onclick = .wb_go_js(pv$screen, pv$sub),
       i18n("nav.previous_to", wb_nav_title(pv, lang), lang = lang)) else shiny::tags$span(),
     shiny::tags$span(class = "note", note),
-    if (!is.null(nx)) shiny::tags$button(id = "wb_next", class = "primary", onclick = .wb_go_js(nx$screen, nx$sub),
+    if (!is.null(nx)) shiny::tags$button(id = "wb_next", class = "primary", onclick = next_js %||% .wb_go_js(nx$screen, nx$sub),
       i18n("nav.next_to", wb_nav_title(nx, lang), lang = lang)) else shiny::tags$span())
 }
 

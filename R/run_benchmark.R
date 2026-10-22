@@ -56,7 +56,9 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   excl <- cfg$eval$exclude_divisions %||% character()
   if (mode == "full") {
     splits_dir <- file.path(root, cfg$paths$splits %||% "splits")
-    if (!is.null(splits_version)) splits_dir <- file.path(splits_dir, "versions", splits_version)
+    # the version locked on screen 1B (cfg$setup) unless the caller names one; "v1" = the canonical set
+    splits_version <- splits_version %||% cfg$setup$splits_version
+    if (!is.null(splits_version) && !identical(splits_version, "v1")) splits_dir <- file.path(splits_dir, "versions", splits_version)
     sp <- splits_load(cfg, dir = splits_dir, train_path = train_path, test_path = test_path)
     all_truth <- txt_sort(unique(sp$test$div2))
     valid_div <- setdiff(cfg$eval$valid_divisions %||% all_truth, excl)
@@ -109,11 +111,18 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                                         test  = units_verify(cfg, root, "test",  ub_test,  test_path)) else c(train = "sample", test = "sample")
   train_text <- units_record_text(cfg, ub_train, text_variant, rec_train); test_text <- units_record_text(cfg, ub_test, text_variant, rec_test)
   rm(rec_train, rec_test)
+  if (identical(sp$manifest$layout, "pooled")) {        # a setup version that reassigned records across the files
+    train_text <- test_text <- rbind(train_text, test_text)
+  }
   # train_count (records in the train file with the same normalised primary text); seen = train_count > 0 must
   # reproduce the sealed D-B1 flag for every test record (HARD CHECK)
-  tc_u <- units_train_count(ub_test$units, ub_train$units)
-  test_tc <- data.table(orgnr = ub_test$members$orgnr, train_count = tc_u[match(ub_test$members$unit_id, ub_test$units$unit_id)])
-  chk <- merge(sp$test[, .(orgnr, seen_in_train)], test_tc, by = "orgnr")
+  # (counted over the records of the version's train set incl. dev; for version 1 that is the whole train file)
+  rec_key <- rbind(data.table(file = "train", orgnr = ub_train$members$orgnr, text_key = ub_train$units$text_key[match(ub_train$members$unit_id, ub_train$units$unit_id)]),
+                   data.table(file = "test",  orgnr = ub_test$members$orgnr,  text_key = ub_test$units$text_key[match(ub_test$members$unit_id, ub_test$units$unit_id)]))
+  pooled <- identical(sp$manifest$layout, "pooled")     # ids are unique across the files only where a version requires it
+  tk_train <- rec_key[(pooled | file == "train") & orgnr %in% sp$train$orgnr, .(train_count = .N), by = text_key]
+  test_tc <- rec_key[(pooled | file == "test") & orgnr %in% sp$test$orgnr][, train_count := tk_train$train_count[match(text_key, tk_train$text_key)]][is.na(train_count), train_count := 0L]
+  chk <- merge(sp$test[, .(orgnr, seen_in_train)], test_tc[, .(orgnr, train_count)], by = "orgnr")
   if (nrow(chk) != nrow(sp$test) || any((chk$train_count > 0L) != chk$seen_in_train))
     stop(sprintf("HARD CHECK failed: train_count > 0 differs from the sealed seen_in_train flag for %d of %d test records",
                  sum((chk$train_count > 0L) != chk$seen_in_train) + abs(nrow(sp$test) - nrow(chk)), nrow(sp$test)), call. = FALSE)

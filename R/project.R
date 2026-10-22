@@ -128,6 +128,18 @@ validate_project <- function(cfg) {
                                    "labels.multi: a separator or two or more label columns")
   if (identical(lk, "hierarchical")) need(length(cfg$labels$levels) > 0L, "labels.levels: required for hierarchical labels (a column or a derivation rule per level)")
 
+  # task 10 part D: evaluation rules, information policy, setup lock
+  pol <- cfg$policy$information
+  if (!is.null(pol)) {
+    need(pol %in% c("research", "production"), "policy.information: research | production")
+    # v2 rule 6: under the research policy no identifying field enters the model input
+    dv <- as.character(unlist(cfg$text$variants[[cfg$text$default_variant %||% ""]]))
+    if (identical(pol, "research")) need(!"name" %in% dv, "policy.information research: the default text variant may not use the name / identifier role (production only)")
+  }
+  if (!is.null(cfg$eval$levels_used)) need(cfg$eval$levels_used %in% c("target_only", "target_and_below", "all"), "eval.levels_used: target_only | target_and_below | all")
+  if (!is.null(cfg$reference_use)) need(all(vapply(cfg$reference_use, function(x) is.logical(x) && length(x) == 1L, logical(1))), "reference_use: true/false per use (lookup, example_pool, extra_train)")
+  if (isTRUE(cfg$setup$locked)) need(has(cfg$setup$splits_version) && has(cfg$setup$test_sha256), "setup.locked: needs setup.splits_version and setup.test_sha256")
+
   # optional display name
   if (!is.null(cfg$project$name))
     need(is.character(cfg$project$name) && length(cfg$project$name) == 1L && nzchar(trimws(cfg$project$name)),

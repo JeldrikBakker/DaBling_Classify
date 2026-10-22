@@ -54,3 +54,14 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .wb-screen .muted{color:var(--muted)} .wb-screen .small{font-size:13px}
 .wb-status .wb-mini{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--card);padding:1px 8px;cursor:pointer}
 .wb-radio{font-weight:400;margin:3px 0;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wb-flags{list-style:none;padding:0;margin:12px 0 0;max-width:80ch}
+.wb-flags li{padding:6px 0;border-bottom:1px solid var(--line)}
+.wb-flags li small{display:block;color:var(--muted);margin-left:20px}
+.wb-flags .f{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
+.wb-flags .f.red{background:var(--bad)} .wb-flags .f.amber{background:var(--warn)} .wb-flags .f.green{background:var(--ok)} .wb-flags .f.grey{background:var(--line)}
+.wb-screen .primary.action-button{background:var(--accent);color:#fff;border:0}
+.wb-pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#e6f4ef;color:var(--ok)}
+.wb-form label{display:block;margin:6px 0}
+.wb-form input[type=text],.wb-form input[type=number],.wb-form select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--card)}
+.wb-inline input[type=number]{width:110px}
+.wb-table label,.wb-form .checkbox label,.wb-form .radio label{font-weight:400}

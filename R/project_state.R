@@ -77,6 +77,6 @@ project_status <- function(cfg, root) {
        sets = list(train = if (!is.null(counts)) counts$train + counts$dev else NA_integer_,
                    dev = counts$dev %||% NA_integer_, test = counts$test %||% NA_integer_),
        unique = u$unique, total = u$total, blank = u$blank, units_computed = isTRUE(u$computed), units_stale = isTRUE(u$stale),
-       overlap = overlap, flags = 0L,
+       overlap = overlap, flags = tryCatch(health_open_flags(health_read(cfg, root)), error = function(e) NA_integer_),
        lockbox = lockbox_uses(root), steps = st)
 }

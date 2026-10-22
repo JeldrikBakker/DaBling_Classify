@@ -113,7 +113,8 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
                    shiny::actionButton(ns("add_db"), i18n("data.connect_db", lang = l)),
                    shiny::span(class = "note", i18n("data.formats", lang = l))),
         shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block,
-        .data_cls_ui(c, sc$cls, ns, l, isTRUE(st$show_all)))
+        .data_cls_ui(c, sc$cls, ns, l, isTRUE(st$show_all)),
+        { if (!is.null(job)) job$tick; wb_health_ui(c, root, ns, l, busy = !is.null(job) && job_busy(job)) })
     })
 
     # ---- file rows: role, reference period/version, replace, remove ----
@@ -262,6 +263,12 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
       tryCatch(commit(description_add(c, p, input$d_kind, root)), error = fail) })
     shiny::observeEvent(input$desc_remove, { tryCatch(commit(description_remove(cfg(), as.integer(input$desc_remove$i))), error = fail) })
 
+    # ---- data health: the check runs as the one background job; the page re-reads its result when the job ends ----
+    shiny::observeEvent(input$health_run, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
+      tryCatch(job_run(job, root, action = i18n("health.job", lang = L()), owner = "health", fn = health_job,
+                       args = list(root = root, cfg_path = c$.path)),
+               wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
+
     list(saved = shiny::reactive(st$saved))
   })
 }
@@ -331,4 +338,20 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
         shiny::h2(i18n("data.descriptions", lang = l), wb_help("data.descriptions_help", l)), desc_tbl,
         shiny::div(class = "action", shiny::actionButton(ns("desc_add"), i18n("data.desc_add", lang = l)))),
       class_tbl))
+}
+
+# ---- the data-health block (task 10 part D): button + the flag list of the stored result ----------------------------
+.health_fmt <- function(x) if (is.numeric(x)) format(x, big.mark = ",", scientific = FALSE, trim = TRUE) else as.character(x)
+wb_health_flag_ui <- function(f, l) {
+  pr <- lapply(f$params, .health_fmt)               # a text may use only some of the parameters (positional %n$s)
+  tx <- function(key) suppressWarnings(do.call(i18n, c(list(key), pr, list(lang = l))))
+  shiny::tags$li(shiny::tags$span(class = paste("f", f$level)), tx(f$key), shiny::tags$small(tx(paste0(f$key, "_why"))))
+}
+wb_health_ui <- function(c, root, ns, l, busy = FALSE) {
+  h <- tryCatch(health_read(c, root), error = function(e) NULL)
+  shiny::tagList(shiny::h2(i18n("health.title", lang = l)),
+    shiny::div(class = "action", shiny::tags$button(id = ns("health_run"), class = "btn btn-default action-button primary", disabled = if (busy) NA else NULL,
+                                                    i18n("health.run", lang = l)),
+               shiny::span(class = "note", if (is.null(h)) i18n("health.note", lang = l) else i18n("health.done", h$created, lang = l))),
+    if (!is.null(h)) shiny::tags$ul(class = "wb-flags", id = ns("flags"), lapply(h$flags, wb_health_flag_ui, l = l)))
 }

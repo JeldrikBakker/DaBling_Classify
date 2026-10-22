@@ -20,6 +20,7 @@ ui <- function(request) {
     # the earlier modules live in ONE static container (shown on demand) so their inputs, logs and start-up choices survive
     # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
     shinyjs::hidden(shiny::tags$div(id = "wb_data", data_ui("data"))),
+    shinyjs::hidden(shiny::tags$div(id = "wb_setup", setup_ui("setup"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
@@ -79,21 +80,28 @@ server <- function(input, output, session) {
   output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
   output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job), lang()) })
   output$wb_navbar <- shiny::renderUI({
+    on_setup <- identical(nav$screen, "data") && identical(cur_sub(), "setup")
     nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))
-      i18n("data.saved_as", sub(paste0(root, "/"), "", active_cfg()$.path, fixed = TRUE), lang = lang()) else ""
-    wb_nav_bar_ui(nav$screen, cur_sub(), lang(), note = nt) })
+      i18n("data.saved_as", sub(paste0(root, "/"), "", active_cfg()$.path, fixed = TRUE), lang = lang())
+      else if (on_setup) i18n("setup.next_note", lang = lang()) else ""
+    # Next on Setup locks the setup first (the module navigates on success)
+    wb_nav_bar_ui(nav$screen, cur_sub(), lang(), note = nt,
+                  next_js = if (on_setup) "Shiny.setInputValue('wb_setup_next', Math.random(), {priority: 'event'})") })
 
   shiny::observe(shinyjs::toggle("wb_legacy", condition = identical(nav$screen, "legacy")))
   shiny::observe(shinyjs::toggle("wb_settings", condition = identical(nav$screen, "settings")))
   shiny::observe(shinyjs::toggle("wb_data", condition = identical(nav$screen, "data") && identical(cur_sub(), "data")))
+  shiny::observe(shinyjs::toggle("wb_setup", condition = identical(nav$screen, "data") && identical(cur_sub(), "setup")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
-    if (identical(scr, "data") && identical(cur_sub(), "data")) NULL     # screen 1 Data: the static container above
+    if (identical(scr, "data")) NULL     # screen 1 Data and Setup: the static containers above
     else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
     else NULL    # settings and legacy: static containers above
   })
 
   data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang)
+  setup_server("setup", root = root, job = job, active_cfg = active_cfg, lang = lang,
+               next_trigger = shiny::reactive(input$wb_setup_next), goto = function(scr) nav$screen <- scr)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)
   project_server("project", root = root, job = job, active_cfg = active_cfg)
   enrichment_server("enrich", root = root, job = job)
