@@ -41,6 +41,9 @@ test_that("CLI-core and GUI runs are identical on the synthetic fixture (M0a, M1
   # D-C5: full mode READS sealed splits -> create them explicitly first (what the GUI "make splits" does)
   sp0 <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
   make_eval_subsample(cfg, sp0$test[div2 %in% setdiff(txt_sort(unique(sp0$test$div2)), "00")], out_dir = file.path(tmp, "splits"))
+  # task 11: the class-text layers, stored and marked seen (the seen lock applies to every run)
+  w <- layers_write_project(c(cfg, list(.root = tmp)), tmp)
+  for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(c(cfg, list(.root = tmp)), tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
   for (meth in c("M0a_majority", "M1_nb")) {
     a <- run_benchmark(cfg, method_id = meth, mode = "full", root = tmp)
     b <- gui_run_benchmark(meth, mode = "full", cfg = cfg, root = tmp, progress = function(m) invisible())
