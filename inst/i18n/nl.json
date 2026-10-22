@@ -482,6 +482,7 @@
   "not_applied": "niet toegepast",
   "cost_llm": "%s calls · %s tokens · %s min",
   "shared_terms": "%s gedeelde termen",
+  "building": "Klassenteksten en lagen worden opgebouwd en gecontroleerd… dit duurt bij een groot project tot een minuut.",
   "not_seen": "niet gezien",
   "lock_hint": "Open de inspectie en markeer de laag als gezien voordat hij gebruikt kan worden.",
   "apply_layers": "Lagen toepassen",

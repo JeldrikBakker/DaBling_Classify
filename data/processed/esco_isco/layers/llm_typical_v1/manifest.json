@@ -172,9 +172,7 @@
         "after": "I ensure workplaces comply with health and safety regulations to protect employees and the public. | My role involves inspecting environments for potential hazards and recommending corrective actions. | I conduct assessments to identify risks in occupational settings and provide guidance to maintain a safe working environment."
       }
     ],
-    "seen": true,
-    "seen_by": "migration (task 11 part A)",
-    "seen_at": "2026-10-22 20:09:13",
-    "seen_basis": "task 08 (DECISIONS D-B28): automated checks only - 0 invalid JSON over 420 codes; no recorded example review"
+    "seen": false,
+    "review": "reviewer (task 11 part A): not seen until the 20 examples are reviewed; ESCO M2a rungs blocked meanwhile"
   }
 }

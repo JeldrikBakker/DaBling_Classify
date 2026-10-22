@@ -172,9 +172,7 @@
         "after": "environmental health inspector; occupational health inspector; safety inspector; health and safety officer; workplace inspector; environmental health associate; occupational health associate; health inspector; safety associate; inspector; health and safety inspector; occupational safety specialist; environmental compliance officer; health and safety compliance officer; workplace safety inspector; occupational health and safety officer; environmental inspector; health and safety associate; safety auditor; occupational health auditor; environmental health officer; safety consultant; health and safety specialist; occupational inspector; environmental compliance inspector"
       }
     ],
-    "seen": true,
-    "seen_by": "migration (task 11 part A)",
-    "seen_at": "2026-10-22 20:09:13",
-    "seen_basis": "task 08 (DECISIONS D-B28): automated checks only - 0 invalid JSON over 420 codes; no recorded example review"
+    "seen": false,
+    "review": "reviewer (task 11 part A): not seen until the 20 examples are reviewed; ESCO M2a rungs blocked meanwhile"
   }
 }

@@ -47,13 +47,21 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L)
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
+    # the build takes ~40 s on Norway until part D stores the inspection views: show a progress message first,
+    # start the build only after that message has reached the browser
+    ready <- shiny::reactiveVal(FALSE)
     built <- shiny::reactive({ c <- cfg(); st$tick; if (!is.null(job)) job$tick
+      if (!ready()) return(NULL)
       if (is.null(c) || proj_classification_source(c) == "none") return(NULL)
       tryCatch({ ct <- build_class_text(c, train_path = proj_path(root, c$paths$train), out_path = tempfile(fileext = ".parquet"))
                  layers_attach(c, root, layers_build(c, root, ct)) }, error = function(e) e) })
 
     output$page <- shiny::renderUI({
       c <- cfg(); l <- L(); b <- built()
+      if (!ready() && !is.null(c) && proj_classification_source(c) != "none") {
+        session$onFlushed(function() ready(TRUE), once = TRUE)
+        return(shiny::tagList(shiny::h1(i18n("title.enrich", lang = l)), wb_subtabs_ui("enrich", "classes", l),
+                              shiny::div(class = "wb-placeholder", i18n("enrich.building", lang = l)))) }
       head <- shiny::tagList(shiny::h1(i18n("title.enrich", lang = l)), shiny::p(class = "lead", i18n("enrich.lead", lang = l)), wb_subtabs_ui("enrich", "classes", l))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       if (proj_classification_source(c) == "none") return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("enrich.no_classification", lang = l))))

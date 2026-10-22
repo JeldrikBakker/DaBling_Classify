@@ -586,6 +586,7 @@
   "not_applied": "not applied",
   "cost_llm": "%s calls · %s tokens · %s min",
   "shared_terms": "%s terms shared",
+  "building": "Building class texts and layers and running their checks… this takes up to a minute on a large project.",
   "not_seen": "not seen",
   "lock_hint": "Open the inspection and mark the layer seen before it can be used.",
   "apply_layers": "Apply layers",

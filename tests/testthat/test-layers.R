@@ -78,6 +78,7 @@ test_that("the Classes tab: class table, layer table, inspection; a layer is mar
   w <- layers_write_project(cfg, p$root)
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
+    session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "Building class texts")   # progress first, no silence
     session$flushReact(); h <- paste(output$page$html, collapse = "")
     expect_match(h, "Layers of class descriptions"); expect_match(h, "Titles"); expect_match(h, "Apply layers")
     session$setInputs(open = list(i = "titles.nb", n = 1)); session$flushReact()
@@ -87,4 +88,10 @@ test_that("the Classes tab: class table, layer table, inspection; a layer is mar
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = shiny::reactiveVal(none), lang = function() "en"), {
     session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "No classification in this project")
   })
+})
+
+test_that("the stored ESCO llm layers stay unseen until the reviewer has judged their 20 examples (M2a blocked)", {
+  d <- file.path(root, "data", "processed", "esco_isco", "layers"); skip_if_not(dir.exists(d), "ESCO layers not stored")
+  for (id in c("llm_keywords", "llm_typical")) { m <- jsonlite::read_json(file.path(d, paste0(id, "_v1"), "manifest.json"))
+    expect_false(isTRUE(m$inspection$seen)); expect_match(m$inspection$review, "20 examples") }
 })

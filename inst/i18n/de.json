@@ -486,6 +486,7 @@
   "not_applied": "nicht angewendet",
   "cost_llm": "%s Aufrufe · %s Tokens · %s Min.",
   "shared_terms": "%s geteilte Begriffe",
+  "building": "Klassentexte und Schichten werden aufgebaut und geprüft… bei einem großen Projekt dauert das bis zu einer Minute.",
   "not_seen": "nicht gesehen",
   "lock_hint": "Öffnen Sie die Prüfung und markieren Sie die Schicht als gesehen, bevor sie verwendet werden kann.",
   "apply_layers": "Schichten anwenden",
