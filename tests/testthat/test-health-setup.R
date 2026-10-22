@@ -108,3 +108,15 @@ test_that("the Setup screen proposes the fixes of the health result and Next loc
     expect_true(isTRUE(load_config(path = pth, root = p$root)$setup$locked)); expect_identical(went, "enrich")
   })
 })
+
+test_that("showing the Setup screen with its defaults never writes the project config", {
+  p <- fx(); health_run(p$cfg, p$root); cfg <- p$cfg; cfg$files <- NULL
+  pth <- intake_save_config(c(cfg, list()), "fx", root = p$root); h0 <- tools::md5sum(pth); ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
+  shiny::testServer(setup_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en"), {
+    session$flushReact()
+    session$setInputs(levels_used = "target_only", exclude = "00", boot_B = p$cfg$bootstrap$B, calib = "isotonic", ru_lookup = FALSE, ru_pool = FALSE,
+                      ru_extra = FALSE, policy = "research", es_min = 200L, es_target = p$cfg$run$subsample_target, version = "v1", target_level = "division")
+    session$flushReact()
+    expect_identical(unname(tools::md5sum(pth)), unname(h0))
+  })
+})

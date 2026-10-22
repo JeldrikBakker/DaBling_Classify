@@ -123,7 +123,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
 
     # ---- evaluation rules (saved as they change; sample settings act through a new version) ----
     rule <- function(r) { c <- cfg(); if (is.null(c) || isTRUE(c$setup$locked)) return(); commit(setup_set_rules(c, r)) }
-    shiny::observeEvent(input$levels_used, rule(list(levels_used = input$levels_used)), ignoreInit = TRUE)
+    shiny::observeEvent(input$levels_used, { if (!identical(input$levels_used, cfg()$eval$levels_used %||% "target_only")) rule(list(levels_used = input$levels_used)) }, ignoreInit = TRUE)
     shiny::observeEvent(input$exclude, { x <- trimws(strsplit(input$exclude, ",")[[1]]); x <- x[nzchar(x)]
       if (!identical(x, as.character(unlist(cfg()$eval$exclude_divisions)))) rule(list(exclude = x)) }, ignoreInit = TRUE)
     shiny::observeEvent(input$boot_B, { if (!is.na(input$boot_B) && !identical(as.integer(input$boot_B), as.integer(cfg()$bootstrap$B))) rule(list(bootstrap_B = input$boot_B)) }, ignoreInit = TRUE)

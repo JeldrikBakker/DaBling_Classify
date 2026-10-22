@@ -1,143 +1,142 @@
-# config/norway_nace.yml -- project configuration written by the Classification Workbench (2026-10-22).
-# Field meanings: config/schema.yml. Runnable without the dashboard (scripts/02_harness.R --config ...).
+# config/norway_nace.yml -- the Norwegian NACE case as ONE project configuration (task 08).
+# This reproduces every committed Norwegian result byte-for-byte: the harness sections carry exactly
+# the values the committed runs used (the former config/example.yml defaults); the data/labels/
+# classification/language/text sections map the register's columns and rules onto the generic engine.
+# Conforms to config/schema.yml (validate_project). No secrets (LLM keys come from env only).
 
+# ============================ project mapping (task 08) ============================
 project:
   name: norway_nace
+
 data:
-  id_col: orgnr
-  label_col: nace_21_code
-  split_col: ~
-  language_col: ~
-  time_col: ~
-  covariates: []
+  id_col: orgnr                      # unique record id -> internal `orgnr`
+  label_col: nace_21_code            # raw code column
+  split_col: null                    # separate train/test files (paths.train/paths.test)
+  language_col: null
+  time_col: null                     # task 10: no time column mapped
+  covariates: []                     # task 10: no covariates mapped (only mapped columns are ever read)
   text_roles:
-    primary: company_activity
+    primary: company_activity        # D-B6 main text (also the seen/unseen basis)
     secondary: company_purpose
     name: company_name
+
 labels:
-  labelled: yes
+  labelled: true
   target_rule:
-    kind: truncate
+    kind: truncate                   # div2 = first 2 characters of nace_21_code (2-digit division)
     n_chars: 2
-  exclude_codes: '00'
-  hierarchy: ~
+  exclude_codes: ["00"]              # D-B7: "Uoppgitt" is not a class
+  hierarchy: null
+
 classification:
-  source: from_data
-  name: Norwegian NACE (SN 2025)
-  domain: economic activities
-  level_names:
-  - division
-  - group
+  source: from_data                  # class texts built from the register's own title columns
+  name: "Norwegian NACE (SN 2025)"   # for the generic class-enrichment prompt (class_enrich_v0.2)
+  domain: "economic activities"
+  level_names: [division, group]     # task 10: names of the skeleton levels (division = target, group = the 4-digit codes)
   from_data:
-    code_col: nace_21_code
-    title_snapshot:
-      path: data/raw/klass/sn2025_v3218_nb.json
-      key: nb
-    title_variants:
-    - key: nb
-      title_col: nace_21_name_nb
-    - key: en
-      title_col: nace_21_name_en
-  notes: data/raw/klass/sn2025_v3218_nb.json
-  enrich: data/processed/class_enrich_v0.1.parquet
+    code_col: nace_21_code           # 4-digit NACE group code (D-B12)
+    title_snapshot: {path: "data/raw/klass/sn2025_v3218_nb.json", key: nb}   # task 10: division titles (absent in the data) from the stored Klass snapshot
+    title_variants:                  # first key = default class text; each becomes text_<key>
+      - {key: nb, title_col: nace_21_name_nb}   # Norwegian titles (default)
+      - {key: en, title_col: nace_21_name_en}   # English titles (M1_en)
+  notes: "data/raw/klass/sn2025_v3218_nb.json"           # SN2025 official notes (M1_notes_*; Klass provider)
+  enrich: "data/processed/class_enrich_v0.1.parquet"     # LLM class enrichment (M2a_*)
+
 language:
   code: nb
-  stemmer:
-    snowball: norwegian
-  stopwords: 'no'
-  stopwords_by_variant:
-    nb: 'no'
-    en: en
-  prompt_language: Norwegian Bokmål
+  stemmer: {snowball: norwegian}     # M1_stem_* / M1_notes_* / M2a_* tokeniser
+  stopwords: "no"                    # stopwords::stopwords("no") for the default (nb) variant
+                                     # (quote it: unquoted `no` is YAML boolean false)
+  stopwords_by_variant: {nb: "no", en: "en"}
+  prompt_language: "Norwegian Bokmål"
+
 text:
   variants:
-    activity: primary
-    activity_purpose:
-    - primary
-    - secondary
-    activity_purpose_name:
-    - primary
-    - secondary
-    - name
+    activity: [primary]
+    activity_purpose: [primary, secondary]           # D-B6
+    activity_purpose_name: [primary, secondary, name]
   default_variant: activity_purpose
-  join: |2+
+  join: "\n"
+  skip_if_identical: true
 
-  skip_if_identical: yes
+# ============================ sources (task 10 part A) ============================
+# One entry per input source: role, kind, and the provenance recorded at intake (content sha256, rows).
+# paths.train / paths.test (below) stay what the harness reads; validate_project() checks they name the same files.
 files:
-- path: train_norwaydata_2026-01-13.parquet
-  role: train
-  kind: parquet
-  sha256: 7c0866c8699754d7ff77a873029df575c353f79cb04d897d6bc0ca6205d051ea
-  rows: 440746
-  added: '2026-10-20'
-- path: test_norwaydata_2026-01-13.parquet
-  role: test
-  kind: parquet
-  sha256: 8c1c25f43bc5656c6be7a3cf45745d738eff8975ddb3d7bd69d466098d0cec3d
-  rows: 110182
-  added: '2026-10-20'
+  - path: "train_norwaydata_2026-01-13.parquet"
+    role: train
+    kind: parquet
+    sha256: "7c0866c8699754d7ff77a873029df575c353f79cb04d897d6bc0ca6205d051ea"
+    rows: 440746
+    added: "2026-10-20"
+  - path: "test_norwaydata_2026-01-13.parquet"
+    role: test
+    kind: parquet
+    sha256: "8c1c25f43bc5656c6be7a3cf45745d738eff8975ddb3d7bd69d466098d0cec3d"
+    rows: 110182
+    added: "2026-10-20"
+
+# ============================ harness (values as the committed runs used) ============================
 llm:
   provider: ollama
-  base_url: http://localhost:11434
-  model: qwen3:14b
+  base_url: "http://localhost:11434"
+  model: "qwen3:14b"
   temperature: 0
   seed: 1
   num_ctx: 2048
-  think: no
-  keep_alive: 5m
-  external_allowed: yes
-  external_reason: public open data, published by SSB on MinIO for WP10
+  think: false
+  keep_alive: "5m"
+  external_allowed: true
+  external_reason: "public open data, published by SSB on MinIO for WP10"
   request_timeout_sec: 120
   openai_compat:
-    base_url: http://localhost:11434/v1
-    api_key_env: OPENAI_API_KEY
+    base_url: "http://localhost:11434/v1"
+    api_key_env: "OPENAI_API_KEY"
+
 embeddings:
   provider: ollama
-  base_url: http://localhost:11434
-  model: dengcao/Qwen3-Embedding-0.6B:Q8_0
+  base_url: "http://localhost:11434"
+  model: "dengcao/Qwen3-Embedding-0.6B:Q8_0"
+
 run:
   seed: 1
   sample_size: 10000
   nace_level: 2
-  dev_fraction: 0.1
+  dev_fraction: 0.10
   subsample_target: 10000
+
 eval:
-  valid_divisions: ~
-  exclude_divisions: '00'
-  topk:
-  - 1
-  - 5
-  - 10
-  levels_used: target_only
+  valid_divisions: null
+  exclude_divisions: ["00"]
+  topk: [1, 5, 10]
+
 m0b:
   solver: LiblineaR_L2LR_ovr
-  cost_grid:
-  - 1.0
-  - 3.0
-  - 10.0
-  - 30.0
-  - 100.0
+  cost_grid: [1.0, 3.0, 10.0, 30.0, 100.0]
   tune_subsample_n: 100000
   vocab:
     ngram_max: 2
     min_df: 5
     max_terms: 200000
+
 m1:
-  max_terms: 50000
+  max_terms: 50000                   # cosine tf-idf vocabulary cap (the committed default)
+
 bootstrap:
   B: 1000
   seed: 1
+
 calibrate:
   method: isotonic
   n_bins: 10
-paths:
-  train: train_norwaydata_2026-01-13.parquet
-  test: test_norwaydata_2026-01-13.parquet
-  klass_notes: data/raw/klass/sn2025_v3218_nb.json
-  class_enrich: data/processed/class_enrich_v0.1.parquet
-  text_enrich: data/processed/doc_enrich_v0.3_subsample.parquet
-  fasttext_tuning: data/processed/fasttext_tuning.json
-  processed: data/processed
-  cache_llm: cache/llm
-  runs: runs
 
+paths:
+  train: "train_norwaydata_2026-01-13.parquet"
+  test: "test_norwaydata_2026-01-13.parquet"
+  klass_notes: "data/raw/klass/sn2025_v3218_nb.json"
+  class_enrich: "data/processed/class_enrich_v0.1.parquet"
+  text_enrich: "data/processed/doc_enrich_v0.3_subsample.parquet"
+  fasttext_tuning: "data/processed/fasttext_tuning.json"
+  processed: "data/processed"
+  cache_llm: "cache/llm"
+  runs: "runs"
