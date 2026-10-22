@@ -1,0 +1,187 @@
+{
+  "id": "data_terms",
+  "kind": "data_terms",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 22:02:07",
+  "source": {
+    "type": "data terms (train core only)",
+    "method": "log-odds with informative Dirichlet prior + chi-square",
+    "documents": 2043,
+    "classes": 42,
+    "opts": {
+      "n_terms": 25,
+      "min_z": 1.96,
+      "min_chi2": 3.84,
+      "min_class_docs": 3,
+      "min_docs": 5,
+      "alpha0": 1000
+    },
+    "splits_version": "v1"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": ["layers.R", "data_terms.R"],
+    "packages": ["data.table", "Matrix", "text2vec", "stopwords"]
+  },
+  "content_sha256": "f2f23ef0fb2250a489afbdd56bca7a428c879654195f18c87fd478deeb8c9e92",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 17,
+      "language": {
+        "match_share": 0.945,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        0,
+        25,
+        25,
+        25
+      ],
+      "codes_repeating_a_term": 0,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 125,
+      "top_shared": [
+        {
+          "term": "technician",
+          "n_classes": 5
+        },
+        {
+          "term": "technicians",
+          "n_classes": 5
+        },
+        {
+          "term": "manage",
+          "n_classes": 4
+        },
+        {
+          "term": "attendant",
+          "n_classes": 3
+        },
+        {
+          "term": "attendants",
+          "n_classes": 3
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "11",
+        "before": "Legislators; Senior Government Officials; Traditional Chiefs and Heads of Villages; Senior Officials of Special-interest Organizations; Managing Directors and Chief Executives",
+        "after": "represent government legislative officials interests policies function implementation political duties staff supervise organisations public"
+      },
+      {
+        "code": "92",
+        "before": "Crop Farm Labourers; Livestock Farm Labourers; Mixed Crop and Livestock Farm Labourers; Garden and Horticultural Labourers; Forestry Labourers; Fishery and Aquaculture Labourers",
+        "after": "worker carry workers practical activities"
+      },
+      {
+        "code": "01",
+        "before": "Commissioned Armed Forces Officers",
+        "after": "command units training officers strategic duties large planning officer"
+      },
+      {
+        "code": "75",
+        "before": "Butchers, Fishmongers and Related Food Preparers; Bakers, Pastry-cooks and Confectionery Makers; Dairy Products Makers; Fruit, Vegetable and Related Preservers; Food and Beverage Tasters and Graders; Tobacco Preparers and Tobacco Products Makers; Wood Treaters; Cabinet-makers and Related Workers; Woodworking Machine Tool Setters and Operators; Tailors, Dressmakers, Furriers and Hatters; Garment and Related Patternmakers and Cutters; Sewing, Embroidery and Related Workers; Upholsterers and Related Workers; Pelt Dressers, Tanners and Fellmongers; Shoemakers and Related Workers; Underwater Divers; Product Graders and Testers (excluding Foods and Beverages); Fumigators and Other Pest and Weed Controllers",
+        "after": "defects hand inspector inspectors inspection grade patterns inspect check wood maker meat grader graders makers products footwear assemblies conformity sizes trimming consumption cut using apparel"
+      },
+      {
+        "code": "51",
+        "before": "Travel Attendants and Travel Stewards; Transport Conductors; Travel Guides; Cooks; Waiters; Bartenders; Hairdressers; Beauticians and Related Workers; Cleaning and Housekeeping Supervisors in Offices, Hotels and Other Establishments; Domestic Housekeepers; Building Caretakers; Astrologers, Fortune-tellers and Related Workers; Companions and Valets; Undertakers and Embalmers; Pet Groomers and Animal Care Workers; Driving Instructors; Personal Services Workers Not Elsewhere Classified",
+        "after": "hospitality attendant attendants hair driving animals safely teach unit theory clean person instructor assist services instructors funeral guests questions travel may drive developing alcoholic housekeeping"
+      },
+      {
+        "code": "31",
+        "before": "Chemical and Physical Science Technicians; Civil Engineering Technicians; Electrical Engineering Technicians; Electronics Engineering Technicians; Mechanical Engineering Technicians; Chemical Engineering Technicians; Mining and Metallurgical Technicians; Draughtspersons; Physical and Engineering Science Technicians Not Elsewhere Classified; Mining Supervisors; Manufacturing Supervisors; Construction Supervisors; Power Production Plant Operators; Incinerator and Water Treatment Plant Operators; Chemical Processing Plant Controllers; Petroleum and Natural Gas Refining Plant Operators; Metal Production Process Controllers; Process Control Technicians Not Elsewhere Classified; Life Science Technicians (excluding Medical); Agricultural Technicians; Forestry Technicians; Ships’ Engineers; Ships’ Deck Officers and Pilots; Aircraft Pilots and Related Associate Professionals; Air Traffic Controllers; Air Traffic Safety Electronics Technicians",
+        "after": "technician technicians supervisors supervisor engineering decisions quick plant problems resolve technical engineers take equipment testing safety assign monitor assembly plants manufacturing inspections tasks maintenance collaborate"
+      },
+      {
+        "code": "35",
+        "before": "Information and Communications Technology Operations Technicians; Information and Communications Technology User Support Technicians; Computer Network and Systems Technicians; Web Technicians; Broadcasting and Audiovisual Technicians; Telecommunications Engineering Technicians",
+        "after": "sound audio communications networks video television crew technician technicians closely ict maintain computer"
+      },
+      {
+        "code": "74",
+        "before": "Building and Related Electricians; Electrical Mechanics and Fitters; Electrical Line Installers and Repairers; Electronics Mechanics and Servicers; Information and Communications Technology Installers and Servicers",
+        "after": "install repair electrical electricity maintain technician technicians cables systems batteries defective test electronic faults conditioning wiring motor connect electronics replace power mobile air lines network"
+      },
+      {
+        "code": "43",
+        "before": "Accounting and Bookkeeping Clerks; Statistical, Finance and Insurance Clerks; Payroll Clerks; Stock Clerks; Production Clerks; Transport Clerks",
+        "after": "coordinator coordinators clerk clerks dispatcher dispatchers warehouse clerical transport distribute track records schedule company flow efficient record time information financial ensure vehicles raw manage different"
+      },
+      {
+        "code": "81",
+        "before": "Miners and Quarriers; Mineral and Stone Processing Plant Operators; Well Drillers and Borers and Related Workers; Cement, Stone and Other Mineral Products Machine Operators; Metal Processing Plant Operators; Metal Finishing, Plating and Coating Machine Operators; Chemical Products Plant and Machine Operators; Photographic Products Machine Operators; Rubber Products Machine Operators; Plastic Products Machine Operators; Paper Products Machine Operators; Fibre Preparing, Spinning and Winding Machine Operators; Weaving and Knitting Machine Operators; Sewing Machine Operators; Bleaching, Dyeing and Fabric Cleaning Machine Operators; Fur and Leather Preparing Machine Operators; Shoemaking and Related Machine Operators; Laundry Machine Operators; Textile, Fur and Leather Products Machine Operators Not Elsewhere Classified; Food and Related Products Machine Operators; Pulp and Papermaking Plant Operators; Wood Processing Plant Operators; Glass and Ceramics Plant Operators; Steam Engine and Boiler Operators; Packing, Bottling and Labelling Machine Operators; Stationary Plant and Machine Operators Not Elsewhere Classified",
+        "after": "operator operators machines machine tend operate produce products temperature regulate specified control set remove finishing dry plastic weigh ingredients mixing liquid specifications materials shapes material"
+      },
+      {
+        "code": "23",
+        "before": "University and Higher Education Teachers; Vocational Education Teachers; Secondary Education Teachers; Primary School Teachers; Early Childhood Educators; Education Methods specialists; Special Needs Teachers; Other Language Teachers; Other Music Teachers; Other Arts Teachers; Teaching Professionals Not Elsewhere Classified",
+        "after": "students field teachers education study instruct subject progress nature specialised teacher academic evaluate secondary tests skills examinations school feedback sessions preparation findings instruction practical necessary"
+      },
+      {
+        "code": "14",
+        "before": "Hotel Managers; Restaurant Managers; Retail and Wholesale Trade Managers; Sports, Recreation and Cultural Centre Managers; Services Managers Not Elsewhere Classified",
+        "after": "staff manager managers responsibility shop shops activities assume employees store budgets specialised supplies managing supply sales administrative manage daily establishment charge required centre duties operations"
+      },
+      {
+        "code": "22",
+        "before": "Generalist Medical Practitioners; Specialist Medical Practitioners; Nursing Professionals; Midwifery Professionals; Traditional and Complementary Medicine Professionals; Veterinarians; Dentists; Pharmacists; Environmental and Occupational Health and Hygiene Professionals; Physiotherapists; Dieticians and Nutritionists; Audiologists and Speech Therapists; Optometrists and Ophthalmic Opticians; Health Professionals Not Elsewhere Classified",
+        "after": "treat patients disorders therapist therapists health diagnose treatment diseases animals animal diagnosis restore veterinary prevent clinical therapy practitioners radiation scope therapeutic nuclear promoting national rehabilitation"
+      },
+      {
+        "code": "32",
+        "before": "Medical Imaging and Therapeutic Equipment Technicians; Medical and Pathology Laboratory Technicians; Pharmaceutical Technicians and Assistants; Medical and Dental Prosthetic Technicians; Nursing Associate Professionals; Midwifery Associate Professionals; Traditional and Complementary Medicine Associate Professionals; Veterinary Technicians and Assistants; Dental Assistants and Therapists; Medical Records and Health Information Technicians; Community Health Workers; Dispensing Opticians; Physiotherapy Technicians and Assistants; Medical Assistants; Environmental and Occupational Health Inspectors and Associates; Ambulance Workers; Health Associate Professionals Not Elsewhere Classified",
+        "after": "supervision patients medical doctor patient therapist therapists inspector inspectors clinical dental medicine treatments assistant treatment doctors following maintaining care orders health part technician technicians performing"
+      },
+      {
+        "code": "93",
+        "before": "Mining and Quarrying Labourers; Civil Engineering Labourers; Building Construction Labourers; Hand and Pedal Vehicle Drivers; Drivers of Animal-drawn Vehicles and Machinery; Freight Handlers; Shelf Fillers",
+        "after": "roads warehouse moving road storage worker handling sites items workers"
+      },
+      {
+        "code": "12",
+        "before": "Finance Managers; Human Resource Managers; Policy and Planning Managers; Business Services and Administration Managers Not Elsewhere Classified; Sales and Marketing Managers; Advertising and Public Relations Managers; Research and Development Managers",
+        "after": "manager managers marketing company strategic corporate planning budget efforts implementation manage managing coordinate objectives policies tourism employees market ensuring responsible define online financial implement oversee"
+      },
+      {
+        "code": "72",
+        "before": "Metal Moulders and Coremakers; Welders and Flame Cutters; Sheet Metal Workers; Structural Metal Preparers and Erectors; Riggers and Cable Splicers; Blacksmiths, Hammersmiths and Forging Press Workers; Toolmakers and Related Workers; Metal Working Machine Tool Setters and Operators; Metal Polishers, Wheel Grinders and Tool Sharpeners; Motor Vehicle Mechanics and Repairers; Aircraft Engine Mechanics and Repairers; Agricultural and Industrial Machinery Mechanics and Repairers; Bicycle and Related Repairers",
+        "after": "metal designed set workpieces tend shape machine workpiece machines excess tool speed steel desired cut welding ferrous operator adjustments mechanics cutting operators form mechanic tooling"
+      },
+      {
+        "code": "53",
+        "before": "Child Care Workers; Teachers’ Aides; Health Care Assistants; Home-based Personal Care Workers; Personal Care Workers in Health Services Not Elsewhere Classified",
+        "after": "child children age play care basis families assistants assistant school services transport needs"
+      },
+      {
+        "code": "91",
+        "before": "Cleaners and Helpers in Offices, Hotels and Other Establishments; Hand Launderers and Pressers; Vehicle Cleaners; Window Cleaners; Other Cleaning Workers",
+        "after": "clean cleaner cleaners attendant cleaning attendants"
+      },
+      {
+        "code": "62",
+        "before": "Forestry and Related Workers; Aquaculture Workers; Inland and Coastal Waters Fishery Workers; Deep-sea Fishery Workers; Hunters and Trappers",
+        "after": "aquaculture organisms aquatic cages land water processes operate based production technician technicians"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

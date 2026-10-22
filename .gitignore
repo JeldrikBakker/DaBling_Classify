@@ -28,4 +28,4 @@ data/uploads/
 data/processed/*/units/
 data/processed/*/descriptions/
 data/processed/*/health/
-data/processed/*/layers/*/content.parquet
+data/processed/*/layers/*/*.parquet

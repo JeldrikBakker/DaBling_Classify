@@ -102,8 +102,12 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
   tfidf <- TfIdf$new(); fit_transform(create_dtm(it_fit, vectorizer), tfidf)
   Bcode <- .l2_rows(transform(create_dtm(
              itoken(ctext, tokenizer = tok, progressbar = FALSE), vectorizer), tfidf))
+  # negative evidence (task 11 part B): the codes' negative texts in the SAME space (vocabulary and IDF from train +
+  # positive texts only, so weight 0 is the positive rung exactly); a code without negative text has a zero row
+  Bneg <- if (!is.null(cc$neg_text)) .l2_rows(transform(create_dtm(
+             itoken(cc$neg_text[keep], tokenizer = tok, progressbar = FALSE), vectorizer), tfidf)) else NULL
   list(vectorizer = vectorizer, tfidf = tfidf, code_div = div, B = Bcode, tok = tok,
-       variant_key = variant_key, vocab_size = nrow(vocab), n_codes = length(div))
+       variant_key = variant_key, vocab_size = nrow(vocab), n_codes = length(div), Bneg = Bneg)
 }
 
 .cosine_maxcode_predict <- function(model, docs, top_k = 10L) {
@@ -112,6 +116,7 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
          itoken(docs$text, tokenizer = tok, progressbar = FALSE),
          model$vectorizer), model$tfidf))
   Scode <- as.matrix(A %*% Matrix::t(model$B))       # n x (#codes) dense; DTM stays sparse
+  if (!is.null(model$Bneg)) Scode <- Scode - (model$neg_w %||% 1) * as.matrix(A %*% Matrix::t(model$Bneg))   # subtracted similarity
   div <- model$code_div; udiv <- txt_sort(unique(div))
   # collapse code columns to divisions by row-wise max within each division
   S <- vapply(udiv, function(dv) {
@@ -120,6 +125,22 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
   }, numeric(nrow(Scode)))
   if (is.null(dim(S))) S <- matrix(S, nrow = nrow(Scode))
   .topk_contract(S, docs$doc_id, udiv, top_k)
+}
+
+# ---- hierarchy-weighted one vector per class (task 11 part B): class vector = L2( sum_l w_l * L2(tf-idf(level text)) );
+#      vocabulary + IDF on train documents + all level texts; predicted with .cosine_predict
+.cosine_hier_fit <- function(train_docs, levels, w, cfg, variant_key = proj_default_variant_key(cfg)) {
+  codes <- txt_sort(unique(unlist(lapply(levels, `[[`, "code"))))
+  codes <- codes[codes %in% (cfg$.valid_div %||% codes)]
+  texts <- lapply(levels, function(d) { v <- d$text[match(codes, d$code)]; v[is.na(v)] <- ""; v })
+  stopw <- tryCatch(stopwords::stopwords(proj_stopwords(cfg, variant_key)), error = function(e) character())
+  tok <- txt_tokenizer(proj_text_locale(cfg))
+  it_fit <- itoken(c(train_docs$text, unlist(texts)), tokenizer = tok, progressbar = FALSE)
+  vocab <- prune_vocabulary(create_vocabulary(it_fit, stopwords = stopw), vocab_term_max = as.integer(cfg$m1$max_terms %||% 50000L))
+  vectorizer <- vocab_vectorizer(vocab); tfidf <- TfIdf$new(); fit_transform(create_dtm(it_fit, vectorizer), tfidf)
+  B <- Reduce(`+`, Map(function(tx, wl) wl * .l2_rows(transform(create_dtm(itoken(tx, tokenizer = tok, progressbar = FALSE), vectorizer), tfidf)), texts, w))
+  list(vectorizer = vectorizer, tfidf = tfidf, class_codes = codes, B = .l2_rows(B), tok = tok, variant_key = variant_key,
+       vocab_size = nrow(vocab), hier_weights = w)
 }
 
 # Registered variants differ only in the class-text variant used. The variant KEYS and the stemmer
@@ -134,7 +155,18 @@ LADDER_LABELS <- c(M1_nb = "Title similarity (TF-IDF cosine)", M1_en = "Title si
                    M1_notes_maxcode = "+ official notes (includes and excludes)", M1_notes_incl_maxcode = "+ official notes (includes only)",
                    M2a_kw_maxcode = "+ LLM keywords", M2a_full_maxcode = "+ LLM keywords, notes and examples")
 for (.id in names(LADDER)) register_layer_method(.id, LADDER_LABELS[[.id]], LADDER[[.id]])
+RUNGS_B_LABELS <- c(M1_dt_maxcode = "+ data terms", M1_notes_incl_dt_maxcode = "+ notes (includes) + data terms",
+                    M1_notes_incl_neg_maxcode = "+ notes (includes), excludes as negative evidence",
+                    M2a_full_neg_maxcode = "LLM full, excludes (notes + LLM) as negative evidence", M1_emb_maxcode = "+ embedding-selected keywords",
+                    M1_nb_hier_equal = "Title similarity, hierarchy weights equal", M1_nb_hier_123 = "Title similarity, hierarchy weights 1-2-3",
+                    M1_nb_hier_248 = "Title similarity, hierarchy weights 2-4-8")
+for (.id in names(RUNGS_B)) register_layer_method(.id, RUNGS_B_LABELS[[.id]], RUNGS_B[[.id]])
 rm(.id)
 declare_methods(c("M1_nb", "M1_en", "M1_nb_maxcode", "M1_stem_maxcode", "M1_notes_maxcode", "M1_notes_incl_maxcode",
-                  "M2a_kw_maxcode", "M2a_full_maxcode"),
+                  "M2a_kw_maxcode", "M2a_full_maxcode", "M1_notes_incl_neg_maxcode", "M2a_full_neg_maxcode",
+                  "M1_nb_hier_equal", "M1_nb_hier_123", "M1_nb_hier_248"),
                 files = c("layers.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))
+declare_methods(c("M1_dt_maxcode", "M1_notes_incl_dt_maxcode"), files = c("layers.R", "data_terms.R", "method_tfidf_cosine.R"),
+                packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))
+declare_methods("M1_emb_maxcode", files = c("layers.R", "data_terms.R", "layers_embed.R", "method_tfidf_cosine.R"),
+                packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest"))

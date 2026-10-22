@@ -44,7 +44,7 @@ classes_layer_rows <- function(cfg, root, layers) {
 classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en", user = function() Sys.getenv("USER", "user")) {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns; L <- function() lang()
-    st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L)
+    st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L, class = NULL, examples = list())
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
     # the build takes ~40 s on Norway until part D stores the inspection views: show a progress message first,
@@ -54,7 +54,10 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (!ready()) return(NULL)
       if (is.null(c) || proj_classification_source(c) == "none") return(NULL)
       tryCatch({ ct <- build_class_text(c, train_path = proj_path(root, c$paths$train), out_path = tempfile(fileext = ".parquet"))
-                 layers_attach(c, root, layers_build(c, root, ct)) }, error = function(e) e) })
+                 L <- layers_attach(c, root, layers_build(c, root, ct))
+                 # layers built by an explicit step (data terms from the train core, embeddings) are shown from their stored version
+                 for (id in c("data_terms", "embeddings")) { x <- layer_load_stored(c, root, id); if (!is.null(x)) { x$stored_only <- TRUE; L[[id]] <- layers_attach(c, root, setNames(list(x), id))[[id]] } }
+                 L }, error = function(e) e) })
 
     output$page <- shiny::renderUI({
       c <- cfg(); l <- L(); b <- built()
@@ -72,7 +75,7 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::tags$tr(shiny::tags$th(i18n("enrich.th_class", lang = l)), shiny::tags$th(class = "num", i18n("data.th_records", lang = l)),
                        shiny::tags$th(class = "num", i18n("enrich.th_unique", lang = l)), shiny::tags$th(i18n("enrich.th_description", lang = l)),
                        shiny::tags$th(i18n("enrich.th_needs", lang = l))),
-        lapply(seq_len(nrow(show)), function(k) shiny::tags$tr(shiny::tags$td(show$class[k]), shiny::tags$td(class = "num", .data_fmt(show$records[k])),
+        lapply(seq_len(nrow(show)), function(k) shiny::tags$tr(shiny::tags$td(shiny::tags$a(href = "#", onclick = paste0(.data_js(ns("class"), 0, jsonlite::toJSON(show$class[k], auto_unbox = TRUE)), "; return false;"), show$class[k])), shiny::tags$td(class = "num", .data_fmt(show$records[k])),
           shiny::tags$td(class = "num", .data_fmt(show$unique[k])),
           shiny::tags$td(.data_short(show$description[k], 70L), " ", shiny::span(class = "small muted",
             i18n(if (show$tokens[k] < 30) "enrich.desc_meta_thin" else "enrich.desc_meta", show$tokens[k], show$n_layers[k], lang = l))),
@@ -118,7 +121,28 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
               else if (r$seen) shiny::p(class = "small", i18n("enrich.seen_by", r$seen_by %||% "", r$seen_at %||% "", m$inspection$seen_basis %||% "", lang = l))
               else shiny::p(class = "small muted", i18n("enrich.apply_first", lang = l)))))
       }
-      shiny::tagList(head, shiny::h2(i18n("enrich.classes", lang = l), wb_help("enrich.classes_help", l)), cls_tbl,
+      # class panel: examples from train and dev only (never test), the human edits of the class and the edit form
+      cp <- NULL; k <- st$class
+      if (!is.null(k)) { ex <- st$examples[[k]]; ed <- tryCatch(human_edits(c, root), error = function(e) NULL); ed <- if (!is.null(ed)) ed[code == k] else NULL
+        cp <- shiny::tagList(shiny::h2(i18n("enrich.class_panel", k, lang = l)),
+          shiny::div(class = "wb-two",
+            shiny::div(shiny::h3(i18n("enrich.examples", lang = l)),
+              if (is.null(ex) || !nrow(ex)) shiny::p(class = "muted", i18n("enrich.no_examples", lang = l))
+              else shiny::tags$table(class = "wb-table", shiny::tags$tr(shiny::tags$th(i18n("enrich.th_set", lang = l)), shiny::tags$th(i18n("enrich.th_text", lang = l)),
+                                                                        shiny::tags$th(class = "num", i18n("data.th_records", lang = l))),
+                lapply(seq_len(nrow(ex)), function(j) shiny::tags$tr(shiny::tags$td(ex$set[j]), shiny::tags$td(.data_short(ex$text[j], 90L)), shiny::tags$td(class = "num", .data_fmt(ex$records[j])))))),
+            shiny::div(shiny::h3(i18n("enrich.edits", lang = l)),
+              if (is.null(ed) || !nrow(ed)) shiny::p(class = "muted", i18n("enrich.no_edits", lang = l))
+              else shiny::tags$ul(lapply(seq_len(nrow(ed)), function(j) shiny::tags$li(shiny::strong(i18n(paste0("enrich.type_", ed$type[j]), lang = l)), " ", ed$text[j], " ",
+                shiny::span(class = "small muted", i18n("enrich.edit_by", ed$user[j], ed$at[j], ed$reason[j], lang = l)), " ",
+                shiny::tags$a(href = "#", onclick = paste0(.data_js(ns("edit_remove"), 0, as.character(ed$id[j])), "; return false;"), i18n("enrich.edit_remove", lang = l))))),
+              shiny::selectInput(ns("edit_type"), i18n("enrich.edit_type", lang = l), stats::setNames(HUMAN_EDIT_TYPES, vapply(HUMAN_EDIT_TYPES, function(t) i18n(paste0("enrich.type_", t), lang = l), ""))),
+              shiny::textAreaInput(ns("edit_text"), i18n("enrich.edit_text", lang = l), rows = 2),
+              shiny::textInput(ns("edit_reason"), i18n("enrich.edit_reason", lang = l)),
+              shiny::actionButton(ns("edit_save"), i18n("enrich.edit_save", lang = l), class = "primary"),
+              shiny::p(class = "small muted", i18n("enrich.edit_note", lang = l)))))
+      }
+      shiny::tagList(head, shiny::h2(i18n("enrich.classes", lang = l), wb_help("enrich.classes_help", l)), cls_tbl, cp,
         shiny::h2(i18n("enrich.layers", lang = l), wb_help("enrich.layers_help", l)), lay_tbl,
         shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
           disabled = if (!is.null(job) && job_busy(job)) NA else NULL, i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))),
@@ -126,6 +150,15 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     })
 
     shiny::observeEvent(input$show_all, st$show_all <- !isTRUE(st$show_all))
+    shiny::observeEvent(input$class, { c <- cfg(); k <- as.character(input$class$v %||% input$class)
+      if (is.null(st$examples[[k]])) st$examples[[k]] <- tryCatch(class_examples(c, root, k, n = 10L), error = function(e) { fail(e); NULL })
+      st$class <- k })
+    shiny::observeEvent(input$edit_save, { c <- cfg(); k <- st$class; if (is.null(k)) return()
+      tryCatch({ human_edit_add(c, root, k, input$edit_type, input$edit_text, user(), input$edit_reason)
+        shiny::updateTextAreaInput(session, "edit_text", value = ""); shiny::updateTextInput(session, "edit_reason", value = "")
+        shiny::showNotification(i18n("enrich.edit_saved", lang = L()), type = "message"); st$tick <- st$tick + 1L }, error = fail) })
+    shiny::observeEvent(input$edit_remove, { c <- cfg(); id <- as.integer(input$edit_remove$v %||% input$edit_remove)
+      tryCatch({ human_edit_remove(c, root, id, user()); st$tick <- st$tick + 1L }, error = fail) })
     shiny::observeEvent(input$open, { st$open <- input$open$i; st$viewed <- union(st$viewed, input$open$i) })
     shiny::observeEvent(input$mark_seen, { c <- cfg(); o <- st$open; b <- built(); if (is.null(o) || !(o %in% st$viewed)) return()
       vs <- layer_versions(c, root, o); m <- Filter(function(x) identical(x$content_sha256, b[[o]]$content_sha256), vs)

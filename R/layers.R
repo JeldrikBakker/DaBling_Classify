@@ -20,12 +20,12 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
-LAYER_KINDS    <- c("titles", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
-                    "llm_typical", "llm_excluded", "embeddings", "human", "synthetic")
-LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded")        # negative evidence: never positive text (part B)
+LAYER_KINDS    <- c("titles", "titles_top", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
+                    "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic")
+LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded", "human_excluded")   # negative evidence: never positive text (part B)
 LAYER_LEGACY   <- c("notes_full_legacy")                     # only to reproduce M1_notes_maxcode; not selectable in designs
 # fixed composition order (title first), as in the historical builders
-LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical", "data_terms", "human", "synthetic")
+LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical", "data_terms", "embeddings", "human", "synthetic")
 
 # ---- the task-05 ladder as rungs (method ids stay) ---------------------------------------------------------------
 # key: "default" = the project's default title variant; "second" = the second configured variant (M1_en)
@@ -39,6 +39,31 @@ LADDER <- list(
   M2a_kw_maxcode        = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords")),
   M2a_full_maxcode      = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "llm_keywords", "llm_typical")))
 
+# ---- part B rungs (new ids; not in the regression ladder) ---------------------------------------------------------
+# neg: negative evidence -- score = cos(doc, positive code text) - weight * cos(doc, negative code text), per code, then
+#      the max over codes; the weight is a pre-declared value of the rung (a dev sweep may vary it, never test)
+# hier: hierarchy weights for the one-vector representation -- class vector = L2( sum_l w_l * L2(tf-idf(level-l text)) ),
+#      levels from the top (titles_top = the class's own title) down to the code titles; preset or custom weights
+NEG_WEIGHT <- 0.5
+RUNGS_B <- list(
+  M1_dt_maxcode             = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "data_terms")),
+  M1_notes_incl_dt_maxcode  = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "data_terms")),
+  M1_notes_incl_neg_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes"),
+                                   neg = list(layers = "notes_excludes", weight = NEG_WEIGHT)),
+  M2a_full_neg_maxcode      = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "llm_keywords", "llm_typical"),
+                                   neg = list(layers = c("notes_excludes", "llm_excluded"), weight = NEG_WEIGHT)),
+  M1_emb_maxcode            = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "embeddings")),
+  M1_nb_hier_equal          = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "equal"),
+  M1_nb_hier_123            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "1-2-3"),
+  M1_nb_hier_248            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "2-4-8"))
+
+# hierarchy weight presets, from the top level down (a run parameter: the rung names it, layers_used.json records it)
+HIER_PRESETS <- list(equal = function(L) rep(1, L), `1-2-3` = function(L) as.numeric(seq_len(L)), `2-4-8` = function(L) 2^seq_len(L))
+hier_weights <- function(preset, L, custom = NULL) {
+  if (identical(preset, "custom")) { if (length(custom) != L) stop("HIER: custom weights need one value per level (", L, ")", call. = FALSE); return(as.numeric(custom)) }
+  f <- HIER_PRESETS[[preset]]; if (is.null(f)) stop("HIER: unknown preset '", preset, "'", call. = FALSE); f(L)
+}
+
 # the variant key of a rung for a project
 .rung_key <- function(cfg, spec) if (identical(spec$key, "second")) proj_class_variant_keys(cfg)[2] else proj_default_variant_key(cfg)
 
@@ -51,7 +76,7 @@ LADDER <- list(
        weight = 1, declares = declares, content_sha256 = .content_hash(content))
 }
 
-layers_build <- function(cfg, root, ct) {
+layers_build <- function(cfg, root, ct, train = NULL) {
   out <- list(); keys <- proj_class_variant_keys(cfg)
   src_titles <- list(type = proj_classification_source(cfg), from = cfg$paths$train,
                      columns = vapply(proj_class_variants(cfg), function(v) v$title_col, ""))
@@ -59,6 +84,17 @@ layers_build <- function(cfg, root, ct) {
     cc <- ct$class_codes; out[[paste0("titles.", k)]] <- .layer(paste0("titles.", k), "titles", k, cc[, .(code, div, text = get(paste0("text_", k)))], src_titles)
   }
   key <- proj_default_variant_key(cfg)
+  # the class's own title (top level of the skeleton, e.g. the division title from the Klass snapshot), for the
+  # hierarchy-weighted one-vector rungs; absent when the skeleton has one level or no titles at the top
+  sk <- tryCatch(skeleton_build(cfg, root), error = function(e) NULL)
+  tcol <- paste0("title_", key)
+  if (!is.null(sk) && nrow(sk$levels) >= 2L && tcol %in% names(sk$codes)) {
+    top <- sk$codes[level == 1L, .(div = code, t = get(tcol))]; base <- unique(ct$class_codes[, .(code, div)])
+    base[, text := top$t[match(div, top$div)]]
+    if (any(!is.na(base$text))) out[[paste0("titles_top.", key)]] <- .layer(paste0("titles_top.", key), "titles_top", key, base[, .(code, div, text)],
+        list(type = "skeleton top level", level = sk$levels$name[1], title_source = paste(txt_sort(unique(na.omit(sk$codes[level == 1L]$title_source))), collapse = ",")),
+        declares = list(files = c("layers.R", "classification.R"), packages = c("data.table", "jsonlite")))
+  }
   kp <- proj_path(root, cfg$paths$klass_notes %||% "")
   if (nzchar(cfg$paths$klass_notes %||% "") && file.exists(kp)) {
     cn <- build_class_codes_notes(ct$class_codes, kp, key)
@@ -84,7 +120,20 @@ layers_build <- function(cfg, root, ct) {
     out$llm_typical  <- .layer("llm_typical", "llm_typical", key, pick("typical_descriptions_text"), src, cost)
     if ("excluded_text" %in% names(e)) out$llm_excluded <- .layer("llm_excluded", "llm_excluded", key, pick("excluded_text"), src, cost)
   }
+  out <- c(out, human_layers(cfg, root, ct))
+  # data terms: only from a train core the caller passes (the harness's own, or layer_train_core() for Apply layers)
+  if (!is.null(train)) out$data_terms <- data_terms_layer(cfg, ct, train$docs, train$labels, list(splits_version = train$splits_version %||% NA))
   out
+}
+
+# a stored version read back as a layer (for layers that are built only by an explicit, possibly costly call, e.g.
+# embeddings): the latest version, or the given one
+layer_load_stored <- function(cfg, root, id, version = NULL) {
+  vs <- layer_versions(cfg, root, id); if (!length(vs)) return(NULL)
+  m <- if (is.null(version)) vs[[length(vs)]] else Filter(function(x) identical(as.integer(x$version), as.integer(version)), vs)[[1]]
+  f <- file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version), "content.parquet"); if (!file.exists(f)) return(NULL)
+  x <- .layer(id, m$kind, m$key, arrow::read_parquet(f), m$source, m$cost, m$declares)
+  x
 }
 
 # ---- composing class texts for a rung --------------------------------------------------------------------------
@@ -92,7 +141,7 @@ layers_build <- function(cfg, root, ct) {
 # division table; max_over_codes -> (code, div, text_<key>) in the code-title order. Every used layer must be SEEN.
 layer_compose <- function(cfg, spec, layers = cfg$.layers) {
   key <- .rung_key(cfg, spec); col <- paste0("text_", key)
-  ids <- vapply(spec$layers, function(k) if (k == "titles") paste0("titles.", key) else k, "")
+  ids <- vapply(spec$layers, function(k) if (k %in% c("titles", "titles_top")) paste0(k, ".", key) else k, "")
   for (id in ids) { L <- layers[[id]]
     if (is.null(L) && id != ids[1]) next                    # an absent optional layer (e.g. no notes for the project) adds nothing
     if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
@@ -104,7 +153,7 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
   extra <- ids[-1][vapply(ids[-1], function(i) !is.null(layers[[i]]), TRUE)]
   extra <- extra[order(match(vapply(extra, function(i) layers[[i]]$kind, ""), LAYER_ORDER))]
   if (identical(spec$rep, "one_vector")) {
-    if (length(extra)) stop("LAYER: one_vector compositions with more than titles are a task-11 part B rung", call. = FALSE)
+    if (length(extra)) stop("LAYER: a one_vector composition with more than titles is a hierarchy rung (layer_levels)", call. = FALSE)
     d <- base[, .(n_codes = uniqueN(code), v = paste(unique(text[!is.na(text)]), collapse = "; ")), by = div]
     setnames(d, c("div", "v"), c("code", col)); d <- d[txt_order(code)]; return(d[])
   }
@@ -117,6 +166,30 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
     txt <- ifelse(has, joined, txt)                       # no extra text: the title as it is (a missing title stays missing)
   }
   out <- data.table(code = base$code, div = base$div); out[[col]] <- txt; out[]
+}
+
+# negative evidence of a rung: (code, div, text_<key>) in the positive table's code order, the negative layers' texts
+# joined by ". " ("" where a code has none). Each negative layer must be seen; only LAYER_NEGATIVE kinds are allowed.
+layer_compose_neg <- function(cfg, spec, layers = cfg$.layers, pos = layer_compose(cfg, spec, layers)) {
+  key <- .rung_key(cfg, spec); col <- paste0("text_", key); ids <- spec$neg$layers
+  parts <- lapply(ids, function(id) { L <- layers[[id]]; if (is.null(L)) return(rep("", nrow(pos)))
+    if (!(L$kind %in% LAYER_NEGATIVE)) stop("LAYER: '", id, "' is not negative evidence", call. = FALSE)
+    if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id, L$version_label %||% "not stored"), call. = FALSE)
+    v <- L$content$text[match(pos$code, L$content$code)]; v[is.na(v)] <- ""; v })
+  txt <- vapply(seq_len(nrow(pos)), function(i) paste(Filter(nzchar, vapply(parts, `[`, "", i)), collapse = ". "), "")
+  out <- data.table(code = pos$code, div = pos$div); out[[col]] <- txt; out[]
+}
+
+# the level texts of a hierarchy rung (one vector per class): one table (code = class, text) per layer in the rung's
+# order -- titles_top = the class title, titles = the code titles joined by "; " (as M1_nb); every layer seen
+layer_levels <- function(cfg, spec, layers = cfg$.layers) {
+  key <- .rung_key(cfg, spec)
+  lapply(spec$layers, function(k) { id <- if (k %in% c("titles", "titles_top")) paste0(k, ".", key) else k; L <- layers[[id]]
+    if (is.null(L)) stop("LAYER: hierarchy level '", id, "' is not available in this project", call. = FALSE)
+    if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id, L$version_label %||% "not stored"), call. = FALSE)
+    if (L$kind %in% LAYER_NEGATIVE) stop("LAYER: negative evidence '", id, "' is never positive text", call. = FALSE)
+    d <- L$content[, .(text = paste(unique(text[!is.na(text) & nzchar(text)]), collapse = "; ")), by = .(code = div)][txt_order(code)]
+    d[] })
 }
 
 # ---- stored versions: manifests (tracked) + content (gitignored) ------------------------------------------------
@@ -151,14 +224,18 @@ layers_attach <- function(cfg, root, layers, strict = FALSE, inherit = FALSE) {
 
 # write the layers of a project as stored versions (Apply layers): a content that equals the latest version is not
 # written again; a different content becomes the next version (never overwritten), unseen until inspected
-layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible()) {
+layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible(), data_terms = proj_labelled(cfg), extra = list()) {
   ct <- ct %||% build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
-  L <- layers_build(cfg, root, ct); dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
+  train <- if (isTRUE(data_terms)) { progress("train core"); layer_train_core(cfg, root) } else NULL
+  L <- c(layers_build(cfg, root, ct, train = train), extra); dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
   for (id in names(L)) { progress(id); x <- L[[id]]; vs <- layer_versions(cfg, root, id)
     if (length(vs) && identical(vs[[length(vs)]]$content_sha256, x$content_sha256)) { out[[id]] <- vs[[length(vs)]]; next }
     v <- if (length(vs)) max(vapply(vs, function(m) as.integer(m$version), 0L)) + 1L else 1L
     d <- file.path(layers_dir(cfg, root), sprintf("%s_v%d", id, v)); dir.create(d)
     arrow::write_parquet(x$content, file.path(d, "content.parquet"))
+    if (!is.null(x$terms)) arrow::write_parquet(x$terms, file.path(d, "terms.parquet"))           # data terms: scores of the kept terms
+    if (!is.null(x$vectors)) arrow::write_parquet(x$vectors, file.path(d, "vectors.parquet"))     # embeddings: class concept vectors
+    if (!is.null(x$selection)) arrow::write_parquet(x$selection, file.path(d, "selection.parquet"))
     m <- list(id = id, kind = x$kind, key = x$key, version = v, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source = x$source,
               cost = x$cost, weight = x$weight, declares = x$declares, content_sha256 = x$content_sha256, n_codes = nrow(x$content),
               legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE,
@@ -217,6 +294,10 @@ layer_inspect <- function(cfg, x, L = list(), n_examples = 20L) {
   }
   # examples: before = the title, after = title + this layer
   ti <- L[[paste0("titles.", x$key)]]
+  if (identical(x$kind, "data_terms") || identical(x$kind, "embeddings")) {   # per class: one example per class, not per code
+    xc <- unique(x$content[, .(code = div, div, text)]); set.seed(1L); k <- sample.int(nrow(xc), min(n_examples, nrow(xc)))
+    return(list(checks = chk, examples = data.table(code = xc$code[k], before = if (!is.null(ti)) vapply(xc$div[k], function(dv) paste(unique(ti$content[div == dv]$text), collapse = "; "), "") else NA_character_, after = xc$text[k])))
+  }
   set.seed(1L); k <- sample.int(nrow(x$content), min(n_examples, nrow(x$content)))
   ex_tab <- data.table(code = x$content$code[k], before = if (!is.null(ti)) ti$content$text[match(x$content$code[k], ti$content$code)] else NA_character_,
                        after = txt[k])
@@ -228,9 +309,16 @@ layer_inspect <- function(cfg, x, L = list(), n_examples = 20L) {
 # cosine fit; prediction is unchanged
 register_layer_method <- function(id, label, spec) {
   fit <- function(train_docs, train_labels, class_text, cfg) {
-    tab <- layer_compose(cfg, spec); key <- .rung_key(cfg, spec)
+    key <- .rung_key(cfg, spec)
+    if (!is.null(spec$hier)) {
+      lv <- layer_levels(cfg, spec); w <- hier_weights(spec$hier, length(lv), cfg$enrich$hierarchy_custom)
+      return(.cosine_hier_fit(train_docs, lv, w, cfg, key))
+    }
+    tab <- layer_compose(cfg, spec)
+    if (!is.null(spec$neg)) tab$neg_text <- layer_compose_neg(cfg, spec, pos = tab)[[paste0("text_", key)]]
     if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
-    else .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab)
+    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab)
+      if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
   }
   register_method(id, label, fit, if (identical(spec$rep, "one_vector")) .cosine_predict else .cosine_maxcode_predict,
                   needs_labels = FALSE, needs_llm = FALSE)

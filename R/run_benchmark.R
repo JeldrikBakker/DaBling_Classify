@@ -85,9 +85,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     # sources, each matched to its stored, inspected version (full mode: a build that differs from every stored version
     # is fatal; sample mode inherits the state of the latest version), composed per rung in the method's fit.
     cfg$.layers <- layers_attach(cfg, root, layers_build(cfg, root, ct), strict = identical(mode, "full"), inherit = identical(mode, "sample"))
-    jsonlite::write_json(lapply(cfg$.layers, function(x) list(kind = x$kind, version = x$version %||% NA, seen = isTRUE(x$seen),
-                                                              content_sha256 = x$content_sha256, inherited = isTRUE(x$inherited))),
-                         file.path(run$dir, "layers_used.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
+    .write_layers_used(cfg$.layers, method$rung, run$dir)
     klass_path <- proj_path(root, cfg$paths$klass_notes %||% "")
     if (nzchar(cfg$paths$klass_notes %||% "") && file.exists(klass_path))     # kept for the reports: the notes split per code
       write_parquet(build_class_codes_notes(ct$class_codes, klass_path, proj_default_variant_key(cfg)), file.path(run$dir, "class_notes_split.parquet"))
@@ -124,6 +122,17 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   dev_valid  <- merge(sp$train[split == "dev"   & div2 %in% valid_div], train_text, by = "orgnr")
   cfg$.tuning <- list(docs = dev_valid[, .(doc_id = orgnr, text)], labels = dev_valid$div2)
   cfg$.valid_div <- valid_div
+  # part-B layers a rung needs: data terms from THIS train core (never dev/test), embeddings from their stored version
+  # (built only by an explicit, approved call); each matched to its stored, inspected version like every layer
+  need <- c(method$rung$layers, method$rung$neg$layers)
+  if (has_class && any(c("data_terms", "embeddings") %in% need)) {
+    add <- list()
+    if ("data_terms" %in% need) add$data_terms <- data_terms_layer(cfg, ct, train_core[, .(doc_id = orgnr, text)], train_core$div2)
+    if ("embeddings" %in% need) add$embeddings <- layer_load_stored(cfg, root, "embeddings")
+    add <- Filter(Negate(is.null), add)
+    cfg$.layers <- c(cfg$.layers, layers_attach(cfg, root, add, strict = identical(mode, "full"), inherit = identical(mode, "sample")))
+    .write_layers_used(cfg$.layers, method$rung, run$dir)
+  }
 
   # ---- fit ----
   t <- proc.time()[["elapsed"]]
@@ -271,4 +280,13 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     best_cost = model$best_cost %||% NA, wall_seconds = total))
   cat(sprintf("DONE %s %s in %.1fs -> %s\n", method_id, mode, total, run$dir))
   invisible(list(run_id = run$id, run_dir = run$dir, metrics = mets, weighted_accuracy = acc_w))
+}
+
+# the layers of a run, with the rung's parameters (negative weight, hierarchy preset): a run parameter is never silent
+.write_layers_used <- function(layers, rung, dir) {
+  u <- lapply(layers, function(x) list(kind = x$kind, version = x$version %||% NA, seen = isTRUE(x$seen),
+                                       content_sha256 = x$content_sha256, inherited = isTRUE(x$inherited)))
+  if (!is.null(rung$neg) || !is.null(rung$hier))
+    u$.rung <- list(layers = rung$layers, neg_layers = rung$neg$layers, neg_weight = rung$neg$weight, hier = rung$hier)
+  jsonlite::write_json(u, file.path(dir, "layers_used.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
 }
