@@ -212,6 +212,15 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
       commit(c) })
     shiny::observeEvent(input$cls_title, { c <- cfg(); e <- input$cls_title; i <- as.integer(e$i)
       c$classification$from_data$title_variants[[i]]$title_col <- e$v; commit(c) })
+    shiny::observeEvent(input$cls_ts, { l <- L(); ts <- cfg()$classification$from_data$title_snapshot
+      shiny::showModal(shiny::modalDialog(title = i18n("data.cls_title_snapshot_set", lang = l), easyClose = TRUE,
+        shiny::textInput(ns("ts_path"), i18n("data.f_path", lang = l), width = "100%", value = ts$path %||% ""),
+        shiny::textInput(ns("ts_key"), i18n("data.cls_title_snapshot_key", lang = l), value = ts$key %||% (proj_default_variant_key(cfg()) %||% "")),
+        shiny::p(class = "small muted", i18n("data.cls_title_snapshot_note", lang = l)),
+        footer = shiny::tagList(shiny::modalButton(i18n("data.cancel", lang = l)), shiny::actionButton(ns("ts_go"), i18n("data.add", lang = l))))) })
+    shiny::observeEvent(input$ts_go, { shiny::removeModal(); c <- cfg(); p <- trimws(input$ts_path %||% "")
+      c$classification$from_data$title_snapshot <- if (nzchar(p)) list(path = p, key = trimws(input$ts_key)) else NULL
+      commit(c) })
     shiny::observeEvent(input$cls_showall, st$show_all <- !isTRUE(st$show_all))
     shiny::observeEvent(input$cls_file, { l <- L()
       shiny::showModal(shiny::modalDialog(title = i18n("data.cls_file_title", lang = l), easyClose = TRUE,
@@ -273,6 +282,10 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
   title_sel <- lapply(seq_along(vars), function(i) shiny::tagList(.data_select(ns("cls_title"), i, cols, paste0(cols, " (", vars[[i]]$key, ")"), vars[[i]]$title_col), " "))
   src_block <- shiny::div(
     opt("from_data", i18n("data.cls_from_data", lang = l), " ", if (length(vars)) title_sel), shiny::tags$br(),
+    if (identical(src, "from_data")) shiny::div(class = "small muted", {
+      ts <- c$classification$from_data$title_snapshot
+      if (!is.null(ts)) i18n("data.cls_title_snapshot", basename(ts$path %||% ts), ts$key %||% "", lang = l) else i18n("data.cls_title_snapshot_none", lang = l) },
+      " ", shiny::tags$button(class = "ghost", onclick = .data_js(ns("cls_ts"), 0, "1"), i18n("data.cls_title_snapshot_set", lang = l))),
     opt("file", i18n("data.cls_from_file", lang = l), " ", shiny::tags$button(class = "ghost", onclick = .data_js(ns("cls_file"), 0, "1"), i18n("data.cls_upload", lang = l)),
         if (identical(src, "file")) shiny::span(class = "small muted", c$classification$file$path %||% "")), shiny::tags$br(),
     opt("api", i18n("data.cls_from_api", lang = l), " ", shiny::tags$button(class = "ghost", onclick = .data_js(ns("cls_fetch"), 0, "1"), i18n("data.cls_fetch", lang = l)),

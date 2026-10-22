@@ -79,6 +79,8 @@ classification:
     language: str        #   Klass language code
   # source: none -- no class texts; label-free methods are unavailable (greyed out in the GUI)
 
+  # from_data.title_snapshot: {path, key} (optional, task 10) -- a stored Klass snapshot fills the titles that the data
+  #   lacks (e.g. division titles) for that variant key; only missing titles, never a network call
   level_names: list      # (optional, task 10) one name per level, top first (e.g. [division, group])
   # source: api also stores the fetched snapshot (task 10): api.snapshot (path), api.sha256, api.fetched -- fetched once
   descriptions: list     # (optional, task 10) extra description sources for screen 2 (not used by methods yet):

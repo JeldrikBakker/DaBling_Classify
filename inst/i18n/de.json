@@ -298,7 +298,12 @@
   "desc_cov": "%s von %s Codes",
   "desc_cov_level": "%s von %s %s",
   "desc_note": "Erläuterungen: ein Klass-json oder eine Tabelle (code, notes | includes, excludes). Stichwörter: eine Tabelle (code, keyword). Dokumente: txt, md, docx (pdf mit pdftools); ein Absatz, der mit einem Code beginnt, eröffnet den Abschnitt dieses Codes.",
-  "cls_codes_under_one": "— (1 Code)"
+  "cls_codes_under_one": "— (1 Code)",
+  "cls_title_snapshot": "Titel, die in den Daten fehlen, stammen aus dem Klass-Snapshot %s (%s).",
+  "cls_title_snapshot_none": "Codes ohne Titel in den Daten bleiben ohne Titel.",
+  "cls_title_snapshot_set": "Titel aus einem Klass-Snapshot…",
+  "cls_title_snapshot_key": "Titelvariante (Schlüssel)",
+  "cls_title_snapshot_note": "Nur fehlende Titel werden ergänzt (z. B. die Abteilungen); der Snapshot ist eine gespeicherte Datei, nichts wird abgerufen. Pfad leer lassen, um ihn zu entfernen."
  },
  "help": {
   "lockbox": "Wie oft das gesperrte Testset für eine Messung verwendet wurde. Jeder Blick macht die Endzahl etwas optimistischer, deshalb bleibt der Zähler sichtbar.",

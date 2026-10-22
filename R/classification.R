@@ -25,6 +25,7 @@ skeleton_build <- function(cfg, root = cfg$.root) {
     api = .skeleton_from_api(cfg, root),
     stop("unknown classification source: ", src, call. = FALSE))
   if (!nrow(codes)) return(list(source = src, codes = codes, levels = data.table(level = integer(), name = character(), n = integer())))
+  if (identical(src, "from_data") && !is.null(cl$from_data$title_snapshot)) codes <- .skeleton_titles_from_snapshot(codes, cl$from_data$title_snapshot, root)
   lv <- codes[, .(n = .N), by = level][order(level)]
   nm <- unlist(cl$level_names %||% list())
   lv[, name := if (length(nm) >= max(level)) nm[level] else paste0("level ", level)]
@@ -84,6 +85,21 @@ skeleton_build <- function(cfg, root = cfg$.root) {
   out[[paste0("title_", key)]] <- vapply(it, function(x) x$shortName %||% x$name %||% NA_character_, "")
   out[!nzchar(parent), parent := NA_character_]
   out[txt_order(level, code)]
+}
+
+# optional title source next to "from the data" (task 10, reviewer): codes that have no title in the data (with a
+# truncate rule: the divisions) take their title from a stored Klass snapshot. Only MISSING titles are filled, only for
+# the snapshot's variant key, and the source is recorded per code (title_source). Never a network call.
+.skeleton_titles_from_snapshot <- function(codes, ts, root) {
+  path <- proj_path(root, ts$path %||% ts); key <- ts$key %||% "nb"; col <- paste0("title_", key)
+  if (!file.exists(path)) stop("title snapshot not found: ", path, call. = FALSE)
+  it <- jsonlite::read_json(path)$classificationItems
+  kl <- setNames(vapply(it, function(x) x$shortName %||% x$name %||% NA_character_, ""), vapply(it, function(x) x$code, ""))
+  if (!col %in% names(codes)) codes[[col]] <- NA_character_
+  codes[, title_source := fifelse(is.na(get(col)) | !nzchar(get(col)), NA_character_, "data")]
+  fill <- (is.na(codes[[col]]) | !nzchar(codes[[col]])) & codes$code %in% names(kl)
+  set(codes, which(fill), col, unname(kl[codes$code[fill]])); set(codes, which(fill), "title_source", "klass snapshot")
+  codes
 }
 
 # fetch a Klass version ONCE and store it as a snapshot (path + sha256 go into the project config). Network.

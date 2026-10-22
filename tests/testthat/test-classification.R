@@ -96,3 +96,13 @@ test_that("the Data screen shows the classification block and saves a source cha
     expect_identical(load_config(path = pth, root = p$root)$classification$source, "none")
   })
 })
+
+test_that("a Klass snapshot as optional title source fills only the titles the data lacks", {
+  snap <- file.path(root, "data", "raw", "klass", "sn2025_v3218_nb.json"); skip_if_not(file.exists(snap), "Klass snapshot not present")
+  p <- fx(); cfg <- p$cfg; sk0 <- skeleton_build(cfg, p$root)
+  cfg$classification$from_data$title_snapshot <- list(path = snap, key = "nb"); sk <- skeleton_build(cfg, p$root)
+  expect_identical(sk$codes[level == 2, title_nb], sk0$codes[level == 2, title_nb])          # titles from the data untouched
+  expect_true(all(sk$codes[level == 1 & code %in% c("01", "47"), title_source] == "klass snapshot"))
+  expect_false(anyNA(sk$codes[level == 1 & code != "00", title_nb]))
+  expect_true(all(sk$codes[level == 2, title_source] == "data"))
+})

@@ -294,7 +294,12 @@
   "desc_cov": "%s van %s codes",
   "desc_cov_level": "%s van %s %s",
   "desc_note": "Toelichting: een Klass-json of een tabel (code, notes | includes, excludes). Trefwoorden: een tabel (code, trefwoord). Documenten: txt, md, docx (pdf met pdftools); een alinea die met een code begint opent de sectie van die code.",
-  "cls_codes_under_one": "— (1 code)"
+  "cls_codes_under_one": "— (1 code)",
+  "cls_title_snapshot": "Titels die in de data ontbreken komen uit de Klass-snapshot %s (%s).",
+  "cls_title_snapshot_none": "Codes zonder titel in de data blijven zonder titel.",
+  "cls_title_snapshot_set": "Titels uit een Klass-snapshot…",
+  "cls_title_snapshot_key": "Titelvariant (sleutel)",
+  "cls_title_snapshot_note": "Alleen ontbrekende titels worden aangevuld (bijv. de divisies); de snapshot is een opgeslagen bestand, er wordt niets opgehaald. Laat het pad leeg om te verwijderen."
  },
  "help": {
   "lockbox": "Hoe vaak de vergrendelde testset is gebruikt voor een meting. Elke blik maakt het eindcijfer iets optimistischer, daarom blijft de teller zichtbaar.",

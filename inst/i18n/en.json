@@ -294,7 +294,12 @@
   "desc_cov": "%s of %s codes",
   "desc_cov_level": "%s of %s %s",
   "desc_note": "Notes: a Klass json or a table (code, notes | includes, excludes). Keywords: a table (code, keyword). Documents: txt, md, docx (pdf with pdftools); a paragraph that starts with a code opens that code's section.",
-  "cls_codes_under_one": "— (1 code)"
+  "cls_codes_under_one": "— (1 code)",
+  "cls_title_snapshot": "Titles the data lacks come from the Klass snapshot %s (%s).",
+  "cls_title_snapshot_none": "Codes without a title in the data stay without one.",
+  "cls_title_snapshot_set": "Titles from a Klass snapshot…",
+  "cls_title_snapshot_key": "Title variant (key)",
+  "cls_title_snapshot_note": "Only missing titles are filled (e.g. the divisions); the snapshot is a stored file, nothing is fetched. Leave the path empty to remove."
  },
  "help": {
   "lockbox": "How many times the locked test set has been used for a measurement. Every look makes the final figure a little more optimistic, so the counter stays visible.",
