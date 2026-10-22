@@ -51,6 +51,13 @@ validate_project <- function(cfg) {
     }
     if (identical(cl$source, "file")) need(has(cl$file$path), "classification.file.path: required")
     if (identical(cl$source, "api"))  need(identical(cl$api$provider, "klass"), "classification.api.provider: only 'klass' supported")
+    # task 10 part C: level names, stored API snapshot, extra description sources (optional)
+    if (!is.null(cl$level_names)) need(all(vapply(cl$level_names, is.character, logical(1))), "classification.level_names: a list of names, one per level")
+    if (!is.null(cl$api$snapshot)) need(is.character(cl$api$snapshot) && has(cl$api$sha256 %||% "x"), "classification.api.snapshot: a file path")
+    for (i in seq_along(cl$descriptions)) { d <- cl$descriptions[[i]]; w <- sprintf("classification.descriptions[%d]", i)
+      need(has(d$path), sprintf("%s.path: required", w))
+      need(has(d$kind) && d$kind %in% c("notes", "keywords", "document"), sprintf("%s.kind: notes | keywords | document", w))
+      need(has(d$sha256), sprintf("%s.sha256: required (recorded when the source is added)", w)) }
   }
   # language
   lg <- cfg$language

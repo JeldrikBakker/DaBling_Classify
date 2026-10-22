@@ -32,6 +32,7 @@ classification:
   source: from_data                  # class texts built from the register's own title columns
   name: "Norwegian NACE (SN 2025)"   # for the generic class-enrichment prompt (class_enrich_v0.2)
   domain: "economic activities"
+  level_names: [division, group]     # task 10: names of the skeleton levels (division = target, group = the 4-digit codes)
   from_data:
     code_col: nace_21_code           # 4-digit NACE group code (D-B12)
     title_variants:                  # first key = default class text; each becomes text_<key>

@@ -26,3 +26,4 @@ config/*.yml
 data/processed/_sources/
 data/uploads/
 data/processed/*/units/
+data/processed/*/descriptions/

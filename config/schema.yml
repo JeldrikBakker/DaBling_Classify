@@ -79,6 +79,11 @@ classification:
     language: str        #   Klass language code
   # source: none -- no class texts; label-free methods are unavailable (greyed out in the GUI)
 
+  level_names: list      # (optional, task 10) one name per level, top first (e.g. [division, group])
+  # source: api also stores the fetched snapshot (task 10): api.snapshot (path), api.sha256, api.fetched -- fetched once
+  descriptions: list     # (optional, task 10) extra description sources for screen 2 (not used by methods yet):
+                         #   [{path, kind: notes|keywords|document, sha256, added, coverage: {covered, total, best_level},
+                         #     passages: path of the parsed per-code parquet}]
   # optional enrichment layers stacked on the code titles (used by M1_notes_* and M2a_*)
   notes: path|null       # (optional) official notes file (e.g. SN2025 notes json); only meaningful when notes exist
   enrich: path|null      # (optional) LLM class-enrichment parquet (built by scripts/03_class_enrich.R)

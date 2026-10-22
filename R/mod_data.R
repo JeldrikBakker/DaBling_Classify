@@ -52,7 +52,8 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
       if (is.null(c) || !length(intake_files(c))) { st$scan <- NULL; return(invisible()) }
       st$scan <- tryCatch(list(roles = intake_column_roles(c, root), labelled = intake_labelled(c, root),
                                preview = tryCatch(intake_doc_preview(c, root), error = function(e) NULL),
-                               columns = tryCatch(intake_check_columns(c, root), error = function(e) NULL)),
+                               columns = tryCatch(intake_check_columns(c, root), error = function(e) NULL),
+                               cls = .data_cls_scan(c, root)),
                           error = function(e) list(error = conditionMessage(e)))
     }
     shiny::observeEvent(cfg(), rescan(cfg()), ignoreNULL = FALSE)
@@ -111,7 +112,8 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
         shiny::div(class = "action", shiny::actionButton(ns("add"), i18n("data.add_file", lang = l)),
                    shiny::actionButton(ns("add_db"), i18n("data.connect_db", lang = l)),
                    shiny::span(class = "note", i18n("data.formats", lang = l))),
-        shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block)
+        shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block,
+        .data_cls_ui(c, sc$cls, ns, l, isTRUE(st$show_all)))
     })
 
     # ---- file rows: role, reference period/version, replace, remove ----
@@ -204,6 +206,116 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     shiny::observeEvent(input$col_type, { c <- cfg(); e <- input$col_type; r <- data.table::copy(st$scan$roles); if (is.null(r)) return()
       r$cov_type[r$column == e$i] <- e$v; tryCatch(commit(intake_apply_roles(c, r)), error = fail) })
 
+    # ---- classification: source, title columns, file, Klass snapshot, description sources, show all ----
+    shiny::observeEvent(input$cls_source, { c <- cfg(); c$classification$source <- input$cls_source$v
+      if (identical(c$classification$source, "api") && is.null(c$classification$api)) c$classification$api <- list(provider = "klass")
+      commit(c) })
+    shiny::observeEvent(input$cls_title, { c <- cfg(); e <- input$cls_title; i <- as.integer(e$i)
+      c$classification$from_data$title_variants[[i]]$title_col <- e$v; commit(c) })
+    shiny::observeEvent(input$cls_showall, st$show_all <- !isTRUE(st$show_all))
+    shiny::observeEvent(input$cls_file, { l <- L()
+      shiny::showModal(shiny::modalDialog(title = i18n("data.cls_file_title", lang = l), easyClose = TRUE,
+        shiny::textInput(ns("cf_path"), i18n("data.f_path", lang = l), width = "100%", value = cfg()$classification$file$path %||% ""),
+        shiny::div(class = "wb-inline", shiny::textInput(ns("cf_code"), i18n("data.cls_code_col", lang = l), value = "code"),
+                   shiny::textInput(ns("cf_title"), i18n("data.cls_title_col", lang = l), value = "title"),
+                   shiny::textInput(ns("cf_parent"), i18n("data.cls_parent_col", lang = l), value = "parent")),
+        footer = shiny::tagList(shiny::modalButton(i18n("data.cancel", lang = l)), shiny::actionButton(ns("cf_go"), i18n("data.add", lang = l))))) })
+    shiny::observeEvent(input$cf_go, { shiny::removeModal(); c <- cfg(); key <- proj_default_variant_key(c) %||% "title"
+      c$classification$source <- "file"
+      c$classification$file <- list(path = trimws(input$cf_path), code_col = input$cf_code, parent_col = input$cf_parent,
+                                    title_variants = list(list(key = key, title_col = input$cf_title)))
+      commit(c) })
+    shiny::observeEvent(input$cls_fetch, { l <- L()
+      shiny::showModal(shiny::modalDialog(title = i18n("data.cls_fetch_title", lang = l), easyClose = TRUE,
+        shiny::p(i18n("data.cls_fetch_body", lang = l)),
+        shiny::div(class = "wb-inline", shiny::textInput(ns("kl_version"), i18n("data.cls_klass_version", lang = l), value = cfg()$classification$api$version %||% ""),
+                   shiny::textInput(ns("kl_lang"), i18n("data.cls_klass_language", lang = l), value = cfg()$classification$api$language %||% "nb")),
+        footer = shiny::tagList(shiny::modalButton(i18n("data.cancel", lang = l)), shiny::actionButton(ns("kl_go"), i18n("data.cls_fetch", lang = l))))) })
+    shiny::observeEvent(input$kl_go, { shiny::removeModal(); c <- cfg()
+      tryCatch({ r <- classification_fetch_klass(trimws(input$kl_version), trimws(input$kl_lang), root)
+        c$classification$source <- "api"
+        c$classification$api <- list(provider = "klass", version = trimws(input$kl_version), language = trimws(input$kl_lang),
+                                     snapshot = r$snapshot, sha256 = r$sha256, fetched = r$fetched)
+        commit(c) }, error = fail) })
+    shiny::observeEvent(input$desc_add, { l <- L()
+      shiny::showModal(shiny::modalDialog(title = i18n("data.desc_add", lang = l), easyClose = TRUE,
+        shiny::textInput(ns("d_path"), i18n("data.f_path", lang = l), width = "100%"),
+        shiny::fileInput(ns("d_upload"), i18n("data.f_upload", lang = l), width = "100%"),
+        shiny::selectInput(ns("d_kind"), i18n("data.desc_kind", lang = l),
+          choices = setNames(DESC_KINDS, vapply(DESC_KINDS, function(k) i18n(paste0("data.desc_kind_", k), lang = l), ""))),
+        shiny::p(class = "small muted", i18n("data.desc_note", lang = l)),
+        footer = shiny::tagList(shiny::modalButton(i18n("data.cancel", lang = l)), shiny::actionButton(ns("d_go"), i18n("data.add", lang = l))))) })
+    shiny::observeEvent(input$d_go, { shiny::removeModal(); c <- cfg(); up <- input$d_upload
+      p <- if (!is.null(up)) { d <- file.path(root, "data", "uploads", .data_config_name(c)); dir.create(d, recursive = TRUE, showWarnings = FALSE)
+             dest <- file.path(d, up$name); file.copy(up$datapath, dest, overwrite = TRUE); substring(dest, nchar(root) + 2L) } else trimws(input$d_path %||% "")
+      if (!nzchar(p)) return(note("data.f_none", type = "warning"))
+      id <- shiny::showNotification(i18n("data.reading", lang = L()), duration = NULL); on.exit(shiny::removeNotification(id))
+      tryCatch(commit(description_add(c, p, input$d_kind, root)), error = fail) })
+    shiny::observeEvent(input$desc_remove, { tryCatch(commit(description_remove(cfg(), as.integer(input$desc_remove$i))), error = fail) })
+
     list(saved = shiny::reactive(st$saved))
   })
+}
+
+# ---- the classification block (task 10 part C) ------------------------------------------------------------------
+.data_cls_scan <- function(c, root) {
+  sk <- tryCatch(skeleton_build(c, root), error = function(e) e)
+  if (inherits(sk, "error")) return(list(error = conditionMessage(sk)))
+  cn <- tryCatch(classification_label_counts(c, root), error = function(e) data.table::data.table(code = character(), n = numeric(), role = character()))
+  list(skel = sk, validation = classification_validate(c, sk, cn), table = classification_class_table(c, sk, cn))
+}
+.data_cls_ui <- function(c, cs, ns, l, show_all) {
+  src <- proj_classification_source(c)
+  opt <- function(v, ...) shiny::tags$label(class = "wb-radio", shiny::tags$input(type = "radio", name = ns("cls_src"), value = v,
+    checked = if (identical(src, v)) NA else NULL, onchange = .data_js(ns("cls_source"), 0, "this.value")), ...)
+  cols <- tryCatch(src_with(intake_files(c)[[1]], src_columns, c$.root), error = function(e) character())
+  vars <- c$classification$from_data$title_variants %||% list()
+  title_sel <- lapply(seq_along(vars), function(i) shiny::tagList(.data_select(ns("cls_title"), i, cols, paste0(cols, " (", vars[[i]]$key, ")"), vars[[i]]$title_col), " "))
+  src_block <- shiny::div(
+    opt("from_data", i18n("data.cls_from_data", lang = l), " ", if (length(vars)) title_sel), shiny::tags$br(),
+    opt("file", i18n("data.cls_from_file", lang = l), " ", shiny::tags$button(class = "ghost", onclick = .data_js(ns("cls_file"), 0, "1"), i18n("data.cls_upload", lang = l)),
+        if (identical(src, "file")) shiny::span(class = "small muted", c$classification$file$path %||% "")), shiny::tags$br(),
+    opt("api", i18n("data.cls_from_api", lang = l), " ", shiny::tags$button(class = "ghost", onclick = .data_js(ns("cls_fetch"), 0, "1"), i18n("data.cls_fetch", lang = l)),
+        if (identical(src, "api") && !is.null(c$classification$api$snapshot)) shiny::span(class = "small muted", i18n("data.cls_snapshot", basename(c$classification$api$snapshot), substr(c$classification$api$sha256 %||% "", 1, 10), lang = l))), shiny::tags$br(),
+    opt("none", i18n("data.cls_none", lang = l)))
+  status <- if (!is.null(cs$error)) shiny::p(class = "flag", cs$error) else if (!is.null(cs$skel)) {
+    lv <- cs$skel$levels; v <- cs$validation
+    lv_txt <- if (nrow(lv)) paste(sprintf("%s (%s)", lv$name, format(lv$n, big.mark = ",", trim = TRUE)), collapse = " \u00b7 ") else i18n("data.cls_no_levels", lang = l)
+    chk <- if (!isTRUE(v$checked)) i18n("data.cls_not_checked", lang = l) else paste(c(
+      if (nrow(v$unknown)) i18n("data.cls_unknown", nrow(v$unknown), paste(utils::head(sprintf("%s (%s)", v$unknown$code, format(v$unknown$n, big.mark = ",")), 5), collapse = ", "), lang = l)
+      else i18n("data.cls_all_exist", lang = l),
+      if (length(v$no_title)) i18n("data.cls_no_title", length(v$no_title), lang = l),
+      if (isTRUE(v$level_mix)) i18n("data.cls_level_mix", paste(sprintf("%s: %s", v$label_levels$level, v$label_levels$N), collapse = ", "), lang = l),
+      if (nrow(v$not_a_class)) i18n("data.cls_not_a_class", paste(v$not_a_class$code, collapse = ", "), lang = l)), collapse = " ")
+    shiny::p(class = "small", id = ns("cls_status"), i18n("data.cls_levels", lv_txt, lang = l), " ", chk)
+  }
+  ds <- c$classification$descriptions %||% list()
+  desc_tbl <- shiny::tags$table(class = "wb-table",
+    shiny::tags$tr(shiny::tags$th(i18n("data.th_file", lang = l)), shiny::tags$th(i18n("data.desc_kind", lang = l)), shiny::tags$th(i18n("data.desc_coverage", lang = l)), shiny::tags$th()),
+    lapply(seq_along(ds), function(i) { d <- ds[[i]]; cv <- d$coverage
+      bl <- cv$best_level
+      shiny::tags$tr(shiny::tags$td(basename(d$path)), shiny::tags$td(i18n(paste0("data.desc_kind_", d$kind), lang = l)),
+        shiny::tags$td(if (!is.null(bl)) i18n("data.desc_cov_level", .data_fmt(bl$covered), .data_fmt(bl$total), bl$name, lang = l)
+                       else i18n("data.desc_cov", .data_fmt(cv$covered), .data_fmt(cv$total), lang = l)),
+        shiny::tags$td(shiny::tags$button(class = "ghost", onclick = .data_js(ns("desc_remove"), i, "1"), i18n("data.remove", lang = l)))) }))
+  tb <- cs$table
+  class_tbl <- if (!is.null(tb) && nrow(tb)) {
+    show <- if (show_all) tb else utils::head(tb, 5L)
+    excl <- unique(c(unlist(c$labels$exclude_codes), unlist(c$eval$exclude_divisions)))
+    lvname <- if (!is.null(cs$skel) && nrow(cs$skel$levels)) cs$skel$levels$name[1] else ""
+    shiny::tags$table(class = "wb-table",
+      shiny::tags$tr(shiny::tags$th(i18n("data.th_code", lang = l)), shiny::tags$th(i18n("data.th_title", lang = l)), shiny::tags$th(class = "num", i18n("data.th_records", lang = l))),
+      lapply(seq_len(nrow(show)), function(k) shiny::tags$tr(shiny::tags$td(show$code[k]),
+        shiny::tags$td({ t <- show$title[k]; t <- if (is.na(t) || !nzchar(t)) i18n(if (identical(show$n_codes[k], 1L)) "data.cls_codes_under_one" else "data.cls_codes_under", show$n_codes[k], lang = l) else t
+          if (show$code[k] %in% excl) shiny::span(class = "muted", i18n("data.cls_not_a_class_tag", t, lang = l)) else t }),
+        shiny::tags$td(class = "num", .data_fmt(show$records[k])))),
+      shiny::tags$tr(shiny::tags$td(colspan = 3, class = "muted", i18n("data.cls_count", .data_fmt(nrow(tb)), lvname, lang = l), " \u00b7 ",
+        shiny::tags$a(href = "#", onclick = paste0(.data_js(ns("cls_showall"), 0, "1"), "; return false;"), i18n(if (show_all) "data.cls_show_less" else "data.cls_show_all", lang = l)))))
+  }
+  shiny::tagList(shiny::h2(i18n("data.classification", lang = l), wb_help("data.classification_help", l)),
+    shiny::div(class = "wb-two",
+      shiny::div(src_block, status,
+        shiny::h2(i18n("data.descriptions", lang = l), wb_help("data.descriptions_help", l)), desc_tbl,
+        shiny::div(class = "action", shiny::actionButton(ns("desc_add"), i18n("data.desc_add", lang = l)))),
+      class_tbl))
 }

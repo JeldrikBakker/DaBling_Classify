@@ -14,7 +14,7 @@ load_engine <- function(root = NULL) {
   txt_check_locale()
   order <- c(
     # --- base / helpers (define functions only; no register_method() at source time) ---
-    "config", "project", "sources", "doc_text", "splits", "units", "class_text", "contract", "registry", "runs", "proc_guard", "jobs", "i18n", "project_state",
+    "config", "project", "sources", "doc_text", "splits", "units", "classification", "class_text", "contract", "registry", "runs", "proc_guard", "jobs", "i18n", "project_state",
     "metrics", "bootstrap", "calibrate", "coverage", "cost", "klass_notes", "text_enrich",
     "llm_ollama", "llm_provider", "hardware", "class_enrich", "report_views", "run_benchmark",
     # --- methods (register_method() runs at source time -> registry must already be loaded) ---
