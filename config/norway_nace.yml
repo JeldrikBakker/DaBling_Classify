@@ -12,7 +12,7 @@ data:
   id_col: orgnr                      # unique record id -> internal `orgnr`
   label_col: nace_21_code            # raw code column
   split_col: null                    # separate train/test files (paths.train/paths.test)
-  language_col: null
+  language_col: language             # task 10: the register's language column (Bokmål / Nynorsk) -> health check language figure
   time_col: null                     # task 10: no time column mapped
   covariates: []                     # task 10: no covariates mapped (only mapped columns are ever read)
   text_roles:
