@@ -1,0 +1,181 @@
+{
+  "id": "llm_typical",
+  "kind": "llm_typical",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:09:04",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/class_enrich_v0.1.parquet",
+    "sha256": "ab30dc1f003a3798863dee0f058953e7d0f409991c1af1457fd732d6ad65f600",
+    "prompt": "class_enrich_v0.1",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 623,
+    "tokens": 647652,
+    "seconds": 3354,
+    "cache_share": 0,
+    "failures": 0,
+    "source": "docs/results_task05.md (one-time class enrichment, class_enrich v0.1, qwen3:14b)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "b4773f5de1d89abe624aeab40976f61b9ceac9a73171da7cd37f507309569658",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 0,
+      "language": {
+        "match_share": 0.23,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        16,
+        26,
+        32,
+        44
+      ],
+      "codes_repeating_a_term": 602,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1110,
+      "top_shared": [
+        {
+          "term": "virksomhet",
+          "n_classes": 71
+        },
+        {
+          "term": "tilbyr",
+          "n_classes": 66
+        },
+        {
+          "term": "omfatter",
+          "n_classes": 59
+        },
+        {
+          "term": "utfører",
+          "n_classes": 54
+        },
+        {
+          "term": "samt",
+          "n_classes": 48
+        }
+      ],
+      "codes_with_excluded_terms": 230
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "Vi produserer plantevernmidler og skadedyrmidler for bruk i landbruket. | Vårt selskap spesialiserer seg i produksjon av desinfeksjonsmidler og biocider. | Vi utvikler og produserer landbrukskjemiske produkter som plantevernmidler og plantevekstregulatorer."
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "Vi tilbyr fullverdige veterinære tjenester for både gårdsdyr og kjæledyr, inkludert sykepleie, operasjoner og diagnostikk. | Vår praksis spesialiserer seg på dyrehelsehjelp, dyrekontroll og kliniske undersøkelser for både husdyr og kjæledyr. | Vi utfører dyretransport, dyrekiropraktikk og dyrekostholdstjenester for alle typer dyr."
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "Vi er en finansstiftelse som investerer i verdipapirer på vegen av våre deltakere etter en fast definert strategi. | Vårt selskap er et egeninvesteringsselskap som administrerer kollektive investeringer for private deltakere. | Vi er et investeringsfond som ikke utøver ledelse eller administrasjon av de investeringsobjektene vi holder."
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "Vi utfører bygging og ombygging av vannveier, havnebassenger og elver. | Vi spesialiserer oss i bygging av hydromekaniske byggverk som sluser og ramper. | Vi bygger demninger, diker og utfører mudring av vannveier."
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "Vi utfører reparasjon og vedlikehold av spesialutstyr og industriutstyr som ikke dekkes av andre næringsgrupper. | Vi reparerer fiskegarn, rep, liner og gjødselposer, samt vedlikeholder spillemaskiner og sykehussenger. | Vår virksomhet omfatter reparation og utbedring av transportfat, tønner og lignende gjenstander."
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "Vi utfører overflatebehandling av metaller som galvanisering, lakkering og anodisering for å forbedre holdbarheten og estetikken på metallvarer. | Vi tilbyr tjenester i form av overflatebehandling av metaller, inkludert fosfatering, kromatering og pulverbelegging. | Vår virksomhet spesialiserer seg i overflatebehandling av metaller, som farging, belegging og elektroplettering av metallvarer."
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "Vi utfører installasjon av heiser, rulletrapper og automatiske dører i bygninger. | Vi tilbyr installasjon og vedlikehold av sikkerhetsutstyr og automatiserte systemer i bygninger. | Vårt virksomhet omfatter installasjon av gjerder, rekkverk og brannstiger i byggeprosjekter."
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "Vi tilbyr diverse fornøyelses- og fritidsaktiviteter som karuseller, spill og escape room-aktiviteter for hele familien. | Drift av fritidsparker med utleie av fritidsutstyr og underholdningsarrangementer for alle aldersgrupper. | Vi organiserer og driftar fritids- og fornøyelsesaktiviteter som laserspill, bowling og fyrverkeri på arrangementer og fester."
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "Vi opererer innenfor lagring av elektrisitet ved hjelp av batterilagringsanlegg og pumpelagringsanlegg. | Vår virksomhet består i å konvertere, lagre og distribuere elektrisk energi til strømnett. | Vi tilbyr løsninger for lagring og rekonvertering av elektrisk energi til bruk i strømnett."
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "Vi utfører tekniske prøvninger og analyser av materialer og produkter for å sikre kvalitet og sikkerhet. | Vårt virksomhet omfatter fysisk og kjemisk testing av materialer samt sertifisering av produkter. | Vi tilbyr analyse- og prøvingsdienster for industrielle og miljørelaterte formål."
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": "Vi selger levende kjæledyr til forretningskunder i stor mengde. | Vi er en leverandør av levende kjæledyr til butikker og forretningskunder. | Vi tilbyr storhandel av levende kjæledyr til profesjonelle kjøpere."
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "Drift av kasinoer og spillemaskiner med myntinnkast. | Arrangør av lotteri og quiz-app med premier. | Utøver av veddemålsaktiviteter innenfor sport og bookmaker-tjenester."
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "Vi utfører utvinning av råolje fra oljefelt i Norge. | Vi er engasjert i produksjon av råolje fra bituminøs skifer. | Vårt virksomhet omfatter prosessering av råolje gjennom dekantering og stabilisering."
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": "Vi produserer dører og vinduer av treverk med fokus på kvalitet og design. | Vi spesialiserer oss i produksjon av treverkrammer og terskler for dører og vinduer. | Vi lager dører og vinduer i treverk som brukes i både private og offentlige bygg."
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "Vi utvikler og selger byggeprosjekter for boliger og andre bygninger. | Vi deler fast eiendom i parseller og forbereder eiendom for bygging og salg. | Vi er engasjert i utvikling av byggeprosjekter for senere salg og videreutvikling."
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "Vi selger møbler, belysning og innredningsartikler til private og bedrifter. | Vi tilbyr et bredt utvalg av dekketøy, husholdningsredskaper og babyutstyr. | Vi er en butikk som spesialiserer seg på innredningsvarer og husholdningsutstyr."
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "Vi tilbyr religiøse tjenester og aktiviteter i kirker og andre religiøse steder. | Vi organiserer religiøse seremonier, inkludert begravelsesseremonier og andre religiøse begivenheter. | Vi arbeider med religiøs rekreasjon og tilbyr tjenester i klostre og klostervesen."
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "Vi er en agenturhandelsbedrift som selger spesialiserte varer som parfyme, medisinske produkter og sykler. | Vi driver agenturhandel med biltilbehør, motorsykler og rengjøringsmidler for profesjonelle kunder. | Vår virksomhet omfatter agenturhandel med avfall og optisk utstyr gjennom samarbeid med tredjepart."
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": "Vi fungerer som en mellomtjener mellom kunder og leverandører av reparasjonstjenester for datamaskiner og husholdningsvarer. | Vi tilbyr formidling av vedlikeholdstjenester for motorvogner og motorsykler gjennom både digitale og tradisjonelle kanaler. | Vår virksomhet består i å knytte sammen kunder med tjenesteleverandører innen reparasjon og vedlikehold av personlige varer."
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "Vi tilbyr undervisning i musikk, kunst og dans for voksne og barn i fritids- og hobbyøyemed. | Vår skole gir strukturert undervisning i scenekunst og fotografisk uttrykk for personer som søker selvutvikling. | Vi er et studio som tilbyr kurs og undervisning i kunst, drama og musikk uten å gi formelle kvalifikasjoner."
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "inspected in task 05 (docs/task05_class_enrichment_examples.md, docs/task05_klass_coverage.md; reviewer approval 2026-09-05)"
+  }
+}

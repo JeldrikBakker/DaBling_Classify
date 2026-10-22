@@ -1,0 +1,247 @@
+# R/layers.R -- the LAYER framework of screen 2 (task 11 part A).
+#
+# A layer is a versioned piece of class description with provenance: id, kind, key (the title variant / language),
+# source, version, cost record, inspection (automated checks, examples, seen_by / seen_at / seen_basis), weight and
+# `declares` (v2 rule 8). Content: one row per code (code, div, text). Stored versions live under
+# data/processed/<project>/layers/<id>_v<n>/ (content.parquet gitignored, manifest.json tracked); a version is never
+# overwritten -- different content is a new version.
+#
+# Class texts for the methods are COMPOSED from a layer set (a "rung"): representation (one_vector per class or
+# max_over_codes), tokenizer (word / stem; a setting of the rung, not a layer), and the layers in a fixed order.
+# With weight 1 a composition is the historical concatenation: the non-empty parts joined by ". " (title first);
+# weights other than 1 and negative evidence are a weighted sum of per-layer tf-idf vectors (task 11 part B) and are
+# never applied silently. The task-05 ladder is defined as rungs over these layers and reproduces byte-identically.
+#
+# The SEEN LOCK: a layer whose stored version has not been marked seen cannot be composed into a run. The harness
+# builds layer contents in memory (D-C5) and takes the inspection status from the stored manifest with the SAME
+# content hash; a built content that matches no stored version is refused (fatal, as D-D5 for unit tables).
+# No side effects at source time.
+
+suppressMessages({library(data.table)})
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+
+LAYER_KINDS    <- c("titles", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
+                    "llm_typical", "llm_excluded", "embeddings", "human", "synthetic")
+LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded")        # negative evidence: never positive text (part B)
+LAYER_LEGACY   <- c("notes_full_legacy")                     # only to reproduce M1_notes_maxcode; not selectable in designs
+# fixed composition order (title first), as in the historical builders
+LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical", "data_terms", "human", "synthetic")
+
+# ---- the task-05 ladder as rungs (method ids stay) ---------------------------------------------------------------
+# key: "default" = the project's default title variant; "second" = the second configured variant (M1_en)
+LADDER <- list(
+  M1_nb                 = list(rep = "one_vector",     tok = "word", key = "default", layers = "titles"),
+  M1_en                 = list(rep = "one_vector",     tok = "word", key = "second",  layers = "titles"),
+  M1_nb_maxcode         = list(rep = "max_over_codes", tok = "word", key = "default", layers = "titles"),
+  M1_stem_maxcode       = list(rep = "max_over_codes", tok = "stem", key = "default", layers = "titles"),
+  M1_notes_maxcode      = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_full_legacy")),
+  M1_notes_incl_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes")),
+  M2a_kw_maxcode        = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords")),
+  M2a_full_maxcode      = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "llm_keywords", "llm_typical")))
+
+# the variant key of a rung for a project
+.rung_key <- function(cfg, spec) if (identical(spec$key, "second")) proj_class_variant_keys(cfg)[2] else proj_default_variant_key(cfg)
+
+# ---- building layer contents (in memory; deterministic) ---------------------------------------------------------
+# ct: build_class_text() result (code-level titles in ct$class_codes, in the engine's code order)
+.layer <- function(id, kind, key, content, source, cost = NULL, declares = list(files = "layers.R", packages = "data.table")) {
+  content <- as.data.table(content)[, .(code = as.character(code), div = as.character(div), text = as.character(text))]
+  list(id = id, kind = kind, key = key, content = content, source = source,
+       cost = cost %||% list(calls = 0L, tokens = 0L, seconds = 0, cache_share = NA_real_, failures = 0L),
+       weight = 1, declares = declares, content_sha256 = .content_hash(content))
+}
+
+layers_build <- function(cfg, root, ct) {
+  out <- list(); keys <- proj_class_variant_keys(cfg)
+  src_titles <- list(type = proj_classification_source(cfg), from = cfg$paths$train,
+                     columns = vapply(proj_class_variants(cfg), function(v) v$title_col, ""))
+  for (k in keys[!is.na(keys)]) {
+    cc <- ct$class_codes; out[[paste0("titles.", k)]] <- .layer(paste0("titles.", k), "titles", k, cc[, .(code, div, text = get(paste0("text_", k)))], src_titles)
+  }
+  key <- proj_default_variant_key(cfg)
+  kp <- proj_path(root, cfg$paths$klass_notes %||% "")
+  if (nzchar(cfg$paths$klass_notes %||% "") && file.exists(kp)) {
+    cn <- build_class_codes_notes(ct$class_codes, kp, key)
+    src <- list(type = "klass notes", file = cfg$paths$klass_notes, sha256 = digest::digest(file = kp, algo = "sha256"),
+                rule = "ancestor-filled; includes/excludes split at the excludes heading (D-B12(3))")
+    out$notes_full_legacy <- .layer("notes_full_legacy", "notes_full_legacy", key, cn[, .(code, div, text = notes_full)], src,
+                                    declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
+    out$notes_includes <- .layer("notes_includes", "notes_includes", key, cn[, .(code, div, text = notes_incl)], src,
+                                 declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
+    out$notes_excludes <- .layer("notes_excludes", "notes_excludes", key, cn[, .(code, div, text = notes_excl)], src,
+                                 declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
+  }
+  ep <- proj_path(root, cfg$paths$class_enrich %||% "")
+  if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) {
+    e <- as.data.table(arrow::read_parquet(ep))
+    base <- unique(ct$class_codes[, .(code, div)])
+    src <- list(type = "llm class enrichment", file = cfg$paths$class_enrich, sha256 = digest::digest(file = ep, algo = "sha256"),
+                prompt = cfg$llm$prompt_versions$class_enrich %||% sub("^.*(class_enrich_v[0-9.]+)\\.parquet$", "\\1", cfg$paths$class_enrich),
+                model = cfg$llm$model %||% NA_character_)
+    cost <- cfg$classification$enrich_cost %||% NULL
+    pick <- function(col) { d <- merge(base, e[, .(code, v = get(col))], by = "code", all.x = TRUE); d[is.na(v), v := ""]; d[, .(code, div, text = v)] }
+    out$llm_keywords <- .layer("llm_keywords", "llm_keywords", key, pick("keywords_text"), src, cost)
+    out$llm_typical  <- .layer("llm_typical", "llm_typical", key, pick("typical_descriptions_text"), src, cost)
+    if ("excluded_text" %in% names(e)) out$llm_excluded <- .layer("llm_excluded", "llm_excluded", key, pick("excluded_text"), src, cost)
+  }
+  out
+}
+
+# ---- composing class texts for a rung --------------------------------------------------------------------------
+# Returns the table the cosine methods read: one_vector -> (code = class, n_codes, text_<key>), as build_class_text's
+# division table; max_over_codes -> (code, div, text_<key>) in the code-title order. Every used layer must be SEEN.
+layer_compose <- function(cfg, spec, layers = cfg$.layers) {
+  key <- .rung_key(cfg, spec); col <- paste0("text_", key)
+  ids <- vapply(spec$layers, function(k) if (k == "titles") paste0("titles.", key) else k, "")
+  for (id in ids) { L <- layers[[id]]
+    if (is.null(L) && id != ids[1]) next                    # an absent optional layer (e.g. no notes for the project) adds nothing
+    if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
+    if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id,
+                                      L$version_label %||% "not stored"), call. = FALSE)
+    if (L$kind %in% LAYER_NEGATIVE) stop("LAYER: negative evidence '", id, "' is never positive text", call. = FALSE)
+  }
+  base <- layers[[ids[1]]]$content                       # titles, in the engine's code order (may repeat a code)
+  extra <- ids[-1][vapply(ids[-1], function(i) !is.null(layers[[i]]), TRUE)]
+  extra <- extra[order(match(vapply(extra, function(i) layers[[i]]$kind, ""), LAYER_ORDER))]
+  if (identical(spec$rep, "one_vector")) {
+    if (length(extra)) stop("LAYER: one_vector compositions with more than titles are a task-11 part B rung", call. = FALSE)
+    d <- base[, .(n_codes = uniqueN(code), v = paste(unique(text[!is.na(text)]), collapse = "; ")), by = div]
+    setnames(d, c("div", "v"), c("code", col)); d <- d[txt_order(code)]; return(d[])
+  }
+  txt <- base$text
+  if (length(extra)) {
+    parts <- lapply(extra, function(i) { x <- layers[[i]]$content; v <- x$text[match(base$code, x$code)]; v[is.na(v)] <- ""; v })
+    has <- Reduce(`|`, lapply(parts, nzchar))
+    joined <- do.call(paste, c(list(txt), parts, sep = "\x1f"))
+    joined <- vapply(strsplit(joined, "\x1f", fixed = TRUE), function(p) paste(p[nzchar(p)], collapse = ". "), "")
+    txt <- ifelse(has, joined, txt)                       # no extra text: the title as it is (a missing title stays missing)
+  }
+  out <- data.table(code = base$code, div = base$div); out[[col]] <- txt; out[]
+}
+
+# ---- stored versions: manifests (tracked) + content (gitignored) ------------------------------------------------
+layers_dir <- function(cfg, root = cfg$.root) file.path(dirname(units_project_dir(cfg, root)), "layers")
+layer_versions <- function(cfg, root, id) {
+  d <- list.dirs(layers_dir(cfg, root), recursive = FALSE); d <- d[startsWith(basename(d), paste0(id, "_v"))]
+  m <- lapply(d, function(x) tryCatch(jsonlite::read_json(file.path(x, "manifest.json"), simplifyVector = TRUE), error = function(e) NULL))
+  m <- Filter(Negate(is.null), m); m[order(vapply(m, function(x) as.integer(x$version), 0L))]
+}
+
+# attach version, inspection and the seen flag from the stored manifest with the same content hash. A layer whose
+# content matches no stored version gets seen = FALSE; when stored versions exist but none matches, the build differs
+# from what was inspected: in a harness run that is fatal (strict = TRUE).
+layers_attach <- function(cfg, root, layers, strict = FALSE, inherit = FALSE) {
+  for (id in names(layers)) {
+    vs <- layer_versions(cfg, root, id); hit <- Filter(function(m) identical(m$content_sha256, layers[[id]]$content_sha256), vs)
+    if (length(hit)) { m <- hit[[length(hit)]]
+      layers[[id]]$version <- m$version; layers[[id]]$version_label <- sprintf("%s_v%s", id, m$version)
+      layers[[id]]$inspection <- m$inspection; layers[[id]]$seen <- isTRUE(m$inspection$seen)
+      if (!is.null(m$cost)) layers[[id]]$cost <- m$cost
+    } else if (inherit && length(vs)) {                   # sample mode: the sampled build cannot match; take the latest version's state
+      m <- vs[[length(vs)]]; layers[[id]]$version <- m$version; layers[[id]]$version_label <- sprintf("%s_v%s (sample)", id, m$version)
+      layers[[id]]$inspection <- m$inspection; layers[[id]]$seen <- isTRUE(m$inspection$seen); layers[[id]]$inherited <- TRUE
+    } else {
+      if (strict && length(vs)) stop(sprintf("HARD CHECK failed: layer '%s' as built differs from every stored version (%s); rebuild and inspect it (Enrich, Apply layers)",
+                                             id, paste(sprintf("v%s", vapply(vs, function(m) as.character(m$version), "")), collapse = ", ")), call. = FALSE)
+      layers[[id]]$seen <- FALSE
+    }
+  }
+  layers
+}
+
+# write the layers of a project as stored versions (Apply layers): a content that equals the latest version is not
+# written again; a different content becomes the next version (never overwritten), unseen until inspected
+layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible()) {
+  ct <- ct %||% build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
+  L <- layers_build(cfg, root, ct); dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
+  for (id in names(L)) { progress(id); x <- L[[id]]; vs <- layer_versions(cfg, root, id)
+    if (length(vs) && identical(vs[[length(vs)]]$content_sha256, x$content_sha256)) { out[[id]] <- vs[[length(vs)]]; next }
+    v <- if (length(vs)) max(vapply(vs, function(m) as.integer(m$version), 0L)) + 1L else 1L
+    d <- file.path(layers_dir(cfg, root), sprintf("%s_v%d", id, v)); dir.create(d)
+    arrow::write_parquet(x$content, file.path(d, "content.parquet"))
+    m <- list(id = id, kind = x$kind, key = x$key, version = v, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source = x$source,
+              cost = x$cost, weight = x$weight, declares = x$declares, content_sha256 = x$content_sha256, n_codes = nrow(x$content),
+              legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE,
+              inspection = c(layer_inspect(cfg, x, L), list(seen = FALSE, seen_by = NULL, seen_at = NULL, seen_basis = NULL)))
+    jsonlite::write_json(m, file.path(d, "manifest.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
+    out[[id]] <- m }
+  out
+}
+
+# mark a stored version seen (who, when, on what basis) -- the only way through the seen lock
+layer_mark_seen <- function(cfg, root, id, version, by, basis = "inspected on the Enrich screen") {
+  f <- file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, version), "manifest.json")
+  m <- jsonlite::read_json(f, simplifyVector = FALSE)
+  m$inspection$seen <- TRUE; m$inspection$seen_by <- by; m$inspection$seen_at <- format(Sys.time(), "%Y-%m-%d %H:%M:%S"); m$inspection$seen_basis <- basis
+  jsonlite::write_json(m, f, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA); invisible(m)
+}
+
+# ---- inspection: automated checks + examples (stored in the manifest; the "seen" flag is set by a person) ---------
+.layer_terms <- function(x, locale) { w <- stringi::stri_split_regex(txt_lower(ifelse(is.na(x), "", x), locale), "[^\\p{L}\\p{N}]+")
+  lapply(w, function(v) v[nchar(v) >= 3L]) }
+layer_term_overlap <- function(cfg, x, by = c("div", "code")) {
+  by <- match.arg(by); loc <- proj_text_locale(cfg)
+  stopw <- tryCatch(stopwords::stopwords(proj_stopwords(cfg)), error = function(e) character())
+  tt <- .layer_terms(x$content$text, loc)
+  d <- data.table(cls = rep(x$content[[by]], lengths(tt)), term = unlist(tt))[!term %in% stopw]
+  d <- unique(d)[, .(n_classes = .N, classes = paste(utils::head(txt_sort(cls), 30), collapse = ",")), by = term]
+  d[order(-n_classes, term, method = "radix")][]
+}
+layer_inspect <- function(cfg, x, L = list(), n_examples = 20L) {
+  loc <- proj_text_locale(cfg); txt <- x$content$text; ok <- !is.na(txt) & nzchar(trimws(txt))
+  chk <- list(codes = nrow(x$content), empty = sum(!ok))
+  # language of the layer text (same honest rule as the health check: a confusable top language is "uncertain")
+  lc <- cfg$language$code %||% ""; want <- HEALTH_TEXTCAT[[lc]]
+  if (requireNamespace("textcat", quietly = TRUE) && length(want) && sum(ok) >= 5L) {
+    s <- utils::head(txt[ok][order(nchar(txt[ok]), decreasing = TRUE)], 200L); det <- table(textcat::textcat(s)) / length(s)
+    top <- names(det)[which.max(det)]
+    chk$language <- list(match_share = sum(det[names(det) %in% want]), top = top,
+                         status = if (top %in% want) "match" else if (top %in% (HEALTH_CONFUSABLE[[lc]] %||% character())) "uncertain" else "differs")
+  }
+  # padding: terms per code and terms repeated within a code
+  tt <- .layer_terms(txt, loc); nt <- lengths(tt)
+  chk$terms_per_code <- as.list(stats::quantile(nt, c(0, .5, .9, 1), names = FALSE)); chk$codes_repeating_a_term <- sum(vapply(tt, anyDuplicated, 0L) > 0L)
+  # codes or the classification's own name in the output
+  codes <- unique(x$content$code); pat <- "\\b[0-9]{2}\\.[0-9]{1,3}\\b"
+  chk$codes_in_text <- sum(grepl(pat, txt[ok], perl = TRUE))
+  nm <- cfg$classification$name %||% ""
+  chk$classification_terms_in_text <- if (nzchar(nm)) sum(grepl(txt_lower(strsplit(nm, " ")[[1]][1], loc), txt_lower(txt[ok], loc), fixed = TRUE)) else 0L
+  # overlap between classes (part C resolves it)
+  ov <- layer_term_overlap(cfg, x, "div")
+  chk$shared_terms <- sum(ov$n_classes > 1L); chk$top_shared <- utils::head(ov[n_classes > 1L, .(term, n_classes)], 5L)
+  # excludes text taken in positively (per code)
+  ex <- L$notes_excludes
+  if (!is.null(ex) && !(x$kind %in% LAYER_NEGATIVE)) {
+    et <- .layer_terms(ex$content$text[match(x$content$code, ex$content$code)], loc)
+    chk$codes_with_excluded_terms <- sum(mapply(function(a, b) length(intersect(a, b)) > 3L, tt, et))
+  }
+  # examples: before = the title, after = title + this layer
+  ti <- L[[paste0("titles.", x$key)]]
+  set.seed(1L); k <- sample.int(nrow(x$content), min(n_examples, nrow(x$content)))
+  ex_tab <- data.table(code = x$content$code[k], before = if (!is.null(ti)) ti$content$text[match(x$content$code[k], ti$content$code)] else NA_character_,
+                       after = txt[k])
+  list(checks = chk, examples = ex_tab)
+}
+
+# ---- rungs as registered methods (ids stay) -----------------------------------------------------------------------
+# fit composes the class texts from the seen layers (cfg$.layers, attached by the harness) and runs the existing
+# cosine fit; prediction is unchanged
+register_layer_method <- function(id, label, spec) {
+  fit <- function(train_docs, train_labels, class_text, cfg) {
+    tab <- layer_compose(cfg, spec); key <- .rung_key(cfg, spec)
+    if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
+    else .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab)
+  }
+  register_method(id, label, fit, if (identical(spec$rep, "one_vector")) .cosine_predict else .cosine_maxcode_predict,
+                  needs_labels = FALSE, needs_llm = FALSE)
+  m <- get_method(id); m$rung <- spec; assign(id, m, envir = method_registry); invisible(id)
+}
+
+# the background job behind "Apply layers"
+layers_job <- function(root, cfg_path) {
+  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+  cfg <- load_config(path = cfg_path, root = root)
+  w <- layers_write_project(cfg, root, progress = function(m) job_progress(stage = m))
+  cat(sprintf("layers: %s\n", paste(sprintf("%s v%s", names(w), vapply(w, function(m) as.character(m$version), "")), collapse = ", ")))
+  invisible(TRUE)
+}

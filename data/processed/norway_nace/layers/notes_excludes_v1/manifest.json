@@ -1,0 +1,178 @@
+{
+  "id": "notes_excludes",
+  "kind": "notes_excludes",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:09:01",
+  "source": {
+    "type": "klass notes",
+    "file": "data/raw/klass/sn2025_v3218_nb.json",
+    "sha256": "9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd",
+    "rule": "ancestor-filled; includes/excludes split at the excludes heading (D-B12(3))"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": ["layers.R", "klass_notes.R"],
+    "packages": ["data.table", "jsonlite"]
+  },
+  "content_sha256": "0f61eeecb480433616fdba18b6dc3c6f2cf210dc2fd822f26d9c8cd78dcc582e",
+  "n_codes": 704,
+  "legacy": false,
+  "negative": true,
+  "inspection": {
+    "checks": {
+      "codes": 704,
+      "empty": 67,
+      "language": {
+        "match_share": 0.025,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        34,
+        90.7,
+        270
+      ],
+      "codes_repeating_a_term": 595,
+      "codes_in_text": 632,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1347,
+      "top_shared": [
+        {
+          "term": "grupperes",
+          "n_classes": 85
+        },
+        {
+          "term": "under",
+          "n_classes": 84
+        },
+        {
+          "term": "andre",
+          "n_classes": 67
+        },
+        {
+          "term": "annet",
+          "n_classes": 61
+        },
+        {
+          "term": "nevnt",
+          "n_classes": 57
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "94.20",
+        "before": "Aktiviteter i arbeidstakerorganisasjoner",
+        "after": "Utdanning som tilbys av arbeidstakerorganisasjoner grupperes under næring 85 Undervisning. Aktiviteter tilknyttet yrkesorganisasjoner grupperes under 94.12 Aktiviteter i yrkessammenslutninger."
+      },
+      {
+        "code": "18.20",
+        "before": "Reproduksjon av innspilte opptak",
+        "after": "Reproduksjon av trykt materiale grupperes under 18.11 Trykking av aviser, 18.12 Trykking ellers. Programvareutgivelse grupperes under 58.2 Utgivelse av programvare. Produksjon og distribusjon av filmopptak, videobånd og filmer på plater eller lignende medier grupperes under 59.11 Produksjon av film, video og fjernsynsprogrammer, 59.12 Etterarbeid knyttet til produksjon av film, video og fjernsynsprogrammer eller 59.13 Distribusjon av film og video. Reproduksjon av kinofilm for kinodistribusjon grupperes under 59.12 Etterarbeid knyttet til produksjon av film, video og fjernsynsprogrammer. Produksjon av masterkopier for plater eller lydmateriale grupperes under 59.20 Produksjon og utgivelse av musikk- og lydopptak."
+      },
+      {
+        "code": "66.22",
+        "before": "Forsikringsformidling",
+        "after": ""
+      },
+      {
+        "code": "58.13",
+        "before": "Utgivelse av blader og tidsskrifter",
+        "after": "Produksjon av tv- eller videonyhetsprogrammer grupperes under 59.11 Produksjon av film, video og fjernsynsprogrammer. Distribusjon av innhold via blogger grupperes under 60.39 Annen virksomhet for distribuering av innhold. Aktiviteter utført av fotojournalister som ikke selv publiserer sitt eget innhold grupperes under 74.20 Fotografvirksomhet. Aktiviteter utført av journalister der innholdet blir publisert av en tredjepart grupperes under 90.11 Skapende kunstnerisk virksomhet innenfor litteratur og musikalsk komposisjon."
+      },
+      {
+        "code": "38.21",
+        "before": "Materialgjenvinning",
+        "after": "Produksjon av nye ferdige produkter fra sekundære råvarer (uansett om de sekundære råvarene er selvprodusert eller ikke selvprodusert), f.eks. spinning av garn fra garnrester, fremstilling av papirmasse fra papiravfall, mønsterskjæring av gummidekk eller produksjon av metall fra metallskrap grupperes under næringshovedområde C Industri. Bearbeiding av kjernebrensel grupperes under 20.13 Produksjon av andre uorganiske kjemiske råvarer. Omsmelting av plast for å produsere granulater eller forbindelser grupperes under 20.16 Produksjon av basisplast. Omsmelting av jernavfall og -skrap grupperes under 24.10 Produksjon av jern og stål, samt ferrolegeringer. Produksjon av biogass fra avfall som leveres til gassforsyning grupperes under 35.21 Produksjon av gass. Energigjenvinning som følge av termisk behandling av avfall grupperes under 38.22 Energigjenvinning. Deponering av avfall uten gjenvinning og behandling før deponering grupperes under 38.3 Avfallshåndtering uten gjenvinning. Engroshandel med gjenvinnbare og ombrukbare materialer grupperes under 46.87 Engroshandel med avfall og skrap."
+      },
+      {
+        "code": "32.99",
+        "before": "Annen industriproduksjon ikke nevnt annet sted",
+        "after": "Produksjon av veker grupperes under 13.96 Produksjon av tekstiler til teknisk og industriell bruk. Produksjon av arbeidstøy grupperes under 14.23 Produksjon av arbeidstøy. Produksjon av papirornamenter grupperes under 17.25 Produksjon av varer av papir og papp ellers. Produksjon av hodeplagg av plast, unntatt sikkerhetshjelmer, grupperes under 22.26 Produksjon av plastprodukter ellers. Produksjon av individuelt beskyttende masker, f.eks. FFP2, FFP3, kirurgiske masker, grupperes under 32.50 Produksjon av medisinske og tanntekniske instrumenter og utstyr."
+      },
+      {
+        "code": "24.52",
+        "before": "Støping av stål",
+        "after": ""
+      },
+      {
+        "code": "42.12",
+        "before": "Bygging av jernbaner og undergrunnsbaner",
+        "after": "Installasjon av belysning og elektriske signalanlegg grupperes under 43.21 Elektrisk installasjonsarbeid. Prosjektledelse for byggevirksomhet grupperes under 71.1 Arkitektvirksomhet og teknisk konsulentvirksomhet. Ingeniørvirksomhet grupperes under 71.12 Teknisk konsulentvirksomhet."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Lese- og skriveundervisning for voksne grupperes under 85.20 Grunnskoleundervisning. Undervisning i studieforberedende utdanningsprogrammer grupperes under 85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram. Teknisk og yrkesfaglig videregående opplæring grupperes under 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram."
+      },
+      {
+        "code": "33.17",
+        "before": "Reparasjon og vedlikehold av andre sivile transportmidler",
+        "after": "Fabrikkoverhaling og -ombygging av lokomotiver og jernbanevogner grupperes under 30.20 Produksjon av lokomotiver og annet rullende materiell til jernbane og sporvei. Reparasjon og vedlikehold av handlevogner grupperes under 33.11 Reparasjon og vedlikehold av motorer for bruk i jernbanevirksomhet grupperes under 33.12 Reparasjon og vedlikehold av maskiner. Reparasjon og vedlikehold av militære kampkjøretøy grupperes under 33.18 Reparasjon og vedlikehold av militære stridskjøretøy, skip, båter, luft- og romfartøy. Reparasjon av sykler grupperes under 95.29 Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted. Reparasjon og vedlikehold av motorsykler grupperes under 95.32 Reparasjon og vedlikehold av motorsykler."
+      },
+      {
+        "code": "64.21",
+        "before": "Holdingforetak i finanskonsern",
+        "after": "Holdingforetak i finanskonsern uten andre finansforetak enn betalingsforetak og e-pengeforetak som datterselskaper grupperes i samsvar med hovedvirksomheten til datterselskapene."
+      },
+      {
+        "code": "43.91",
+        "before": "Murerarbeid",
+        "after": ""
+      },
+      {
+        "code": "85.40",
+        "before": "Undervisning ved andre høgskoler",
+        "after": "Ikke-formell utdanning og opplæring grupperes under 85.5 Annen undervisning."
+      },
+      {
+        "code": "03.21",
+        "before": "Produksjon av fisk, bløtdyr, krepsdyr og pigghuder i sjø og brakkvann",
+        "after": "Oppdrett av frosk grupperes under 03.22 Akvakultur i ferskvann. Drift av sportsfiskevann og -dammer grupperes under 93.19 Sportsaktiviteter ikke nevnt annet sted."
+      },
+      {
+        "code": "15.11",
+        "before": "Beredning og farging av lær og pelsskinn",
+        "after": "Produksjon av huder og skinn som del av oppdrett grupperes under 01.4 Husdyrhold. Produksjon av rå huder og skinn som del av slakting grupperes under 10.11 Bearbeiding og konservering av kjøtt unntatt fjørfekjøtt. Produksjon av skinnklær grupperes under 14.24 Produksjon av klær av lær og pelsvarer. Produksjon av imitert skinn ikke basert på naturlig skinn grupperes under 22.12 Produksjon av gummiprodukter ellers eller 22.26 Produksjon av plastprodukter ellers."
+      },
+      {
+        "code": "61.20",
+        "before": "Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon",
+        "after": "Levering av telekommunikasjonstjenester fra operatøren av telekommunikasjonsinfrastrukturen grupperes under 61.10 Kabelbasert, satellittbasert og trådløs telekommunikasjon."
+      },
+      {
+        "code": "94.11",
+        "before": "Aktiviteter i næringslivs- og arbeidsgiverorganisasjoner",
+        "after": "Aktiviteter i yrkessammenslutninger grupperes under 94.12 Aktiviteter i yrkessammenslutninger. Aktiviteter i fagforeninger grupperes under 94.20 Aktiviteter i arbeidstakerorganisasjoner. Aktiviteter i andre medlemsorganisasjoner ikke nevnt annet sted grupperes under 94.99 Aktiviteter i andre medlemsorganisasjoner ikke nevnt annet sted. Aktiviteter i internasjonale organisasjoner av administrativ karakter grupperes under 99.00 Aktiviteter i internasjonale organisasjoner og organer."
+      },
+      {
+        "code": "47.12",
+        "before": "Detaljhandel med bredt vareutvalg ellers",
+        "after": "Ikke-spesialisert detaljhandel med brukte varer grupperes under 47.79 Detaljhandel med brukte varer."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Lese- og skriveundervisning for voksne grupperes under 85.20 Grunnskoleundervisning. Undervisning i studieforberedende utdanningsprogrammer grupperes under 85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram. Teknisk og yrkesfaglig videregående opplæring grupperes under 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram."
+      },
+      {
+        "code": "43.41",
+        "before": "Takarbeid",
+        "after": "Innvendig isolering av tak grupperes under 43.23 Installasjon av isoleringsmateriale."
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

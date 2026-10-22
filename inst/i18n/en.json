@@ -617,6 +617,7 @@
   "kind_llm_excluded": "LLM excluded (negative)",
   "kind_embeddings": "LLM embeddings",
   "kind_human": "Human additions",
-  "kind_synthetic": "Synthetic examples"
+  "kind_synthetic": "Synthetic examples",
+  "count": "… %s classes"
  }
 }

@@ -1,0 +1,180 @@
+{
+  "id": "llm_excluded",
+  "kind": "llm_excluded",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:09:06",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/class_enrich_v0.1.parquet",
+    "sha256": "ab30dc1f003a3798863dee0f058953e7d0f409991c1af1457fd732d6ad65f600",
+    "prompt": "class_enrich_v0.1",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 623,
+    "tokens": 647652,
+    "seconds": 3354,
+    "cache_share": 0,
+    "failures": 0,
+    "source": "docs/results_task05.md (one-time class enrichment, class_enrich v0.1, qwen3:14b)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "532dd06b65701e8f6d3d979d33f2580c6835d2f1f13b80fdaac8051014c9bf22",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": true,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 66,
+      "language": {
+        "match_share": 0.115,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        13,
+        18,
+        33
+      ],
+      "codes_repeating_a_term": 449,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 627,
+      "top_shared": [
+        {
+          "term": "produksjon",
+          "n_classes": 49
+        },
+        {
+          "term": "drift",
+          "n_classes": 30
+        },
+        {
+          "term": "salg",
+          "n_classes": 18
+        },
+        {
+          "term": "reparasjon",
+          "n_classes": 17
+        },
+        {
+          "term": "andre",
+          "n_classes": 16
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "produksjon av gjødsel; produksjon av nitrogenforbindelser; produksjon av mineralgjødsel; produksjon av organisk gjødsel; produksjon av næringsmidler for planter"
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "drift av husdyrpleiesenter; saueklipping; husdyrkontroll; beitetjenester; dyrinsseminasjon"
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "verdipapirfond; alternative investeringsfond (AIF); regulerte investeringsfond; fond med egen forvaltning; fond som utøver ledelse"
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "bygging av undervannsrørledninger; legging av undervannskabler; prosjektledelse av bygge- og anleggsarbeid"
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "reparasjon av møbler for husholdninger; reparasjon av sykler; reparasjon og sying av klær; reparasjon av husholdningsvarer; reparasjon av personlig bruksgoder"
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "trykking på metaller; metallbelegging av plast; kledning av uedle metaller med sølv eller gull; varmebehandling av metaller; maling av metaller på bygninger"
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "installasjon av industrimaskiner; vedlikehold av industriutstyr; installasjon av varmeanlegg; installasjon av elektriske systemer; installasjon av sanitærsystemer"
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "transport med kabelbaner og skiheiser; fisketurer og sjøfart med passasjerer; overnatting i fritidsparker; drift av campingplasser; sikkerhetsarrangementer ved konserter og utstillinger"
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "produksjon av elektrisitet fra fornybare kilder; produksjon av elektrisitet fra ikke-fornybare kilder; distribusjon av elektrisitet til kunder; drift av kraftverk; produksjon av strøm for offentlig bruk"
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "inspeksjon av rør under reparasjon; stikkprøvetaking i logistikken; penetrasjonstest av datasystemer; rådgivning for sertifisering; DNA-sekvensering for forskning"
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": ""
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "drift av kortspillklubber; aktiviteter i idrettslag og -klubber; organisering av idrettsarrangementer; spill i private sammenhenger; spill i idrettsforeninger"
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "utvinning av kondensater; produksjon av NGL fra råolje; drift av rørledninger; raffinering av petroleumsprodukter; undersøkelser i olje- og gasssektoren"
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": ""
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "oppføring av bygninger; renovering av eksisterende bygninger; maler- og glassarbeid; anleggsarbeid for bygging; utleie av eiendom"
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "installasjon av brannalarmer; salg av solcellepaneler med installasjon; salg av gardiner; salg av gulvfliser av kork; salg av musikkinstrumenter"
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "religiøs utdanning; helsetjenester fra religiøse organisasjoner; sosialtjenester fra religiøse organisasjoner; undervisning i religiøse sammenhenger; religiøs helsearbeid"
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "engroshandel for egen regning; kommisjonærvirksomhet med eierskapsoverføring; forsikringsagentvirksomhet; eiendomsmeglervirksomhet; auksjonshandel av motorvogner for egen regning"
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": ""
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "undervisning som fører til formell kvalifikasjon; utdanning i fremmedspråk; formidlingsaktiviteter; videregående opplæring; høyere utdanning"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

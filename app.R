@@ -21,6 +21,7 @@ ui <- function(request) {
     # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
     shinyjs::hidden(shiny::tags$div(id = "wb_data", data_ui("data"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_setup", setup_ui("setup"))),
+    shinyjs::hidden(shiny::tags$div(id = "wb_classes", classes_ui("classes"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
@@ -92,14 +93,16 @@ server <- function(input, output, session) {
   shiny::observe(shinyjs::toggle("wb_settings", condition = identical(nav$screen, "settings")))
   shiny::observe(shinyjs::toggle("wb_data", condition = identical(nav$screen, "data") && identical(cur_sub(), "data")))
   shiny::observe(shinyjs::toggle("wb_setup", condition = identical(nav$screen, "data") && identical(cur_sub(), "setup")))
+  shiny::observe(shinyjs::toggle("wb_classes", condition = identical(nav$screen, "enrich") && identical(cur_sub(), "classes")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
-    if (identical(scr, "data")) NULL     # screen 1 Data and Setup: the static containers above
+    if (identical(scr, "data") || (identical(scr, "enrich") && identical(cur_sub(), "classes"))) NULL     # static containers above
     else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
     else NULL    # settings and legacy: static containers above
   })
 
   data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang)
+  classes_server("classes", root = root, job = job, active_cfg = active_cfg, lang = lang)
   setup_server("setup", root = root, job = job, active_cfg = active_cfg, lang = lang,
                next_trigger = shiny::reactive(input$wb_setup_next), goto = function(scr) nav$screen <- scr)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)

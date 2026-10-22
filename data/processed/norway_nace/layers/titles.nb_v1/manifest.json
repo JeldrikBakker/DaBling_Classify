@@ -1,0 +1,181 @@
+{
+  "id": "titles.nb",
+  "kind": "titles",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:08:53",
+  "source": {
+    "type": "from_data",
+    "from": "train_norwaydata_2026-01-13.parquet",
+    "columns": [
+      "nace_21_name_nb",
+      "nace_21_name_en"
+    ]
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6",
+  "n_codes": 704,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 704,
+      "empty": 0,
+      "language": {
+        "match_share": 0.15,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        1,
+        4,
+        7,
+        12
+      ],
+      "codes_repeating_a_term": 17,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 211,
+      "top_shared": [
+        {
+          "term": "andre",
+          "n_classes": 39
+        },
+        {
+          "term": "annet",
+          "n_classes": 35
+        },
+        {
+          "term": "nevnt",
+          "n_classes": 31
+        },
+        {
+          "term": "sted",
+          "n_classes": 31
+        },
+        {
+          "term": "produksjon",
+          "n_classes": 26
+        }
+      ],
+      "codes_with_excluded_terms": 78
+    },
+    "examples": [
+      {
+        "code": "94.20",
+        "before": "Aktiviteter i arbeidstakerorganisasjoner",
+        "after": "Aktiviteter i arbeidstakerorganisasjoner"
+      },
+      {
+        "code": "18.20",
+        "before": "Reproduksjon av innspilte opptak",
+        "after": "Reproduksjon av innspilte opptak"
+      },
+      {
+        "code": "66.22",
+        "before": "Forsikringsformidling",
+        "after": "Forsikringsformidling"
+      },
+      {
+        "code": "58.13",
+        "before": "Utgivelse av blader og tidsskrifter",
+        "after": "Utgivelse av blader og tidsskrifter"
+      },
+      {
+        "code": "38.21",
+        "before": "Materialgjenvinning",
+        "after": "Materialgjenvinning"
+      },
+      {
+        "code": "32.99",
+        "before": "Annen industriproduksjon ikke nevnt annet sted",
+        "after": "Annen industriproduksjon ikke nevnt annet sted"
+      },
+      {
+        "code": "24.52",
+        "before": "Støping av stål",
+        "after": "Støping av stål"
+      },
+      {
+        "code": "42.12",
+        "before": "Bygging av jernbaner og undergrunnsbaner",
+        "after": "Bygging av jernbaner og undergrunnsbaner"
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Annen undervisning ellers"
+      },
+      {
+        "code": "33.17",
+        "before": "Reparasjon og vedlikehold av andre sivile transportmidler",
+        "after": "Reparasjon og vedlikehold av andre sivile transportmidler"
+      },
+      {
+        "code": "64.21",
+        "before": "Holdingforetak i finanskonsern",
+        "after": "Holdingforetak i finanskonsern"
+      },
+      {
+        "code": "43.91",
+        "before": "Murerarbeid",
+        "after": "Murerarbeid"
+      },
+      {
+        "code": "85.40",
+        "before": "Undervisning ved andre høgskoler",
+        "after": "Undervisning innenfor lang høyere yrkesfaglig utdanning"
+      },
+      {
+        "code": "03.21",
+        "before": "Produksjon av fisk, bløtdyr, krepsdyr og pigghuder i sjø og brakkvann",
+        "after": "Produksjon av yngel og settefisk i sjø og brakkvann"
+      },
+      {
+        "code": "15.11",
+        "before": "Beredning og farging av lær og pelsskinn",
+        "after": "Beredning og farging av lær og pelsskinn"
+      },
+      {
+        "code": "61.20",
+        "before": "Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon",
+        "after": "Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon"
+      },
+      {
+        "code": "94.11",
+        "before": "Aktiviteter i næringslivs- og arbeidsgiverorganisasjoner",
+        "after": "Aktiviteter i næringslivs- og arbeidsgiverorganisasjoner"
+      },
+      {
+        "code": "47.12",
+        "before": "Detaljhandel med bredt vareutvalg ellers",
+        "after": "Detaljhandel med bredt vareutvalg ellers"
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Undervisning i form av arbeidsmarkedskurs/arbeidsrettede kurs"
+      },
+      {
+        "code": "43.41",
+        "before": "Takarbeid",
+        "after": "Takarbeid"
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "given: the register's own titles (task 05 ladder, reviewed 2026-09-05)"
+  }
+}

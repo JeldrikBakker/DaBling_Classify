@@ -52,7 +52,7 @@ fit_fixture <- function(p, id) {
   cfg <- p$cfg; cfg$.run_dir <- tempfile("run"); dir.create(cfg$.run_dir)
   sp <- splits_load(cfg, dir = file.path(p$root, "splits"), train_path = file.path(p$root, "train.parquet"), test_path = file.path(p$root, "test.parquet"))
   ct <- build_class_text(cfg, train_path = file.path(p$root, "train.parquet"), out_path = tempfile(fileext = ".parquet"))
-  cfg$.class_codes <- ct$class_codes
+  cfg$.class_codes <- ct$class_codes; cfg$.layers <- layers_attach(cfg, p$root, layers_build(cfg, p$root, ct))
   rt <- recs_of(p, "train"); txt <- units_record_text(cfg, units_build(cfg, rt), cfg$text$default_variant, rt)
   tr <- merge(sp$train[split == "train"], txt, by = "orgnr"); dv <- merge(sp$train[split == "dev"], txt, by = "orgnr")
   cfg$.tuning <- list(docs = dv[, .(doc_id = orgnr, text)], labels = dv$div2)

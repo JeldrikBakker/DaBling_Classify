@@ -1,0 +1,17 @@
+{
+  "ollama_model": {
+    "model": "qwen3:14b",
+    "architecture": null,
+    "parameters": null,
+    "quantization": null,
+    "context_length": null,
+    "manifest_digest": null
+  },
+  "llm_provider": {
+    "provider": "ollama",
+    "model": "qwen3:14b",
+    "endpoint_host": "localhost",
+    "external": false,
+    "note": "model digest: see ollama_model"
+  }
+}

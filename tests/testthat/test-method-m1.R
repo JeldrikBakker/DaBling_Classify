@@ -3,7 +3,7 @@
 suppressMessages({library(arrow); library(data.table)})
 root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
 if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
-for (f in c("project", "doc_text", "contract", "registry", "method_tfidf_cosine"))
+for (f in c("text_locale", "project", "doc_text", "contract", "registry", "layers", "method_tfidf_cosine"))
   source(file.path(root, "R", paste0(f, ".R")))
 
 setup_m1 <- function() {
@@ -21,6 +21,11 @@ setup_m1 <- function() {
                             list(key = "en", title_col = "nace_21_name_en")))),
     language = list(code = "nb", stemmer = list(snowball = "norwegian"), stopwords = "no",
                     stopwords_by_variant = list(nb = "no", en = "en")))
+  # task 11: the rungs compose their class texts from (seen) layers; the fixture's code titles as a titles layer per key
+  cc <- unique(all[, .(code = nace_21_code, div = substr(nace_21_code, 1, 2), text_nb = nace_21_name_nb,
+                       text_en = fifelse(is.na(nace_21_name_en), "", nace_21_name_en))])
+  cfg$.layers <- lapply(setNames(c("nb", "en"), paste0("titles.", c("nb", "en"))), function(k)
+    list(kind = "titles", key = k, seen = TRUE, content = data.table(code = cc$code, div = cc$div, text = cc[[paste0("text_", k)]])))
   list(train = all[split == "train"], test = all[split == "test"], ct = ct, cfg = cfg)
 }
 

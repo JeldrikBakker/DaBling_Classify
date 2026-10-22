@@ -1,0 +1,53 @@
+{
+  "id": "20261022_195146_544e32",
+  "method": "M1_nb",
+  "mode": "full",
+  "finished": "2026-10-22 19:53:58.585217",
+  "stages": [
+    {
+      "stage": "splits",
+      "seconds": 11.86
+    },
+    {
+      "stage": "class_text",
+      "seconds": 4.6
+    },
+    {
+      "stage": "units",
+      "seconds": 42.86
+    },
+    {
+      "stage": "fit",
+      "seconds": 22.664
+    },
+    {
+      "stage": "predict",
+      "seconds": 2.319
+    },
+    {
+      "stage": "predict_full",
+      "seconds": 13.581
+    },
+    {
+      "stage": "evaluate",
+      "seconds": 30.522
+    }
+  ],
+  "total_seconds": 128.406,
+  "llm": null,
+  "method.1": "M1_nb",
+  "text_variant": "activity_purpose",
+  "predict_text": null,
+  "n_predictions": 90190,
+  "subsample_n": 10000,
+  "subsample_sum_weights": 99874,
+  "seen_share": 0.3971,
+  "n_valid_divisions": 83,
+  "weighted_accuracy": 0.2705,
+  "weighted_macro_f1": 0.1715,
+  "pop_share_largest": 0.2031,
+  "pop_share_predicted": "NA",
+  "hard_check_ok": null,
+  "best_cost": null,
+  "wall_seconds": 132.474
+}

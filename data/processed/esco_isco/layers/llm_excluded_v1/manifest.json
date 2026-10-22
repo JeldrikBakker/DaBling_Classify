@@ -1,0 +1,154 @@
+{
+  "id": "llm_excluded",
+  "kind": "llm_excluded",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 20:09:13",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.2.parquet",
+    "sha256": "e7b30bc03e22b81c7b7afb068d7866ecd896ef118a800430d351df6266a2b724",
+    "prompt": "class_enrich_v0.2",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 417,
+    "tokens": 282000,
+    "seconds": 1344,
+    "cache_share": 0.0071,
+    "failures": 0,
+    "source": "DECISIONS D-B28 (class_enrich v0.2: 417 fresh calls over 420 codes, 282k tokens, 22.4 min)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "3cf64aeb71dc1863d847f0fa87dd7ed657325ea215dd7e4ca7e6bef497c8e9d3",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": true,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 420,
+      "terms_per_code": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "codes_repeating_a_term": 0,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 0,
+      "top_shared": []
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": ""
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": ""
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": ""
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": ""
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": ""
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": ""
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": ""
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": ""
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": ""
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": ""
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": ""
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": ""
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": ""
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": ""
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": ""
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": ""
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": ""
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": ""
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": ""
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": ""
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

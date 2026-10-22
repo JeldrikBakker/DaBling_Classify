@@ -1,0 +1,185 @@
+{
+  "id": "notes_includes",
+  "kind": "notes_includes",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:08:58",
+  "source": {
+    "type": "klass notes",
+    "file": "data/raw/klass/sn2025_v3218_nb.json",
+    "sha256": "9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd",
+    "rule": "ancestor-filled; includes/excludes split at the excludes heading (D-B12(3))"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": [
+      "layers.R",
+      "klass_notes.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
+  },
+  "content_sha256": "5f2628b86ec42f103332a6f3579dd1cbbab0b570f40f4c1a432de29e5334e35e",
+  "n_codes": 704,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 704,
+      "empty": 1,
+      "language": {
+        "match_share": 0.055,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        39.5,
+        97,
+        229
+      ],
+      "codes_repeating_a_term": 639,
+      "codes_in_text": 7,
+      "classification_terms_in_text": 0,
+      "shared_terms": 2188,
+      "top_shared": [
+        {
+          "term": "omfatter",
+          "n_classes": 86
+        },
+        {
+          "term": "eks",
+          "n_classes": 72
+        },
+        {
+          "term": "andre",
+          "n_classes": 67
+        },
+        {
+          "term": "inkludert",
+          "n_classes": 46
+        },
+        {
+          "term": "herunder",
+          "n_classes": 41
+        }
+      ],
+      "codes_with_excluded_terms": 397
+    },
+    "examples": [
+      {
+        "code": "94.20",
+        "before": "Aktiviteter i arbeidstakerorganisasjoner",
+        "after": "Omfatter:\nDet å fremme interessene til organisert arbeidskraft og fagforeningsansatte.\nOmfatter også:\nAktiviteter i foreninger der medlemmer er ansatte som hovedsakelig er interessert i å få sine synspunkter representert angående lønn og arbeidssituasjon gjennom samordnet handling som fagorganiserte."
+      },
+      {
+        "code": "18.20",
+        "before": "Reproduksjon av innspilte opptak",
+        "after": "Omfatter:\nReproduksjon fra masterkopier av grammofonplater, CD-er og lydbånd med musikk eller andre lydopptak. Reproduksjon fra masterkopier av plater, DVD-er og videobånd med filmopptak og andre videoopptak. Reproduksjon fra masterkopier av programvare og data på disketter, CD-ROM-er og bånd."
+      },
+      {
+        "code": "66.22",
+        "before": "Forsikringsformidling",
+        "after": "Omfatter:\nForsikringsformidleres virksomhet ved formidling av livrente- og andre forsikringspoliser, samt gjenforsikringspoliser."
+      },
+      {
+        "code": "58.13",
+        "before": "Utgivelse av blader og tidsskrifter",
+        "after": "Omfatter:\nUtgivelse av tidsskrifter og andre periodiske publikasjoner. Utgivelse av programoversikter for radio og fjernsyn. Alle mulige former for utgivelse (trykt, elektronisk, digital, analog eller hvilken som helst annen form) er inkludert. Utgivelsen av periodiske blader og tidsskrifter har en regelmessig oppdatert samling av informasjon som er under redaksjonelt ansvar og kontroll. Innholdet skal hovedsakelig bestå av forfattede verk av journalistisk art og ha som formål å informere allmennheten. Periodiske publikasjoner og andre tidsskrifter utgis mindre enn fire ganger i uken. Hvis produktet blir utgitt både i trykt og elektronisk format, vil frekvensen av publisering bli vurdert ut fra publiseringsfrekvensen til den trykte versjonen."
+      },
+      {
+        "code": "38.21",
+        "before": "Materialgjenvinning",
+        "after": "Omfatter:\nBearbeiding av metall- og ikke-metallavfall, herunder skrap og andre varer, til sekundære råvarer. Videre omfattes gjenvinning av materialer fra avfall gjennom separering og sortering av gjenvinnbare og ombrukbare materialer fra ikke-farlig avfall. Separering og sortering av blandet avfall bestående av gjenvinnbare materialer, slik som papir, plast, brukte drikkebokser og metall i forskjellige kategorier er også inkludert. Eksempler på mekaniske eller kjemiske omdanningsprosesser som utføres er; Mekanisk knusing og kverning av metallavfall, f.eks. fra brukte biler, vaskemaskiner eller sykler. Mekanisk reduksjon av store jernstykker, f.eks. jernbanevogner. Gjenvinning av jern fra klinker. Utvinning av metaller fra fotografisk avfall, f.eks. fikseringsløsning eller fotografisk film og papir. Demontering av vrak av alle typer, f.eks. biler, skip, datamaskiner, fjernsyn og annet utstyr, for materialgjenvinning. Produksjon av gummipulver fra gummiavfall og skrap, inkludert rensing, oppdeling eller fjerning av fraksjoner og devulkanisering. Sortering og mekanisk bearbeiding, f.eks. rengjøring og oppmaling, av plast for å produsere sekundære råvarer. Bearbeiding, f.eks. aldring, rengjøring og sortering, av bunnaske fra forbrenning til sekundære råvarer som metaller eller aggregater. Knusing, rengjøring og sortering av glass. Knusing, rengjøring og sortering av annet avfall, f.eks. avfall fra byggeplasser, til sekundære råvarer. Bearbeiding av mat-, drikke- og tobakksavfall og restprodukter til sekundære råvarer. Gjenvinning av avfallsolje, bearbeiding av brukte matoljer og -fett til sekundære råvarer. Utvinning av sølv fra avfallskjemikalier, unntatt ved elektrolytisk raffinering. Gjenvinning av fosfor fra forbrenning av avløpsslam. Gjenvinning av tekstil- og klesprodukter ved mekaniske, termiske eller kjemiske prosesser. Produksjon av kompost av avfall. Produksjon av biogass fra avfall, som ikke produseres med formål for gass- og energiforsyning. Sortering av ombrukbare materialer og varer."
+      },
+      {
+        "code": "32.99",
+        "before": "Annen industriproduksjon ikke nevnt annet sted",
+        "after": "Omfatter:\nProduksjon av beskyttende sikkerhetsutstyr, f.eks.; sikkerhetsseler til linjemontører og andre seler til yrkesmessig bruk, redningsvester, sikkerhetshjelmer laget av plast og annet personlig sikkerhetsutstyr av plast, f.eks. beskyttende ansiktsskjermer/visirer, hjelmer til bruk i sport, brannsikre klær, sikkerhetshjelmer laget av metall og annet personlig sikkerhetsutstyr av metall, ørepropper, f.eks. til svømming og beskyttelse mot støy, gassmasker, skuddsikre vester, vernedresser og tilbehør, omfatter vernedresser brukt i renrom og i farlige omgivelser. Produksjon av penner og blyanter av alle slag, mekaniske eller ikke-mekaniske. Produksjon av bly til blyanter. Produksjon av dato-, forseglings- eller nummereringsstempler, håndbetjente innretninger til trykking eller preging av etiketter, håndbetjente trykkerisett, bånd til skrivemaskiner, stempelputer. Produksjon av globuser. Produksjon av paraplyer, parasoller, spaserstokker. Produksjon av knapper, trykknapper, trykklåser, glidelåser. Produksjon av elektroniske sigaretter (vaper). Produksjon av sigarettennere og andre tennere. Produksjon av varer for personlig bruk, f.eks. piper til røyking, duftspray, termosflasker og andre vakuumbeholdere for personlig bruk eller husholdningsbruk, parykker, falske barter, falske øyebryn. Produksjon av forskjellige varer, f.eks. stearinlys, vokslys, kunstige blomster, kunstig frukt, og bladverk, festartikler, håndsikter, mannekengdukker, likkister. Produksjon av blomsterkurver, buketter, kranser og lignende varer. Utstopping av dyr. Produksjon av skalamodeller for framvisning."
+      },
+      {
+        "code": "24.52",
+        "before": "Støping av stål",
+        "after": "Omfatter:\nProduksjon av halvfabrikatstøpninger laget av legeringsstøpninger eller vanlige stålstøpninger. Produksjon av halvfabrikatstøpninger laget av karbonstøpninger eller kommersielle stålstøpninger. Produksjon av halvfabrikatstøpninger laget av legerings- og høylegeringsstøpninger. Produksjon av halvfabrikatstøpninger laget av rustfrie stålstøpninger."
+      },
+      {
+        "code": "42.12",
+        "before": "Bygging av jernbaner og undergrunnsbaner",
+        "after": "Omfatter:\nBygging av jernbaner, undergrunnsbaner og T-baner. Bygging av strømledninger og strømskinner for jernbaner."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Omfatter:\nAll undervisning som ikke kan grupperes etter nivå. Akademisk veiledning. Spesialisert undervisning. Faglige eksamenskurs. Språkkurs og kurs i konversering. Dataundervisning (f.eks. generell databruk, programmeringskurs, bruk av dataapplikasjoner). Avspenningskurs (f.eks. kurs i meditasjon, pusteteknikk, kurs i stressmestring). Kurs i sying. Kurs i ønologi. Familielivskurs, f.eks. foreldrekurs. Opplæring i plantebeskyttelsesprodukter.\nOmfatter også:\nLivredningskurs. Overlevingskurs. Talekurs. Kurs i hurtiglesing. Undervisning gitt av profesjonelle lærere og instruktører på områder andre enn sport, kunst, kultur og kjøreopplæring."
+      },
+      {
+        "code": "33.17",
+        "before": "Reparasjon og vedlikehold av andre sivile transportmidler",
+        "after": "Omfatter:\nReparasjon og vedlikehold av andre transportmidler fra næring 30 Produksjon av andre transportmidler. Reparasjon og vedlikehold av lokomotiver og ombygging av jernbanevogner. Reparasjon av vogner som trekkes av dyr. Reparasjon og vedlikehold av kjøretøy til personer med fysisk funksjonsnedsettelse. Reparasjon av hånddrevne kjøretøy eller kjøretøy som trekkes av dyr. Reparasjon og vedlikehold av handlevogner."
+      },
+      {
+        "code": "64.21",
+        "before": "Holdingforetak i finanskonsern",
+        "after": "Omfatter:\nLovregulerte holdingforetak i finanskonsern. Virksomheten består i å eie andre finansforetak uten selv å utøve ledelse eller lede finansvirksomheten."
+      },
+      {
+        "code": "43.91",
+        "before": "Murerarbeid",
+        "after": "Omfatter:\nMuring med teglstein og andre typer stein og blokker, steinlegging, brolegging og annet murerarbeid."
+      },
+      {
+        "code": "85.40",
+        "before": "Undervisning ved andre høgskoler",
+        "after": "Omfatter:\nDenne næringsgruppen omfatter høyere utdanning ved universiteter og høgskoler og høyere yrkesfaglig utdanning ved fagskoler som tildeler høyere fagskolegrad. Denne næringsgruppen omfatter utdanning ved offentlige og private universiteter og høgskoler, på ISCED-P 2011-nivå 5-6-7-8 som omfatter f.eks. følgend; Toårige utdanninger ved universiteter og høgskoler, vanligvis basert på praktisk læring rettet mot utøvelsen av et gitt yrke og som forbereder studentene på krav i arbeidsmarkedet eller andre høyere utdanningsprogram. Studier på bachelornivå, hvor opptakskrav er fullført videregående opplæring, som kan føre til en bachelorgrad. Studier på masternivå, hvor opptakskrav er fullført bachelorgrad, som kan føre til en mastergrad. Profesjonsrettede grader og integrert masterutdanning med varighet mellom 5 og 6 år, hvor opptakskrav er fullført videregående utdanning. Utdanningen fører til en grad på masternivå. Studier etter fullført grad på bachelornivå eller høyere, hvor opptakskrav er at man har fullført minst en bachelorgrad. Utdanningen utgjør ofte en spesialisering. Doktorgradsutdanning, hvor opptakskrav er fullført mastergrad. Utdanningen fører til en doktorgrad. Utdanningen kan gjennomføres som fulltids- eller deltidsstudier.\nOmfatter også:\nToårig høyere yrkesfaglig utdanning og opplæringsprogrammer på ISCED-P 2011-nivå 5. Høyere yrkesfaglig utdanning og profesjonsrettede utdannings- og opplæringsprogrammer på ISCED-P 2011-nivå 6 og ISCED-P 2011-nivå 7, f.eks. de som fører til kvalifikasjoner for håndverkere. Treårige utdanningsaktiviteter ved utøvende kunstskoler. Etter- og videreutdanningsprogrammer med tilsvarende nivå på innhold som i utdanningsaktiviteter som allerede er klassifisert på dette nivået."
+      },
+      {
+        "code": "03.21",
+        "before": "Produksjon av fisk, bløtdyr, krepsdyr og pigghuder i sjø og brakkvann",
+        "after": "Omfatter:\nAkvakultur av fisk, krepsdyr, bløtdyr og pigghuder. Hav- og kystbasert akvakultur. Produksjon av settefisk og larver/yngel av fisk, krepsdyr, bløtdyr og pigghuder. Dyrking av tang og andre alger. Oppdrett av prydfisk.\nOmfatter også:\nAkvakultur i brakkvann. Landbasert akvakultur i saltvannsfylte kar, tanker og reservoarer. Drift av marine settefiskanlegg. Produksjon av marine mikroalger."
+      },
+      {
+        "code": "15.11",
+        "before": "Beredning og farging av lær og pelsskinn",
+        "after": "Omfatter:\nGarving, farging og beredning av huder, skinn og ferdiggarvet lær. Produksjon av semsket skinn, pergament, lakklær eller metallisert lær. Produksjon av resirkulert skinn. Skraping, klipping, rykking, ferdigberedning, garving, bleking og farging av pelsskinn og hårbekledde huder."
+      },
+      {
+        "code": "61.20",
+        "before": "Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon",
+        "after": "Omfatter:\nVideresalg av kabelbasert, trådløs og satellittbasert telekommunikasjon, dvs. kjøp og videresalg av nettverkskapasitet, inkludert aktiviteter tilknyttet telekommunikasjonsmeglere og videresalg av forhåndsbetalte samtalekort og tjenester. Formidlingstjenester for kabelbasert, trådløs og satellittbasert telekommunikasjon, inkludert; forhandleraktiviteter for telekommunikasjonsselskaper, salg av mobiltelefonabonnement som forhandler, salg av trådløse telefonabonnement som forhandler på vegne av telekommunikasjonsselskaper som tilbyr trådløs telekommunikasjon, forhandleraktiviteter for mobile virtuelle nettoperatører (MVNO), levering av telefon- og internett-tilgang i offentlig tilgjengelige fasiliteter."
+      },
+      {
+        "code": "94.11",
+        "before": "Aktiviteter i næringslivs- og arbeidsgiverorganisasjoner",
+        "after": "Omfatter:\nAktiviteter i organisasjoner som jobber for å fremme medlemmers interesser når disse er knyttet til utviklingen og velstanden til bedrifter innenfor en bestemt næring eller handelsområde, inkludert landbruk, eller til økonomisk vekst i et bestemt geografisk område eller en administrativ enhet uavhengig av næring. Aktiviteter i sammenslutninger av slike foreninger. Aktiviteter i handelskamre, laug og lignende organisasjoner. Formidling av informasjon, representasjon overfor myndighetsorganer, PR og arbeidsforhandlinger for næringslivs- og arbeidsgiverorganisasjoner."
+      },
+      {
+        "code": "47.12",
+        "before": "Detaljhandel med bredt vareutvalg ellers",
+        "after": "Omfatter:\nDetaljhandel med bredt vareutvalg (f.eks. klær, møbler, apparater, jernvarer, kosmetikk, smykker, leker, sportsartikler) hvorav matvarer, drikkevarer eller tobakk ikke er dominerende."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Omfatter:\nAll undervisning som ikke kan grupperes etter nivå. Akademisk veiledning. Spesialisert undervisning. Faglige eksamenskurs. Språkkurs og kurs i konversering. Dataundervisning (f.eks. generell databruk, programmeringskurs, bruk av dataapplikasjoner). Avspenningskurs (f.eks. kurs i meditasjon, pusteteknikk, kurs i stressmestring). Kurs i sying. Kurs i ønologi. Familielivskurs, f.eks. foreldrekurs. Opplæring i plantebeskyttelsesprodukter.\nOmfatter også:\nLivredningskurs. Overlevingskurs. Talekurs. Kurs i hurtiglesing. Undervisning gitt av profesjonelle lærere og instruktører på områder andre enn sport, kunst, kultur og kjøreopplæring."
+      },
+      {
+        "code": "43.41",
+        "before": "Takarbeid",
+        "after": "Omfatter:\nTakkonstruksjonsarbeid. Installering av takstoler. Utvendig isolering av tak. Legging av takbelegg. Installasjon av isolasjon i tak. Tetting av tak. Installasjon av avløp, takrenner og nedløpsrør. Installasjon av takvinduer og takluker. Installasjon av snøfangere på skråtak. Installasjon av sikkerhetsutstyr på tak."
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "inspected in task 05 (docs/task05_class_enrichment_examples.md, docs/task05_klass_coverage.md; reviewer approval 2026-09-05)"
+  }
+}

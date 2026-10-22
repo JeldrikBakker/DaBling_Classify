@@ -81,23 +81,16 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
         else list(class_text = NULL, class_codes = NULL)
   cfg$.class_codes <- ct$class_codes   # fine-code titles for the max-over-codes method
   if (has_class) {
-    key <- proj_default_variant_key(cfg)          # the variant column the cosine methods read
+    # task 11: the class texts of the label-free rungs come from LAYERS (R/layers.R): built in memory from the same
+    # sources, each matched to its stored, inspected version (full mode: a build that differs from every stored version
+    # is fatal; sample mode inherits the state of the latest version), composed per rung in the method's fit.
+    cfg$.layers <- layers_attach(cfg, root, layers_build(cfg, root, ct), strict = identical(mode, "full"), inherit = identical(mode, "sample"))
+    jsonlite::write_json(lapply(cfg$.layers, function(x) list(kind = x$kind, version = x$version %||% NA, seen = isTRUE(x$seen),
+                                                              content_sha256 = x$content_sha256, inherited = isTRUE(x$inherited))),
+                         file.path(run$dir, "layers_used.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
     klass_path <- proj_path(root, cfg$paths$klass_notes %||% "")
-    has_notes  <- nzchar(cfg$paths$klass_notes %||% "") && file.exists(klass_path)
-    if (has_notes) {                              # the Klass provider: official includes/excludes notes
-      cn <- build_class_codes_notes(ct$class_codes, klass_path, key)
-      cfg$.class_codes_notes      <- class_text_from_notes(cn, "notes_full", key)
-      cfg$.class_codes_notes_incl <- class_text_from_notes(cn, "notes_incl", key)
-      write_parquet(cn, file.path(run$dir, "class_notes_split.parquet"))
-    } else {                                      # no notes: M2a still works from titles + enrichment
-      cn <- codes_notes_from_titles(ct$class_codes, key)
-    }
-    ce_path <- proj_path(root, cfg$paths$class_enrich %||% "")
-    if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ce_path)) {
-      enrich <- as.data.table(read_parquet(ce_path))
-      cfg$.class_codes_m2a_kw   <- build_m2a_class_text(cn, enrich, "kw", key)
-      cfg$.class_codes_m2a_full <- build_m2a_class_text(cn, enrich, "full", key)
-    }
+    if (nzchar(cfg$paths$klass_notes %||% "") && file.exists(klass_path))     # kept for the reports: the notes split per code
+      write_parquet(build_class_codes_notes(ct$class_codes, klass_path, proj_default_variant_key(cfg)), file.path(run$dir, "class_notes_split.parquet"))
   }
   log_stage(run, "class_text", proc.time()[["elapsed"]] - t)
 

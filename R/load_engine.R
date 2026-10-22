@@ -16,11 +16,11 @@ load_engine <- function(root = NULL) {
     # --- base / helpers (define functions only; no register_method() at source time) ---
     "config", "project", "sources", "doc_text", "splits", "units", "classification", "health", "setup", "class_text", "contract", "registry", "runs", "proc_guard", "jobs", "i18n", "project_state",
     "metrics", "bootstrap", "calibrate", "coverage", "cost", "klass_notes", "text_enrich",
-    "llm_ollama", "llm_provider", "hardware", "class_enrich", "report_views", "run_benchmark",
+    "llm_ollama", "llm_provider", "hardware", "class_enrich", "layers", "report_views", "run_benchmark",
     # --- methods (register_method() runs at source time -> registry must already be loaded) ---
     "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext",
     # --- GUI action layer + modules (last) ---
-    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "shell")
+    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "mod_classes", "shell")
   for (f in order) {
     p <- file.path(root, "R", paste0(f, ".R"))
     if (file.exists(p)) source(p, local = FALSE)   # into the global environment

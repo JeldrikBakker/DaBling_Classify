@@ -19,6 +19,10 @@ fixture_project <- function() {
     text = list(variants = list(activity = list("primary"), activity_purpose = list("primary", "secondary")), default_variant = "activity_purpose"))
   sp <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
   make_eval_subsample(cfg, sp$test[div2 %in% setdiff(txt_sort(unique(sp$test$div2)), "00")], out_dir = file.path(tmp, "splits"))
+  # task 11: the class-text layers of the fixture, stored and marked seen (the seen lock applies to every run)
+  cfg$project <- list(name = "fx")
+  w <- layers_write_project(cfg, tmp)
+  for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(cfg, tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
   list(cfg = cfg, root = tmp)
 }
 

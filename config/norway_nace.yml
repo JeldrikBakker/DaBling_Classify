@@ -41,6 +41,7 @@ classification:
       - {key: en, title_col: nace_21_name_en}   # English titles (M1_en)
   notes: "data/raw/klass/sn2025_v3218_nb.json"           # SN2025 official notes (M1_notes_*; Klass provider)
   enrich: "data/processed/class_enrich_v0.1.parquet"     # LLM class enrichment (M2a_*)
+  enrich_cost: {calls: 623, tokens: 647652, seconds: 3354, cache_share: 0, failures: 0, source: "docs/results_task05.md (one-time class enrichment, class_enrich v0.1, qwen3:14b)"}   # task 11: cost record of the LLM layers
 
 language:
   code: nb

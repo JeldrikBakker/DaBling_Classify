@@ -1,0 +1,180 @@
+{
+  "id": "llm_keywords",
+  "kind": "llm_keywords",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 20:09:10",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.2.parquet",
+    "sha256": "e7b30bc03e22b81c7b7afb068d7866ecd896ef118a800430d351df6266a2b724",
+    "prompt": "class_enrich_v0.2",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 417,
+    "tokens": 282000,
+    "seconds": 1344,
+    "cache_share": 0.0071,
+    "failures": 0,
+    "source": "DECISIONS D-B28 (class_enrich v0.2: 417 fresh calls over 420 codes, 282k tokens, 22.4 min)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "0d7df29c0377ed752c0e11b0bcce757e6030a29533df293d0d39d7cfa09223ec",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 0.73,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        25,
+        61,
+        81,
+        99
+      ],
+      "codes_repeating_a_term": 416,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1150,
+      "top_shared": [
+        {
+          "term": "management",
+          "n_classes": 28
+        },
+        {
+          "term": "services",
+          "n_classes": 28
+        },
+        {
+          "term": "specialist",
+          "n_classes": 28
+        },
+        {
+          "term": "operations",
+          "n_classes": 27
+        },
+        {
+          "term": "support",
+          "n_classes": 27
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "woodcarver; woodcarvers; basket weaver; basket weavers; woodworker; woodworkers; handicraft in wood; handicraft in basketry; carved wood; woven basket; wood engraving; basket making; wood inlay; natural fiber basket; wood sculpture; handcrafted wood; basketry art; wood carving tools; wooden handicraft; basket weaving; wooden ornament; handmade basket; wooden craft; wooden decorative item; basketry technique; wood carving"
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "health associate; health support professional; healthcare assistant; healthcare support worker; health associate professional; healthcare aide; healthcare helper; healthcare support assistant; health associate not elsewhere classified; healthcare associate; health support worker; healthcare support personnel; health associate role; healthcare support assistant; health associate professional role; healthcare support aide; health associate support worker; healthcare associate professional; health associate support personnel; healthcare support associate; health associate assistant; healthcare support helper; health associate aide; healthcare support worker; health associate support aide"
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "mechanical technician; engineering technician; mechanical engineering; machine technician; equipment technician; mechanical systems; maintenance technician; industrial technician; plant technician; mechanical design; mechanical systems technician; machine maintenance; mechanical repair; engineering support; technical support; mechanical components; machine operation; technical drawing; mechanical testing; equipment maintenance; mechanical installation; machine systems; technical documentation; engineering analysis; mechanical troubleshooting; machine design"
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "glazier; glaziers; glass installer; window installer; glass fitter; glass worker; glass cutter; glass fabricator; glass repairer; glass cleaner; window glazier; door glazier; shop fitting; glass panel installer; glass unit installer; glass handling; glass cutting; glass shaping; glass assembling; glass finishing; glass installation; glass maintenance; glass replacement; glass repair; glass fitting services; glass installation services"
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "police officer; officer; law enforcement; public safety; patrol officer; detective; investigator; crime prevention; community policing; traffic enforcement; emergency response; arrest; duty officer; uniformed officer; police service; law enforcement officer; crime scene; investigation; prosecution support; public order; crime control; police work; officer on duty; police patrol; criminal investigation; police department; law enforcement agency"
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "social benefits official; government social worker; welfare officer; social assistance administrator; benefit coordinator; social services official; public assistance officer; social benefits administrator; welfare benefits official; social support officer; community services official; social benefits manager; public welfare official; social benefits specialist; social benefits clerk; welfare program officer; social benefits advisor; social benefits liaison; social benefits officer; welfare services official; social benefits planner; social benefits evaluator; social benefits case officer; social benefits facilitator; social benefits support officer; social benefits program administrator"
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "sheet metal worker; sheet metal workers; metal fabricator; metal forming; sheet metal shaping; duct installer; metal panel maker; metalworker; sheet metal cutter; sheet metal bender; metalworking; sheet metal fabricator; metal sheet installer; ductwork installer; sheet metal assembler; metal sheet fabricator; sheet metal fabricators; sheet metal forming; sheet metal cutting; sheet metal bending; metal sheet shaping; ductwork fabricator; sheet metal construction; metal sheet construction; sheet metal manufacturing; sheet metal processing"
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "financial adviser; investment adviser; financial consultant; investment consultant; wealth manager; portfolio manager; financial planning; investment planning; retirement planning; tax planning; financial advice; investment advice; asset management; financial strategy; investment strategy; financial guidance; investment guidance; financial services; investment services; financial products; investment products; financial solutions; investment solutions; financial analysis; investment analysis; financial planning services; investment planning services"
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "mixed crop farming; diverse crop cultivation; multi-crop agriculture; crop rotation; integrated farming; agricultural diversity; field and vegetable growing; crop mix; polyculture farming; mixed farming system; crop and livestock integration; agroecology; sustainable mixed farming; crop diversification; mixed agricultural production; multi-crop grower; agricultural blending; crop combination; mixed field cultivation; agricultural variety; crop integration; mixed farming practices; agricultural mix; crop and soil management; multi-crop agriculture; agricultural integration"
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "plastic machine operator; plastic products operator; plastic manufacturing worker; plastic molding machine operator; plastic injection molding operator; plastic extrusion operator; plastic processing machine operator; plastic production worker; plastic machine technician; plastic manufacturing machine operator; plastic forming machine operator; plastic injection machine operator; plastic extrusion line operator; plastic molding technician; plastic processing worker; plastic machine runner; plastic production line operator; plastic manufacturing operator; plastic machine handler; plastic processing technician; plastic injection molding technician; plastic extrusion technician; plastic forming technician; plastic molding line operator; plastic processing line operator"
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "electrician; building electrician; wiring; electrical installation; lighting installation; power distribution; electrical maintenance; circuitry; electrical systems; outdoor electrical work; electrical repair; electrical safety; low voltage systems; electrical wiring; electrical panel installation; electrical troubleshooting; electrical contractor; electrical fitting; electrical connections; electrical infrastructure; electrical service; electrical equipment installation; electrical maintenance technician; electrical system design; electrical installation work; electrical line work"
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "vendedor; vendedora; vendedores; vendedoras; trabajador de ventas; trabajadora de ventas; asistente de ventas; asistente de venta; asistentes de ventas; asistentes de venta; cajero; cajera; cajeros; cajeras; vendedor ambulante; vendedora ambulante; vendedores ambulantes; vendedoras ambulantes; trabajador de venta al por menor; trabajadora de venta al por menor; trabajadores de venta al por menor; trabajadoras de venta al por menor; asistente de tienda; asistente de tiendas; asistente de venta en tienda; asistentes de venta en tienda; trabajador de ventas no clasificado; trabajadora de ventas no clasificada"
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "binding; finishing; bookbinding; book finisher; paper finishing; printing finishing; binding machine operator; trimming; folding; stitching; perfect binding; case making; booklet making; die cutting; lamination; embossing; foil stamping; cutting; creasing; printing press operator; print finishing technician; book finishers; paper trimmer; bookbinder; print finishing; book production; print finishing worker; book finishing"
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "special needs teacher; special education teacher; inclusion teacher; support teacher; resource teacher; learning support specialist; special needs support; individualized education; adaptive teaching; differentiated instruction; special education methods; inclusive classroom; student with special needs; special needs support worker; educational therapist; special needs coordinator; special needs classroom; special needs education; special needs support plan; individualized learning plan; special needs teaching strategies; special needs intervention; special needs assessment; special needs curriculum; special needs training; special needs pedagogy"
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "pawnbroker; money-lender; pawn shop; loan shark; collateral; secured loan; pawned item; short-term loan; pawn ticket; repossessed item; pawned goods; pawn shop owner; pawn broker; pawn lending; pawn redemption; pawn interest rate; pawn agreement; pawn inventory; pawn valuation; pawn loan; pawn business; pawn services; pawn operations; pawn management; pawn finance; pawn credit; pawn lending services"
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "chemist; chemists; chemical analysis; laboratory work; molecular structure; chemical reaction; compound; solution; pH level; spectroscopy; analytical chemistry; organic chemistry; inorganic chemistry; chemical synthesis; chemical testing; chemical research; chemical formulation; chemical properties; chemical engineering; chemical safety; chemical waste; chemical process; chemical production; chemical industry; chemical compounds; chemical reagents"
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "judge; judges; legal judge; court judge; presiding judge; magistrate; arbitrator; ruling judge; judicial officer; court official; legal decision maker; judicial authority; courtroom judge; judicial role; legal adjudicator; judicial function; court judge role; legal tribunal member; judicial proceedings; legal ruling; judicial responsibility; court of law; judicial system; legal authority; judicial process; legal judgment"
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "réception téléphonique; opérateur de standard; répartiteur de communications; gestion des appels; direction des appels; opérateur de téléphonie; standardiste; assistant de communication; réception téléphonique d'entreprise; traitement des appels entrants; direction des appels entrants; assistant de réception téléphonique; gestion de la communication; opérateur de centre d'appels; répartiteur téléphonique; assistant de standard; direction des communications; traitement des appels; réception téléphonique professionnelle; assistant de réception; gestion des appels professionnels; direction des appels professionnels; assistant de communication téléphonique; réception téléphonique d'entreprise; opérateur de réception téléphonique; assistant de réception téléphonique d'entreprise"
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "sewing machine operator; sewing machine operators; seamstress; seamstresses; tailor; tailors; garment maker; garment makers; fabric sewer; fabric sewers; stitcher; stitchers; sewing; sewing machines; textile worker; textile workers; apparel production; apparel manufacturing; seam sealing; seam stitching; garment assembly; sewing line worker; sewing line workers; sewing machine maintenance; sewing machine operation; seam construction; seam finishing; sewing machine setup; sewing machine troubleshooting"
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "environmental health inspector; occupational health inspector; safety inspector; health and safety officer; workplace inspector; environmental health associate; occupational health associate; health inspector; safety associate; inspector; health and safety inspector; occupational safety specialist; environmental compliance officer; health and safety compliance officer; workplace safety inspector; occupational health and safety officer; environmental inspector; health and safety associate; safety auditor; occupational health auditor; environmental health officer; safety consultant; health and safety specialist; occupational inspector; environmental compliance inspector"
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:13",
+    "seen_basis": "task 08 (DECISIONS D-B28): automated checks only - 0 invalid JSON over 420 codes; no recorded example review"
+  }
+}

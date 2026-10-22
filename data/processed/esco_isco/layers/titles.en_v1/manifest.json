@@ -1,0 +1,177 @@
+{
+  "id": "titles.en",
+  "kind": "titles",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 20:09:08",
+  "source": {
+    "type": "from_data",
+    "from": "data/processed/esco/train.parquet",
+    "columns": "isco_title"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "0691eb10aae203306b2e8eef3fec006fd372864508bd2f8c02c86c7e30ef637f",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 0.87,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        1,
+        4,
+        6,
+        10
+      ],
+      "codes_repeating_a_term": 19,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 165,
+      "top_shared": [
+        {
+          "term": "classified",
+          "n_classes": 22
+        },
+        {
+          "term": "elsewhere",
+          "n_classes": 22
+        },
+        {
+          "term": "related",
+          "n_classes": 18
+        },
+        {
+          "term": "workers",
+          "n_classes": 16
+        },
+        {
+          "term": "professionals",
+          "n_classes": 10
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "Handicraft Workers in Wood, Basketry and Related Materials"
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "Health Associate Professionals Not Elsewhere Classified"
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "Mechanical Engineering Technicians"
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "Glaziers"
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "Police Officers"
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "Government Social Benefits Officials"
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "Sheet Metal Workers"
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "Financial and Investment Advisers"
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "Mixed Crop Growers"
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "Plastic Products Machine Operators"
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "Building and Related Electricians"
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "Sales Workers Not Elsewhere Classified"
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "Print Finishing and Binding Workers"
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "Special Needs Teachers"
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "Pawnbrokers and Money-lenders"
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "Chemists"
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "Judges"
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "Telephone Switchboard Operators"
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "Sewing Machine Operators"
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "Environmental and Occupational Health Inspectors and Associates"
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:13",
+    "seen_basis": "given: ISCO titles from the data (task 08 ladder, reviewed 2026-09-06)"
+  }
+}

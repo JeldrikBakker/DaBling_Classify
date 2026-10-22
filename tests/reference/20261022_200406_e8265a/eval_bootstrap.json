@@ -1,0 +1,38 @@
+{
+  "accuracy": {
+    "metric": "accuracy",
+    "estimate": 0.3415,
+    "ci_lo": 0.3313,
+    "ci_hi": 0.3519
+  },
+  "top1": {
+    "metric": "top1",
+    "estimate": 0.3415,
+    "ci_lo": 0.3313,
+    "ci_hi": 0.3519
+  },
+  "top5": {
+    "metric": "top5",
+    "estimate": 0.6347,
+    "ci_lo": 0.6247,
+    "ci_hi": 0.6451
+  },
+  "top10": {
+    "metric": "top10",
+    "estimate": 0.7186,
+    "ci_lo": 0.7095,
+    "ci_hi": 0.728
+  },
+  "macro_f1": {
+    "metric": "macro_f1",
+    "estimate": 0.2241,
+    "ci_lo": 0.2132,
+    "ci_hi": 0.237
+  },
+  "weighted_f1": {
+    "metric": "weighted_f1",
+    "estimate": 0.385,
+    "ci_lo": 0.3741,
+    "ci_hi": 0.3955
+  }
+}

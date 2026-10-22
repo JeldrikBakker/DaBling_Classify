@@ -1,0 +1,180 @@
+{
+  "id": "llm_typical",
+  "kind": "llm_typical",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 20:09:11",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.2.parquet",
+    "sha256": "e7b30bc03e22b81c7b7afb068d7866ecd896ef118a800430d351df6266a2b724",
+    "prompt": "class_enrich_v0.2",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 417,
+    "tokens": 282000,
+    "seconds": 1344,
+    "cache_share": 0.0071,
+    "failures": 0,
+    "source": "DECISIONS D-B28 (class_enrich v0.2: 417 fresh calls over 420 codes, 282k tokens, 22.4 min)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "0e1a8092f88aa8410e726950a40d57b7ec024ba45c5391f22e9357efe4eabe03",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 0.91,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        17,
+        35,
+        43,
+        59
+      ],
+      "codes_repeating_a_term": 418,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1148,
+      "top_shared": [
+        {
+          "term": "involves",
+          "n_classes": 39
+        },
+        {
+          "term": "ensuring",
+          "n_classes": 35
+        },
+        {
+          "term": "role",
+          "n_classes": 35
+        },
+        {
+          "term": "ensure",
+          "n_classes": 34
+        },
+        {
+          "term": "work",
+          "n_classes": 31
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "I specialize in creating intricate wooden carvings and handcrafted items from natural wood. | My work focuses on traditional basket weaving using locally sourced natural fibers. | I design and produce unique wooden sculptures and decorative pieces using time-honored techniques."
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "I provide general support in a healthcare setting, assisting with a variety of tasks as needed. | I work as a healthcare associate, helping to ensure the smooth operation of medical services. | I am a health associate professional, contributing to patient care and administrative support in a healthcare environment."
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "I specialize in the maintenance and repair of mechanical systems and equipment in industrial settings. | My role involves supporting mechanical engineers by performing technical tasks related to design, testing, and installation. | I ensure the efficient operation of mechanical systems through regular maintenance and troubleshooting."
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "Specializing in the installation and repair of glass windows, doors, and panels in residential and commercial buildings. | Providing expert glass cutting, shaping, and fitting services for a variety of architectural applications. | Offering comprehensive glass installation and maintenance solutions for both new constructions and renovations."
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "I serve and protect the community by enforcing laws and maintaining public order. | My role involves investigating crimes, gathering evidence, and supporting the prosecution of offenders. | I patrol assigned areas to prevent crime, respond to emergencies, and ensure the safety of citizens."
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "I manage and administer government social benefit programs to ensure eligible individuals receive appropriate support. | I work with community members to assess their needs and connect them with available social services and benefits. | I oversee the distribution of public welfare funds and ensure compliance with government regulations and policies."
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "I specialize in fabricating and installing custom sheet metal components for industrial and commercial applications. | My work involves cutting, bending, and assembling sheet metal to create ducts, panels, and structural parts. | I am experienced in shaping and assembling sheet metal for HVAC systems and other metal fabrication projects."
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "We provide expert financial advice and tailored investment strategies to help clients achieve their long-term financial goals. | Our services include comprehensive financial planning, retirement solutions, and personalized investment management. | We specialize in offering professional investment advice and managing client portfolios to optimize returns and minimize risk."
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "We practice mixed crop farming, growing a variety of crops together to enhance soil health and biodiversity. | Our farm uses integrated farming techniques, combining different crops to maximize yield and sustainability. | We specialize in multi-crop agriculture, cultivating a range of crops in a balanced and environmentally friendly way."
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "I operate machinery used in the production of plastic products, such as injection molding and extrusion machines. | My role involves running and monitoring equipment in a plastic manufacturing facility to ensure quality and efficiency. | I work with plastic processing machines to produce a variety of plastic goods, from packaging materials to consumer products."
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "I specialize in the installation and maintenance of electrical systems in residential and commercial buildings. | My work involves wiring, circuit installation, and ensuring electrical safety in new construction and renovations. | I provide electrical services including power distribution, lighting installation, and troubleshooting electrical faults."
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "Trabajador de ventas que se encarga de atender a los clientes en diversos tipos de establecimientos comerciales. | Persona dedicada a la venta de productos o servicios, que no se enmarca en categorías específicas de ventas. | Asistente en ventas que apoya en el proceso de atención al cliente y promoción de productos."
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "I specialize in bookbinding and print finishing, ensuring books are neatly trimmed, folded, and bound. | My work involves finishing printed materials through trimming, folding, and perfect binding. | I operate finishing machines to prepare printed products for distribution, including cutting and folding."
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "I provide individualized support to students with special educational needs in a mainstream classroom setting. | My role involves developing and implementing tailored teaching strategies to meet the diverse needs of my students. | I work closely with parents, therapists, and other professionals to ensure the best possible outcomes for students with special needs."
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "We provide short-term secured loans using valuable items as collateral. | Our business specializes in lending money against the value of personal possessions. | We operate a pawn shop where customers can borrow money by pawning their valuables."
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "I conduct chemical analyses to determine the composition and properties of substances. | My work involves researching new chemical compounds and their potential applications. | I ensure the safe handling and disposal of hazardous chemicals in laboratory settings."
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "I serve as a judicial officer responsible for presiding over court cases and making legal rulings. | My role involves interpreting the law and ensuring fair trials within the judicial system. | I am a judge who adjudicates legal disputes and upholds the principles of justice."
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "Je gère les appels entrants et assure une communication efficace entre les clients et l'entreprise. | Mon rôle consiste à répartir les appels et à offrir un service professionnel à chaque interlocuteur. | Je suis en charge de la réception téléphonique et de la gestion des appels dans un environnement d'entreprise."
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "I operate sewing machines to produce garments and textile products according to specifications. | My role involves using sewing machines to assemble fabric pieces into finished clothing items. | I specialize in operating sewing machines for precision stitching and garment construction."
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "I ensure workplaces comply with health and safety regulations to protect employees and the public. | My role involves inspecting environments for potential hazards and recommending corrective actions. | I conduct assessments to identify risks in occupational settings and provide guidance to maintain a safe working environment."
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:13",
+    "seen_basis": "task 08 (DECISIONS D-B28): automated checks only - 0 invalid JSON over 420 codes; no recorded example review"
+  }
+}

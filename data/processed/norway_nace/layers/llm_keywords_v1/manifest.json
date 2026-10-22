@@ -1,0 +1,181 @@
+{
+  "id": "llm_keywords",
+  "kind": "llm_keywords",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:09:02",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/class_enrich_v0.1.parquet",
+    "sha256": "ab30dc1f003a3798863dee0f058953e7d0f409991c1af1457fd732d6ad65f600",
+    "prompt": "class_enrich_v0.1",
+    "model": "qwen3:14b"
+  },
+  "cost": {
+    "calls": 623,
+    "tokens": 647652,
+    "seconds": 3354,
+    "cache_share": 0,
+    "failures": 0,
+    "source": "docs/results_task05.md (one-time class enrichment, class_enrich v0.1, qwen3:14b)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "5ff485a83ccdb9b8e5836d85d8a77d1f79fed92b920c2053f1448074b5a0a16c",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 0,
+      "language": {
+        "match_share": 0.115,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        25,
+        37,
+        63,
+        111
+      ],
+      "codes_repeating_a_term": 593,
+      "codes_in_text": 1,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1506,
+      "top_shared": [
+        {
+          "term": "produksjon",
+          "n_classes": 27
+        },
+        {
+          "term": "utstyr",
+          "n_classes": 22
+        },
+        {
+          "term": "industri",
+          "n_classes": 20
+        },
+        {
+          "term": "formidling",
+          "n_classes": 17
+        },
+        {
+          "term": "tjenester",
+          "n_classes": 17
+        }
+      ],
+      "codes_with_excluded_terms": 174
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "plantevernmidler; skadedyrmidler; desinfeksjonsmidler; landbrukskjemikalier; insektmidler; ugrassmidler; soppdrepende midler; gnagerutrydningsmidler; biocider; plantevekstregulatorer; middmidler; sneglemidler; frøspiringshemmere; kjemiske produkter for landbruk; landbrukskjemikalier; produksjon av plantevernmidler; produksjon av desinfeksjonsmidler; kjemiske midler for skadedyr; landbrukskjemikalier; produksjon av biocider; kjemiske produkter for plantevern; plantevernprodukter; kjemiske midler for landbruk; produksjon av landbrukskjemikalier; kjemiske produkter for desinfeksjon"
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "dyrlege; dyrehelsehjelp; dyrekontroll; dyrebesøk; dyreoperasjoner; dyretransport; dyrekiropraktikk; dyrekosthold; dyrepatologi; dyrediagnostikk; dyrepleie; dyrebehandling; dyrebesiktelse; dyreundersøkelse; dyremedisiner; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje; dyre massasje"
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "finansstiftelse; egeninvesteringsselskap; kollektiv investering; verdipapirinvestering; investeringsselskap; fond for flere deltakere; ikke-regulert fond; investering på vegne av andre; fond uten egen administrasjon; investeringsstrategi; fond med fast definisjon; ikke-foretaksfond; fond uten ledelse; fond for private deltakere; fond uten regulering; fond for kollektive investeringer; fond uten egen drift; fond for fremtidige investeringer; fond uten egen forvaltning; fond for investeringer i verdipapirer; fond uten egen ledelse; fond for deltakere; fond uten egen drift; fond for investeringer; fond for kollektive formål"
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "bygging av havneanlegg; bygging av damer; vannvei byggverk; havnebasseng; elver og marinaer; hydromekaniske byggverk; låser og sluser; demninger; diker; mudring av vannveier; ramper; vannvei anlegg; havnebygging; vannhåndtering; vannvei konstruksjoner; bygging av vannveier; vannhåndlingsanlegg; vannvei byggverk; vannhåndlingsverk; vannvei infrastruktur; vannhåndlingsprosjekter; vannvei bygg; vannhåndlingsbygg; vannvei konstruksjoner; vannhåndlingsverk"
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "reparasjon av utstyr; vedlikehold av utstyr; reparasjon av fiskegarn; bøting av garn; reparasjon av rep; reparasjon av liner; reparasjon av lerret; reparasjon av presenninger; reparasjon av gjødselposer; reparasjon av kjemikalieposer; reparasjon av trepaller; reparasjon av transportfat; reparasjon av tønner; reparasjon av spillemaskiner; reparasjon av spilleautomater; reparasjon av sykehussenger; vedlikehold av annet utstyr; reparasjon av industriutstyr; reparasjon av spesialutstyr; utbedring av gjenstander; vedlikehold av spesialutstyr; reparasjon av eldre utstyr; reparasjon av skadede gjenstander; vedlikehold av transportutstyr; reparasjon av spesialmaskiner"
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "overflatebehandling; galvanisering; farging av metaller; anodisering; pulverbelegging; lakkering; metallbelegging; elektroplettering; fosfatering; kromatering; belegging av metaller; emaljering; overflatebehandling av metaller; metallbehandling; overflatebehandlere; overflatebehandlingstjenester; metallbeleggingstjenester; overflatebehandling av metallprodukt; overflatebehandling av metallvarer; metallbelegging av produkter; overflatebehandling av metall; overflatebehandling av metaller; overflatebehandlingstjenester; overflatebehandling av metallvarer; overflatebehandling av metallprodukt; overflatebehandling av metallvarer"
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "installasjon av heiser; installasjon av rulletrapper; installasjon av automatiske dører; installasjon av lynavledere; installasjon av sentralstøvsugere; installasjon av persienner; installasjon av gjerder; installasjon av rekkverk; installasjon av brannstiger; installasjon av skilt; installasjon av låser; vedlikehold av installasjoner; reparasjon av bygningsutstyr; automatisering av bygningssystemer; fallsikring for bygningsarbeidere; installasjon av markiser; installasjon av trappeheiser; installasjon av roterende dører; installasjon av sikkerhetsutstyr; installasjon av vinduautomatisering; installasjon av dørautomatisering; installasjon av bygningsutstyr; vedlikehold av heiser; vedlikehold av rulletrapper; installasjon av personlig sikkerhetsutstyr"
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "fornøyelsesaktiviteter; fritidsaktiviteter; karuseller; spill; fritidsparker; utleie av utstyr; datarom; airsoft; paintball; escape room; bowling; lyd- og lysforestillinger; fyrverkeri; selvbetjente fornøyelsesenheter; fornøyelsesparker; fritidsutstyr; utfluktsområder; laserspill; underholdningsaktiviteter; fornøyelsesarrangementer; fritidsarrangementer; fornøyelsesenheter; fritidsanlegg; fornøyelsesutstyr; fritidsaktiviteter i aldershjem"
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "elektrisitetslagring; batterilagring; pumpelagringsanlegg; trykkluftlagring; energilagring; energikonvertering; strømnett; elektrisk energi; lagring av strøm; energiproduksjon; energiedistribusjon; elektrisitetsdistribusjon; lagringsanlegg; energibehandling; strømoppsparing; elektrisitetsbehandling; energimodul; strømlagring; energikapasitet; strømreservering; elektrisk lagring; energipåføring; strømtilførsel; energipålagring; strømbehandling"
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "teknisk prøving; analyse av materialer; kjemisk testing; fysisk testing; materialprøving; kvalitetstesting; sikkerhetstesting; miljøanalyse; radiografisk testing; ytelsestesting; sammensetningsanalyse; renhetsanalyse; drivstoffanalyse; sikkerhetsvurdering; prøving av produkter; sertifisering; maskinetest; vibrasjonstest; akustisk test; stivhetstest; styrketest; radioaktivitetstest; modellprøving; laboratorieanalyse; kvalitetssikring; miljøindikatorer"
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": "kjæledyrforhandel; kjæledyr; engroshandel av levende dyr; levende dyr i storhandel; forhandlere av kjæledyr; kjæledyrlevering; dyr i storhandel; kjæledyrforretning; dyr i massehandel; kjæledyrhandel; kjæledyrleverandør; kjæledyrforretningsdrivende; kjæledyrforhandlere; dyr i storhandel; kjæledyr i storhandel; kjæledyrforhandel; kjæledyrleveringsservice; kjæledyrforhandlere; kjæledyrforretningsdrivende; kjæledyrleverandører; kjæledyrforhandlere; kjæledyrforretningsdrivende; kjæledyrleverandører; kjæledyrforhandlere; kjæledyrforretningsdrivende; kjæledyrleverandører"
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "lotteri; gambling; veddemål; kasino; spillemaskiner; lodd; bookmaker; sportspodd; kortspill; quiz-app; veddemålsdrift; spill; innkastmaskiner; premier; veddemålsselskap; spillutnyttelse; spilldrift; spillaktiviteter; spillutvikling; spillforretning; spilltjenester; spillplattformer; spillapp; spillutvikling; spillplattform"
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "råoljeutvinning; bituminøs skifer; oljeholdig skifer; tjæresand; råoljeproduksjon; dekantering; avsalting; tørking; stabilisering; oljefelt; oljeprosessering; oljeproduksjon; råolje; oljefeltutvinning; oljeprosesser; oljefeltarbeid; oljefeltutvinning; oljefeltproduksjon; oljefeltarbeider; oljefeltarbeid; oljefeltarbeidere; oljefeltarbeid; oljefeltarbeid; oljefeltarbeid; oljefeltarbeid; oljefeltarbeid"
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": "treverk; dørproduksjon; vinduproduksjon; treverkrammer; dører av tre; vinduer av tre; treverkterskler; treverkrammer og terskler; dører og vinduer; treverkproduksjon; dører og vinduer i tre; treverkrammer for dører; treverkrammer for vinduer; treverkproduksjon av dører; treverkproduksjon av vinduer; treverkrammer og terskler; dører av treverk; vinduer av treverk; treverkrammer for dører og vinduer; treverkproduksjon av dører og vinduer; treverkrammer og terskler for dører; treverkrammer og terskler for vinduer; treverkproduksjon av dører og vinduer i tre; treverkrammer og terskler i tre; treverkproduksjon av dører og vinduer med treverkrammer"
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "byggeprosjektutvikling; eiendomssalg; boligutvikling; eiendomsdeling; parsellering; eiendomsklaring; byggeprosjekt; eiendomsvirksomhet; fast eiendom; byggeprosjekter for salg; eiendomssamling; byggeprosjektforberedelse; boligbyggelag; eiendomsvidereutvikling; eiendomssalg for bygging; eiendomsparsellering; byggeprosjektutvikling for salg; eiendomssalg og utvikling; eiendomssalg for boliger; eiendomssalg for anlegg; eiendomssalg for bygging; eiendomssalg og forberedelse; eiendomssalg og klaring; eiendomssalg og utvikling; eiendomssalg og bygging"
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "møbler; belysning; dekketøy; innredningsartikler; husholdningsredskaper; bestikk; serviser; glassvarer; porselen; keramikk; treverk; korkverk; flettverk; husholdningsapparater; solenergiverk; parasoller; babyutstyr; barnevogn; gåstol; innredningsvarer; husholdningsutstyr; innredningsbutikk; innredningsverksted; innredningsprodukter; innredningsartikler; innredningsbutikk"
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "religiøs tjeneste; kirkeaktivitet; moskeetjenester; templeaktivitet; synagogetjenester; religiøs rekreasjon; begravelsesseremoni; klosteraktivitet; klostervesen; religiøs fellesskap; religiøs underholdning; religiøs kultur; religiøs fest; religiøs utøvelse; religiøs samling; religiøs praksis; religiøs rådgivning; religiøs veiledning; religiøs utdanning; religiøs formidling; religiøs tilbud; religiøs aktivitet; religiøs trossamfunn; religiøs fellesskapstjeneste; religiøs kirketjeneste"
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "agenturhandel; spesialisert vareutvalg; farmasøytiske varer; medisinske varer; parfyme; toalettartikler; rengjøringsmidler; spill og leker; sportsartikler; sykler; bøker og aviser; kontorartikler; musikkinstrumenter; ur og klokker; smykker; fotografisk utstyr; optisk utstyr; biler og lastebiler; campingvogner; mopeder; motorsykler; avfallshåndtering; auksjonshandel; motorkjøretøy; tilbehør til kjøretøy"
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": "formidlingstjenester; reparasjon; vedlikehold; datamaskiner; husholdningsvarer; personlige varer; motorvogner; motorsykler; kundekontakt; tjenesteleverandører; gebyr; provisjon; annonseplass; digitale plattformer; telefon; post; oppfølging; kundeservice; tjenesteforbindelser; kundekontakt; reparasjonsservice; vedlikeholdstjenester; formidling; tjenesteforbindelser; kundekontakt; tjenesteleverandør"
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "kunstundervisning; musikkundervisning; dansundervisning; dramaskole; kunstskole; fotoskole; kulturundervisning; studio for kunst; kurs i scenekunst; undervisning i hobby; fritidsundervisning; selvutviklingsundervisning; lærer i kunst; instruktør i musikk; kunstlærer; danselærer; musikklærer; kulturkurs; kunstklasse; musikkklasse; dansklasse; undervisning i scenekunst; kunstundervisning for voksne; fotokurs; kunststudio; musikkstudio"
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "inspected in task 05 (docs/task05_class_enrichment_examples.md, docs/task05_klass_coverage.md; reviewer approval 2026-09-05)"
+  }
+}

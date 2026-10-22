@@ -513,6 +513,7 @@
   "kind_llm_excluded": "LLM-uitgesloten (negatief)",
   "kind_embeddings": "LLM-embeddings",
   "kind_human": "Menselijke aanvullingen",
-  "kind_synthetic": "Synthetische voorbeelden"
+  "kind_synthetic": "Synthetische voorbeelden",
+  "count": "… %s klassen"
  }
 }

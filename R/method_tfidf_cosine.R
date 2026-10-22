@@ -126,49 +126,15 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 # come from the project config: the default variant (proj_default_variant_key) is the main class text,
 # the second configured variant is the "alternate-language" one (M1_en for Norway). The method IDS
 # keep their historical nb/en suffixes (runs and tests key on the id); the LOGIC is config-driven.
-register_method("M1_nb", "Title similarity (TF-IDF cosine)",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg)),
-                .cosine_predict, needs_labels = FALSE, needs_llm = FALSE)
-register_method("M1_en", "Title similarity, English titles",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_fit(train_docs, class_text, cfg, proj_class_variant_keys(cfg)[2]),
-                .cosine_predict, needs_labels = FALSE, needs_llm = FALSE)
-register_method("M1_nb_maxcode", "Title similarity, per code",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg)),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
-register_method("M1_stem_maxcode", "+ stemming",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg), tok = .stem_tok(cfg)),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
-# M1_notes_maxcode: as M1_stem_maxcode, but each code title is enriched with its official notes
-# (full = includes + excludes, ancestor-filled); from cfg$.class_codes_notes (the notes provider).
-register_method("M1_notes_maxcode", "+ official notes (includes and excludes)",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg),
-                                      tok = .stem_tok(cfg), codes = cfg$.class_codes_notes),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
-# M1_notes_incl_maxcode: as M1_notes_maxcode, but only the INCLUDES part of the notes (the excludes
-# text is dropped -- it must not get positive weight).
-register_method("M1_notes_incl_maxcode", "+ official notes (includes only)",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg),
-                                      tok = .stem_tok(cfg), codes = cfg$.class_codes_notes_incl),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
-# M2a: LLM-enriched class side (division-side enrichment, no per-record LLM at predict time).
-# M2a_kw   = code title + keywords;  M2a_full = code title + includes-notes + keywords +
-# typical_descriptions (D-B12(4): never the excludes text nor the LLM `excluded` field).
-register_method("M2a_kw_maxcode", "+ LLM keywords",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg),
-                                      tok = .stem_tok(cfg), codes = cfg$.class_codes_m2a_kw),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
-register_method("M2a_full_maxcode", "+ LLM keywords, notes and examples",
-                function(train_docs, train_labels, class_text, cfg)
-                  .cosine_maxcode_fit(train_docs, class_text, cfg, proj_default_variant_key(cfg),
-                                      tok = .stem_tok(cfg), codes = cfg$.class_codes_m2a_full),
-                .cosine_maxcode_predict, needs_labels = FALSE, needs_llm = FALSE)
+# The task-05 ladder as RUNGS over layers (task 11 part A): each id is a composition of seen layers (R/layers.R LADDER):
+# representation (one vector per class / max over codes), tokenizer (word / stem) and the layers in a fixed order.
+# The ids and their behaviour are those of task 05; the class texts now come from layer_compose().
+LADDER_LABELS <- c(M1_nb = "Title similarity (TF-IDF cosine)", M1_en = "Title similarity, English titles",
+                   M1_nb_maxcode = "Title similarity, per code", M1_stem_maxcode = "+ stemming",
+                   M1_notes_maxcode = "+ official notes (includes and excludes)", M1_notes_incl_maxcode = "+ official notes (includes only)",
+                   M2a_kw_maxcode = "+ LLM keywords", M2a_full_maxcode = "+ LLM keywords, notes and examples")
+for (.id in names(LADDER)) register_layer_method(.id, LADDER_LABELS[[.id]], LADDER[[.id]])
+rm(.id)
 declare_methods(c("M1_nb", "M1_en", "M1_nb_maxcode", "M1_stem_maxcode", "M1_notes_maxcode", "M1_notes_incl_maxcode",
                   "M2a_kw_maxcode", "M2a_full_maxcode"),
-                files = "method_tfidf_cosine.R", packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))
+                files = c("layers.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))

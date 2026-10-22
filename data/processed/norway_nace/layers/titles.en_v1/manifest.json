@@ -1,0 +1,181 @@
+{
+  "id": "titles.en",
+  "kind": "titles",
+  "key": "en",
+  "version": 1,
+  "created": "2026-10-22 20:08:54",
+  "source": {
+    "type": "from_data",
+    "from": "train_norwaydata_2026-01-13.parquet",
+    "columns": [
+      "nace_21_name_nb",
+      "nace_21_name_en"
+    ]
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203",
+  "n_codes": 704,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 704,
+      "empty": 1,
+      "language": {
+        "match_share": 0,
+        "top": "english",
+        "status": "differs"
+      },
+      "terms_per_code": [
+        0,
+        5,
+        8,
+        17
+      ],
+      "codes_repeating_a_term": 96,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 281,
+      "top_shared": [
+        {
+          "term": "and",
+          "n_classes": 72
+        },
+        {
+          "term": "other",
+          "n_classes": 58
+        },
+        {
+          "term": "activities",
+          "n_classes": 49
+        },
+        {
+          "term": "service",
+          "n_classes": 25
+        },
+        {
+          "term": "manufacture",
+          "n_classes": 23
+        }
+      ],
+      "codes_with_excluded_terms": 0
+    },
+    "examples": [
+      {
+        "code": "94.20",
+        "before": "Activities of trade unions",
+        "after": "Activities of trade unions"
+      },
+      {
+        "code": "18.20",
+        "before": "Reproduction of recorded media",
+        "after": "Reproduction of recorded media"
+      },
+      {
+        "code": "66.22",
+        "before": "Activities of insurance agents and brokers",
+        "after": "Activities of insurance agents and brokers"
+      },
+      {
+        "code": "58.13",
+        "before": "Publishing of journals and periodicals",
+        "after": "Publishing of journals and periodicals"
+      },
+      {
+        "code": "38.21",
+        "before": "Materials recovery",
+        "after": "Materials recovery"
+      },
+      {
+        "code": "32.99",
+        "before": "Other manufacturing n.e.c.",
+        "after": "Other manufacturing n.e.c."
+      },
+      {
+        "code": "24.52",
+        "before": "Casting of steel",
+        "after": "Casting of steel"
+      },
+      {
+        "code": "42.12",
+        "before": "Construction of railways and underground railways",
+        "after": "Construction of railways and underground railways"
+      },
+      {
+        "code": "85.59",
+        "before": "Other education n.e.c.",
+        "after": "Other education n.e.c."
+      },
+      {
+        "code": "33.17",
+        "before": "Repair and maintenance of other civilian transport equipment",
+        "after": "Repair and maintenance of other civilian transport equipment"
+      },
+      {
+        "code": "64.21",
+        "before": "Activities of holding companies",
+        "after": "Activities of holding companies"
+      },
+      {
+        "code": "43.91",
+        "before": "Masonry and bricklaying activities",
+        "after": "Masonry and bricklaying activities"
+      },
+      {
+        "code": "85.40",
+        "before": "Tertiary education",
+        "after": "Tertiary education"
+      },
+      {
+        "code": "03.21",
+        "before": "Marine aquaculture",
+        "after": "Marine aquaculture"
+      },
+      {
+        "code": "15.11",
+        "before": "Tanning, dressing, dyeing of leather and fur",
+        "after": "Tanning, dressing, dyeing of leather and fur"
+      },
+      {
+        "code": "61.20",
+        "before": "Telecommunication reselling activities and intermediation service activities for telecommunication",
+        "after": "Telecommunication reselling activities and intermediation service activities for telecommunication"
+      },
+      {
+        "code": "94.11",
+        "before": "Activities of business and employers membership organisations",
+        "after": "Activities of business and employers membership organisations"
+      },
+      {
+        "code": "47.12",
+        "before": "Other non-specialised retail sale",
+        "after": "Other non-specialised retail sale"
+      },
+      {
+        "code": "85.59",
+        "before": "Other education n.e.c.",
+        "after": "Other education n.e.c."
+      },
+      {
+        "code": "43.41",
+        "before": "Roofing activities",
+        "after": "Roofing activities"
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "given: the register's own titles (task 05 ladder, reviewed 2026-09-05)"
+  }
+}

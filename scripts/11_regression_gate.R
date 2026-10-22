@@ -3,7 +3,8 @@
 #
 # Usage:
 #   Rscript scripts/11_regression_gate.R                       # QUICK gate: M0a, M1_stem_maxcode, M2a_full_maxcode (~6 min)
-#   Rscript scripts/11_regression_gate.R --gate full           # FULL gate: plus M0b and M3 (~1-2 h)
+#   Rscript scripts/11_regression_gate.R --gate full           # FULL gate: M0a, M0b, M3 and the whole task-05 ladder (~2 h)
+#   Rscript scripts/11_regression_gate.R --gate ladder         # the eight label-free rungs of task 05 (~25 min)
 #   Rscript scripts/11_regression_gate.R --methods M0a_majority,M1_stem_maxcode
 #   Rscript scripts/11_regression_gate.R --runs M0b_tfidf_logreg=runs/<id>,M3_fasttext=runs/<id>   # compare existing runs
 #   Rscript scripts/11_regression_gate.R --config config/esco_isco.yml --reference <dir> ...       # another project
@@ -27,9 +28,13 @@ root <- getwd(); while (!file.exists(file.path(root, "renv.lock")) && dirname(ro
 setwd(root)
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- which(args == paste0("--", n)); if (length(i)) args[i + 1] else d }
+# the label-free ladder of task 05 (all rungs referenced since task 11: the six others were added from a pre-change
+# baseline on commit a08271d, DECISIONS task 11 part A)
+LADDER_RUNGS <- c("M1_nb", "M1_en", "M1_nb_maxcode", "M1_stem_maxcode", "M1_notes_maxcode", "M1_notes_incl_maxcode", "M2a_kw_maxcode", "M2a_full_maxcode")
 GATES <- list(quick = c("M0a_majority", "M1_stem_maxcode", "M2a_full_maxcode"),
-              full  = c("M0a_majority", "M0b_tfidf_logreg", "M1_stem_maxcode", "M2a_full_maxcode", "M3_fasttext"))
-gate <- flag("gate", "quick"); if (!gate %in% names(GATES)) stop("--gate must be quick or full")
+              full  = c("M0a_majority", "M0b_tfidf_logreg", "M3_fasttext", LADDER_RUNGS),
+              ladder = LADDER_RUNGS)
+gate <- flag("gate", "quick"); if (!gate %in% names(GATES)) stop("--gate must be quick, full or ladder")
 methods <- if (!is.null(flag("methods"))) strsplit(flag("methods"), ",")[[1]] else GATES[[gate]]
 reference <- flag("reference", "tests/reference")
 config <- flag("config"); text_variant <- flag("text-variant", "activity_purpose")

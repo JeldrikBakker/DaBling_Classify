@@ -1,0 +1,185 @@
+{
+  "id": "notes_full_legacy",
+  "kind": "notes_full_legacy",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-22 20:08:55",
+  "source": {
+    "type": "klass notes",
+    "file": "data/raw/klass/sn2025_v3218_nb.json",
+    "sha256": "9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd",
+    "rule": "ancestor-filled; includes/excludes split at the excludes heading (D-B12(3))"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": [
+      "layers.R",
+      "klass_notes.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
+  },
+  "content_sha256": "a2cadc433e688ec7e05fea1a92038da5455a7abf7a253386f30fb921363dbf83",
+  "n_codes": 704,
+  "legacy": true,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 704,
+      "empty": 1,
+      "language": {
+        "match_share": 0,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        82,
+        187,
+        350
+      ],
+      "codes_repeating_a_term": 688,
+      "codes_in_text": 633,
+      "classification_terms_in_text": 0,
+      "shared_terms": 3116,
+      "top_shared": [
+        {
+          "term": "omfatter",
+          "n_classes": 86
+        },
+        {
+          "term": "ekskluderer",
+          "n_classes": 85
+        },
+        {
+          "term": "grupperes",
+          "n_classes": 85
+        },
+        {
+          "term": "under",
+          "n_classes": 84
+        },
+        {
+          "term": "andre",
+          "n_classes": 78
+        }
+      ],
+      "codes_with_excluded_terms": 637
+    },
+    "examples": [
+      {
+        "code": "94.20",
+        "before": "Aktiviteter i arbeidstakerorganisasjoner",
+        "after": "Omfatter:\nDet å fremme interessene til organisert arbeidskraft og fagforeningsansatte.\nOmfatter også:\nAktiviteter i foreninger der medlemmer er ansatte som hovedsakelig er interessert i å få sine synspunkter representert angående lønn og arbeidssituasjon gjennom samordnet handling som fagorganiserte.\nEkskluderer:\nUtdanning som tilbys av arbeidstakerorganisasjoner grupperes under næring 85 Undervisning. Aktiviteter tilknyttet yrkesorganisasjoner grupperes under 94.12 Aktiviteter i yrkessammenslutninger."
+      },
+      {
+        "code": "18.20",
+        "before": "Reproduksjon av innspilte opptak",
+        "after": "Omfatter:\nReproduksjon fra masterkopier av grammofonplater, CD-er og lydbånd med musikk eller andre lydopptak. Reproduksjon fra masterkopier av plater, DVD-er og videobånd med filmopptak og andre videoopptak. Reproduksjon fra masterkopier av programvare og data på disketter, CD-ROM-er og bånd.\nEkskluderer:\nReproduksjon av trykt materiale grupperes under 18.11 Trykking av aviser, 18.12 Trykking ellers. Programvareutgivelse grupperes under 58.2 Utgivelse av programvare. Produksjon og distribusjon av filmopptak, videobånd og filmer på plater eller lignende medier grupperes under 59.11 Produksjon av film, video og fjernsynsprogrammer, 59.12 Etterarbeid knyttet til produksjon av film, video og fjernsynsprogrammer eller 59.13 Distribusjon av film og video. Reproduksjon av kinofilm for kinodistribusjon grupperes under 59.12 Etterarbeid knyttet til produksjon av film, video og fjernsynsprogrammer. Produksjon av masterkopier for plater eller lydmateriale grupperes under 59.20 Produksjon og utgivelse av musikk- og lydopptak."
+      },
+      {
+        "code": "66.22",
+        "before": "Forsikringsformidling",
+        "after": "Omfatter:\nForsikringsformidleres virksomhet ved formidling av livrente- og andre forsikringspoliser, samt gjenforsikringspoliser."
+      },
+      {
+        "code": "58.13",
+        "before": "Utgivelse av blader og tidsskrifter",
+        "after": "Omfatter:\nUtgivelse av tidsskrifter og andre periodiske publikasjoner. Utgivelse av programoversikter for radio og fjernsyn. Alle mulige former for utgivelse (trykt, elektronisk, digital, analog eller hvilken som helst annen form) er inkludert. Utgivelsen av periodiske blader og tidsskrifter har en regelmessig oppdatert samling av informasjon som er under redaksjonelt ansvar og kontroll. Innholdet skal hovedsakelig bestå av forfattede verk av journalistisk art og ha som formål å informere allmennheten. Periodiske publikasjoner og andre tidsskrifter utgis mindre enn fire ganger i uken. Hvis produktet blir utgitt både i trykt og elektronisk format, vil frekvensen av publisering bli vurdert ut fra publiseringsfrekvensen til den trykte versjonen. \nEkskluderer:\nProduksjon av tv- eller videonyhetsprogrammer grupperes under 59.11 Produksjon av film, video og fjernsynsprogrammer. Distribusjon av innhold via blogger grupperes under 60.39 Annen virksomhet for distribuering av innhold. Aktiviteter utført av fotojournalister som ikke selv publiserer sitt eget innhold grupperes under 74.20 Fotografvirksomhet. Aktiviteter utført av journalister der innholdet blir publisert av en tredjepart grupperes under 90.11 Skapende kunstnerisk virksomhet innenfor litteratur og musikalsk komposisjon."
+      },
+      {
+        "code": "38.21",
+        "before": "Materialgjenvinning",
+        "after": "Omfatter:\nBearbeiding av metall- og ikke-metallavfall, herunder skrap og andre varer, til sekundære råvarer. Videre omfattes gjenvinning av materialer fra avfall gjennom separering og sortering av gjenvinnbare og ombrukbare materialer fra ikke-farlig avfall. Separering og sortering av blandet avfall bestående av gjenvinnbare materialer, slik som papir, plast, brukte drikkebokser og metall i forskjellige kategorier er også inkludert. Eksempler på mekaniske eller kjemiske omdanningsprosesser som utføres er; Mekanisk knusing og kverning av metallavfall, f.eks. fra brukte biler, vaskemaskiner eller sykler. Mekanisk reduksjon av store jernstykker, f.eks. jernbanevogner. Gjenvinning av jern fra klinker. Utvinning av metaller fra fotografisk avfall, f.eks. fikseringsløsning eller fotografisk film og papir. Demontering av vrak av alle typer, f.eks. biler, skip, datamaskiner, fjernsyn og annet utstyr, for materialgjenvinning. Produksjon av gummipulver fra gummiavfall og skrap, inkludert rensing, oppdeling eller fjerning av fraksjoner og devulkanisering. Sortering og mekanisk bearbeiding, f.eks. rengjøring og oppmaling, av plast for å produsere sekundære råvarer. Bearbeiding, f.eks. aldring, rengjøring og sortering, av bunnaske fra forbrenning til sekundære råvarer som metaller eller aggregater. Knusing, rengjøring og sortering av glass. Knusing, rengjøring og sortering av annet avfall, f.eks. avfall fra byggeplasser, til sekundære råvarer. Bearbeiding av mat-, drikke- og tobakksavfall og restprodukter til sekundære råvarer. Gjenvinning av avfallsolje, bearbeiding av brukte matoljer og -fett til sekundære råvarer. Utvinning av sølv fra avfallskjemikalier, unntatt ved elektrolytisk raffinering. Gjenvinning av fosfor fra forbrenning av avløpsslam. Gjenvinning av tekstil- og klesprodukter ved mekaniske, termiske eller kjemiske prosesser. Produksjon av kompost av avfall. Produksjon av biogass fra avfall, som ikke produseres med formål for gass- og energiforsyning. Sortering av ombrukbare materialer og varer.\nEkskluderer:\nProduksjon av nye ferdige produkter fra sekundære råvarer (uansett om de sekundære råvarene er selvprodusert eller ikke selvprodusert), f.eks. spinning av garn fra garnrester, fremstilling av papirmasse fra papiravfall, mønsterskjæring av gummidekk eller produksjon av metall fra metallskrap grupperes under næringshovedområde C Industri. Bearbeiding av kjernebrensel grupperes under 20.13 Produksjon av andre uorganiske kjemiske råvarer. Omsmelting av plast for å produsere granulater eller forbindelser grupperes under 20.16 Produksjon av basisplast. Omsmelting av jernavfall og -skrap grupperes under 24.10 Produksjon av jern og stål, samt ferrolegeringer. Produksjon av biogass fra avfall som leveres til gassforsyning grupperes under 35.21 Produksjon av gass. Energigjenvinning som følge av termisk behandling av avfall grupperes under 38.22 Energigjenvinning. Deponering av avfall uten gjenvinning og behandling før deponering grupperes under 38.3 Avfallshåndtering uten gjenvinning. Engroshandel med gjenvinnbare og ombrukbare materialer grupperes under 46.87 Engroshandel med avfall og skrap."
+      },
+      {
+        "code": "32.99",
+        "before": "Annen industriproduksjon ikke nevnt annet sted",
+        "after": "Omfatter:\nProduksjon av beskyttende sikkerhetsutstyr, f.eks.; sikkerhetsseler til linjemontører og andre seler til yrkesmessig bruk, redningsvester, sikkerhetshjelmer laget av plast og annet personlig sikkerhetsutstyr av plast, f.eks. beskyttende ansiktsskjermer/visirer, hjelmer til bruk i sport, brannsikre klær, sikkerhetshjelmer laget av metall og annet personlig sikkerhetsutstyr av metall, ørepropper, f.eks. til svømming og beskyttelse mot støy, gassmasker, skuddsikre vester, vernedresser og tilbehør, omfatter vernedresser brukt i renrom og i farlige omgivelser. Produksjon av penner og blyanter av alle slag, mekaniske eller ikke-mekaniske. Produksjon av bly til blyanter. Produksjon av dato-, forseglings- eller nummereringsstempler, håndbetjente innretninger til trykking eller preging av etiketter, håndbetjente trykkerisett, bånd til skrivemaskiner, stempelputer. Produksjon av globuser. Produksjon av paraplyer, parasoller, spaserstokker. Produksjon av knapper, trykknapper, trykklåser, glidelåser. Produksjon av elektroniske sigaretter (vaper). Produksjon av sigarettennere og andre tennere. Produksjon av varer for personlig bruk, f.eks. piper til røyking, duftspray, termosflasker og andre vakuumbeholdere for personlig bruk eller husholdningsbruk, parykker, falske barter, falske øyebryn. Produksjon av forskjellige varer, f.eks. stearinlys, vokslys, kunstige blomster, kunstig frukt, og bladverk, festartikler, håndsikter, mannekengdukker, likkister. Produksjon av blomsterkurver, buketter, kranser og lignende varer. Utstopping av dyr. Produksjon av skalamodeller for framvisning.\nEkskluderer:\nProduksjon av veker grupperes under 13.96 Produksjon av tekstiler til teknisk og industriell bruk. Produksjon av arbeidstøy grupperes under 14.23 Produksjon av arbeidstøy. Produksjon av papirornamenter grupperes under 17.25 Produksjon av varer av papir og papp ellers. Produksjon av hodeplagg av plast, unntatt sikkerhetshjelmer, grupperes under 22.26 Produksjon av plastprodukter ellers. Produksjon av individuelt beskyttende masker, f.eks. FFP2, FFP3, kirurgiske masker, grupperes under 32.50 Produksjon av medisinske og tanntekniske instrumenter og utstyr."
+      },
+      {
+        "code": "24.52",
+        "before": "Støping av stål",
+        "after": "Omfatter:\nProduksjon av halvfabrikatstøpninger laget av legeringsstøpninger eller vanlige stålstøpninger. Produksjon av halvfabrikatstøpninger laget av karbonstøpninger eller kommersielle stålstøpninger. Produksjon av halvfabrikatstøpninger laget av legerings- og høylegeringsstøpninger. Produksjon av halvfabrikatstøpninger laget av rustfrie stålstøpninger."
+      },
+      {
+        "code": "42.12",
+        "before": "Bygging av jernbaner og undergrunnsbaner",
+        "after": "Omfatter:\nBygging av jernbaner, undergrunnsbaner og T-baner. Bygging av strømledninger og strømskinner for jernbaner.\nEkskluderer:\nInstallasjon av belysning og elektriske signalanlegg grupperes under 43.21 Elektrisk installasjonsarbeid. Prosjektledelse for byggevirksomhet grupperes under 71.1 Arkitektvirksomhet og teknisk konsulentvirksomhet. Ingeniørvirksomhet grupperes under 71.12 Teknisk konsulentvirksomhet."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Omfatter:\nAll undervisning som ikke kan grupperes etter nivå. Akademisk veiledning. Spesialisert undervisning. Faglige eksamenskurs. Språkkurs og kurs i konversering. Dataundervisning (f.eks. generell databruk, programmeringskurs, bruk av dataapplikasjoner). Avspenningskurs (f.eks. kurs i meditasjon, pusteteknikk, kurs i stressmestring). Kurs i sying. Kurs i ønologi. Familielivskurs, f.eks. foreldrekurs. Opplæring i plantebeskyttelsesprodukter.\nOmfatter også:\nLivredningskurs. Overlevingskurs. Talekurs. Kurs i hurtiglesing. Undervisning gitt av profesjonelle lærere og instruktører på områder andre enn sport, kunst, kultur og kjøreopplæring. \nEkskluderer:\nLese- og skriveundervisning for voksne grupperes under 85.20 Grunnskoleundervisning. Undervisning i studieforberedende utdanningsprogrammer grupperes under 85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram. Teknisk og yrkesfaglig videregående opplæring grupperes under 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram."
+      },
+      {
+        "code": "33.17",
+        "before": "Reparasjon og vedlikehold av andre sivile transportmidler",
+        "after": "Omfatter:\nReparasjon og vedlikehold av andre transportmidler fra næring 30 Produksjon av andre transportmidler. Reparasjon og vedlikehold av lokomotiver og ombygging av jernbanevogner. Reparasjon av vogner som trekkes av dyr. Reparasjon og vedlikehold av kjøretøy til personer med fysisk funksjonsnedsettelse. Reparasjon av hånddrevne kjøretøy eller kjøretøy som trekkes av dyr. Reparasjon og vedlikehold av handlevogner.\nEkskluderer:\nFabrikkoverhaling og -ombygging av lokomotiver og jernbanevogner grupperes under 30.20 Produksjon av lokomotiver og annet rullende materiell til jernbane og sporvei. Reparasjon og vedlikehold av handlevogner grupperes under 33.11 Reparasjon og vedlikehold av motorer for bruk i jernbanevirksomhet grupperes under 33.12 Reparasjon og vedlikehold av maskiner. Reparasjon og vedlikehold av militære kampkjøretøy grupperes under 33.18 Reparasjon og vedlikehold av militære stridskjøretøy, skip, båter, luft- og romfartøy. Reparasjon av sykler grupperes under 95.29 Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted. Reparasjon og vedlikehold av motorsykler grupperes under 95.32 Reparasjon og vedlikehold av motorsykler."
+      },
+      {
+        "code": "64.21",
+        "before": "Holdingforetak i finanskonsern",
+        "after": "Omfatter:\nLovregulerte holdingforetak i finanskonsern. Virksomheten består i å eie andre finansforetak uten selv å utøve ledelse eller lede finansvirksomheten.\nEkskluderer:\nHoldingforetak i finanskonsern uten andre finansforetak enn betalingsforetak og e-pengeforetak som datterselskaper grupperes i samsvar med hovedvirksomheten til datterselskapene."
+      },
+      {
+        "code": "43.91",
+        "before": "Murerarbeid",
+        "after": "Omfatter:\nMuring med teglstein og andre typer stein og blokker, steinlegging, brolegging og annet murerarbeid."
+      },
+      {
+        "code": "85.40",
+        "before": "Undervisning ved andre høgskoler",
+        "after": "Omfatter:\nDenne næringsgruppen omfatter høyere utdanning ved universiteter og høgskoler og høyere yrkesfaglig utdanning ved fagskoler som tildeler høyere fagskolegrad. Denne næringsgruppen omfatter utdanning ved offentlige og private universiteter og høgskoler, på ISCED-P 2011-nivå 5-6-7-8 som omfatter f.eks. følgend; Toårige utdanninger ved universiteter og høgskoler, vanligvis basert på praktisk læring rettet mot utøvelsen av et gitt yrke og som forbereder studentene på krav i arbeidsmarkedet eller andre høyere utdanningsprogram. Studier på bachelornivå, hvor opptakskrav er fullført videregående opplæring, som kan føre til en bachelorgrad. Studier på masternivå, hvor opptakskrav er fullført bachelorgrad, som kan føre til en mastergrad. Profesjonsrettede grader og integrert masterutdanning med varighet mellom 5 og 6 år, hvor opptakskrav er fullført videregående utdanning. Utdanningen fører til en grad på masternivå. Studier etter fullført grad på bachelornivå eller høyere, hvor opptakskrav er at man har fullført minst en bachelorgrad. Utdanningen utgjør ofte en spesialisering. Doktorgradsutdanning, hvor opptakskrav er fullført mastergrad. Utdanningen fører til en doktorgrad. Utdanningen kan gjennomføres som fulltids- eller deltidsstudier.\nOmfatter også:\nToårig høyere yrkesfaglig utdanning og opplæringsprogrammer på ISCED-P 2011-nivå 5. Høyere yrkesfaglig utdanning og profesjonsrettede utdannings- og opplæringsprogrammer på ISCED-P 2011-nivå 6 og ISCED-P 2011-nivå 7, f.eks. de som fører til kvalifikasjoner for håndverkere. Treårige utdanningsaktiviteter ved utøvende kunstskoler. Etter- og videreutdanningsprogrammer med tilsvarende nivå på innhold som i utdanningsaktiviteter som allerede er klassifisert på dette nivået.\nEkskluderer:\nIkke-formell utdanning og opplæring grupperes under 85.5 Annen undervisning."
+      },
+      {
+        "code": "03.21",
+        "before": "Produksjon av fisk, bløtdyr, krepsdyr og pigghuder i sjø og brakkvann",
+        "after": "Omfatter:\nAkvakultur av fisk, krepsdyr, bløtdyr og pigghuder. Hav- og kystbasert akvakultur. Produksjon av settefisk og larver/yngel av fisk, krepsdyr, bløtdyr og pigghuder. Dyrking av tang og andre alger. Oppdrett av prydfisk.\nOmfatter også:\nAkvakultur i brakkvann. Landbasert akvakultur i saltvannsfylte kar, tanker og reservoarer. Drift av marine settefiskanlegg. Produksjon av marine mikroalger.\nEkskluderer:\nOppdrett av frosk grupperes under 03.22 Akvakultur i ferskvann. Drift av sportsfiskevann og -dammer grupperes under 93.19 Sportsaktiviteter ikke nevnt annet sted."
+      },
+      {
+        "code": "15.11",
+        "before": "Beredning og farging av lær og pelsskinn",
+        "after": "Omfatter:\nGarving, farging og beredning av huder, skinn og ferdiggarvet lær. Produksjon av semsket skinn, pergament, lakklær eller metallisert lær. Produksjon av resirkulert skinn. Skraping, klipping, rykking, ferdigberedning, garving, bleking og farging av pelsskinn og hårbekledde huder.\nEkskluderer:\nProduksjon av huder og skinn som del av oppdrett grupperes under 01.4 Husdyrhold. Produksjon av rå huder og skinn som del av slakting grupperes under 10.11 Bearbeiding og konservering av kjøtt unntatt fjørfekjøtt. Produksjon av skinnklær grupperes under 14.24 Produksjon av klær av lær og pelsvarer. Produksjon av imitert skinn ikke basert på naturlig skinn grupperes under 22.12 Produksjon av gummiprodukter ellers eller 22.26 Produksjon av plastprodukter ellers."
+      },
+      {
+        "code": "61.20",
+        "before": "Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon",
+        "after": "Omfatter:\nVideresalg av kabelbasert, trådløs og satellittbasert telekommunikasjon, dvs. kjøp og videresalg av nettverkskapasitet, inkludert aktiviteter tilknyttet telekommunikasjonsmeglere og videresalg av forhåndsbetalte samtalekort og tjenester. Formidlingstjenester for kabelbasert, trådløs og satellittbasert telekommunikasjon, inkludert; forhandleraktiviteter for telekommunikasjonsselskaper, salg av mobiltelefonabonnement som forhandler, salg av trådløse telefonabonnement som forhandler på vegne av telekommunikasjonsselskaper som tilbyr trådløs telekommunikasjon, forhandleraktiviteter for mobile virtuelle nettoperatører (MVNO), levering av telefon- og internett-tilgang i offentlig tilgjengelige fasiliteter.\nEkskluderer:\nLevering av telekommunikasjonstjenester fra operatøren av telekommunikasjonsinfrastrukturen grupperes under 61.10 Kabelbasert, satellittbasert og trådløs telekommunikasjon."
+      },
+      {
+        "code": "94.11",
+        "before": "Aktiviteter i næringslivs- og arbeidsgiverorganisasjoner",
+        "after": "Omfatter:\nAktiviteter i organisasjoner som jobber for å fremme medlemmers interesser når disse er knyttet til utviklingen og velstanden til bedrifter innenfor en bestemt næring eller handelsområde, inkludert landbruk, eller til økonomisk vekst i et bestemt geografisk område eller en administrativ enhet uavhengig av næring. Aktiviteter i sammenslutninger av slike foreninger. Aktiviteter i handelskamre, laug og lignende organisasjoner. Formidling av informasjon, representasjon overfor myndighetsorganer, PR og arbeidsforhandlinger for næringslivs- og arbeidsgiverorganisasjoner.\nEkskluderer:\nAktiviteter i yrkessammenslutninger grupperes under 94.12 Aktiviteter i yrkessammenslutninger. Aktiviteter i fagforeninger grupperes under 94.20 Aktiviteter i arbeidstakerorganisasjoner. Aktiviteter i andre medlemsorganisasjoner ikke nevnt annet sted grupperes under 94.99 Aktiviteter i andre medlemsorganisasjoner ikke nevnt annet sted. Aktiviteter i internasjonale organisasjoner av administrativ karakter grupperes under 99.00 Aktiviteter i internasjonale organisasjoner og organer."
+      },
+      {
+        "code": "47.12",
+        "before": "Detaljhandel med bredt vareutvalg ellers",
+        "after": "Omfatter:\nDetaljhandel med bredt vareutvalg (f.eks. klær, møbler, apparater, jernvarer, kosmetikk, smykker, leker, sportsartikler) hvorav matvarer, drikkevarer eller tobakk ikke er dominerende.\nEkskluderer:\nIkke-spesialisert detaljhandel med brukte varer grupperes under 47.79 Detaljhandel med brukte varer."
+      },
+      {
+        "code": "85.59",
+        "before": "Annen undervisning ellers",
+        "after": "Omfatter:\nAll undervisning som ikke kan grupperes etter nivå. Akademisk veiledning. Spesialisert undervisning. Faglige eksamenskurs. Språkkurs og kurs i konversering. Dataundervisning (f.eks. generell databruk, programmeringskurs, bruk av dataapplikasjoner). Avspenningskurs (f.eks. kurs i meditasjon, pusteteknikk, kurs i stressmestring). Kurs i sying. Kurs i ønologi. Familielivskurs, f.eks. foreldrekurs. Opplæring i plantebeskyttelsesprodukter.\nOmfatter også:\nLivredningskurs. Overlevingskurs. Talekurs. Kurs i hurtiglesing. Undervisning gitt av profesjonelle lærere og instruktører på områder andre enn sport, kunst, kultur og kjøreopplæring. \nEkskluderer:\nLese- og skriveundervisning for voksne grupperes under 85.20 Grunnskoleundervisning. Undervisning i studieforberedende utdanningsprogrammer grupperes under 85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram. Teknisk og yrkesfaglig videregående opplæring grupperes under 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram."
+      },
+      {
+        "code": "43.41",
+        "before": "Takarbeid",
+        "after": "Omfatter:\nTakkonstruksjonsarbeid. Installering av takstoler. Utvendig isolering av tak. Legging av takbelegg. Installasjon av isolasjon i tak. Tetting av tak. Installasjon av avløp, takrenner og nedløpsrør. Installasjon av takvinduer og takluker. Installasjon av snøfangere på skråtak. Installasjon av sikkerhetsutstyr på tak.\nEkskluderer:\nInnvendig isolering av tak grupperes under 43.23 Installasjon av isoleringsmateriale."
+      }
+    ],
+    "seen": true,
+    "seen_by": "migration (task 11 part A)",
+    "seen_at": "2026-10-22 20:09:08",
+    "seen_basis": "inspected in task 05 (docs/task05_class_enrichment_examples.md, docs/task05_klass_coverage.md; reviewer approval 2026-09-05)"
+  }
+}

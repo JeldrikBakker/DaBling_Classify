@@ -1,0 +1,90 @@
+# Task 11 part A: the layer framework. The task-05 ladder composed from layers equals the historical class-text
+# builders (fixture, Norway, ESCO); layers are versioned and never overwritten; the seen lock; negative evidence is
+# never positive text; the harness refuses a layer that differs from every stored version; the Classes tab.
+suppressMessages({library(testthat); library(data.table)})
+root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
+if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
+source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
+
+legacy_tables <- function(cfg, root, ct) { key <- proj_default_variant_key(cfg); out <- list()
+  out$M1_nb <- ct$class_text[, c("code", "n_codes", paste0("text_", key)), with = FALSE]
+  k2 <- proj_class_variant_keys(cfg)[2]; if (!is.na(k2)) out$M1_en <- ct$class_text[, c("code", "n_codes", paste0("text_", k2)), with = FALSE]
+  cc <- ct$class_codes[, c("code", "div", paste0("text_", key)), with = FALSE]; out$M1_nb_maxcode <- cc; out$M1_stem_maxcode <- cc
+  kp <- proj_path(root, cfg$paths$klass_notes %||% "")
+  if (nzchar(cfg$paths$klass_notes %||% "") && file.exists(kp)) { cn <- build_class_codes_notes(ct$class_codes, kp, key)
+    out$M1_notes_maxcode <- class_text_from_notes(cn, "notes_full", key); out$M1_notes_incl_maxcode <- class_text_from_notes(cn, "notes_incl", key)
+  } else cn <- codes_notes_from_titles(ct$class_codes, key)
+  ep <- proj_path(root, cfg$paths$class_enrich %||% "")
+  if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) { e <- arrow::read_parquet(ep)
+    out$M2a_kw_maxcode <- build_m2a_class_text(cn, e, "kw", key); out$M2a_full_maxcode <- build_m2a_class_text(cn, e, "full", key) }
+  out }
+compose_vs_legacy <- function(cfg, root) {
+  ct <- build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
+  L <- lapply(layers_build(cfg, root, ct), function(x) { x$seen <- TRUE; x }); lg <- legacy_tables(cfg, root, ct)
+  vapply(names(lg), function(r) identical(as.data.frame(layer_compose(cfg, LADDER[[r]], L)), as.data.frame(lg[[r]])), TRUE)
+}
+
+test_that("the task-05 ladder composed from layers equals the historical class texts (fixture, Norway, ESCO)", {
+  p <- fixture_project(); r <- compose_vs_legacy(p$cfg, p$root); expect_true(all(r), info = paste(names(r)[!r], collapse = ","))
+  expect_true(all(c("M1_nb", "M1_stem_maxcode") %in% names(r)))
+  for (cf in c("norway_nace", "esco_isco")) { cfg <- load_config(path = file.path(root, "config", paste0(cf, ".yml")), root = root)
+    if (!file.exists(proj_path(root, cfg$paths$train))) next
+    r <- compose_vs_legacy(cfg, root); expect_true(all(r), info = paste(cf, paste(names(r)[!r], collapse = ",")))
+    if (cf == "norway_nace") expect_length(r, 8L) }
+})
+
+test_that("the seen lock: an unseen layer cannot be composed; negative evidence is never positive text", {
+  p <- fixture_project(); ct <- build_class_text(p$cfg, train_path = file.path(p$root, "train.parquet"), out_path = tempfile(fileext = ".parquet"))
+  L <- layers_attach(p$cfg, p$root, layers_build(p$cfg, p$root, ct))
+  expect_true(L$titles.nb$seen); expect_silent(layer_compose(p$cfg, LADDER$M1_stem_maxcode, L))
+  L$titles.nb$seen <- FALSE; expect_error(layer_compose(p$cfg, LADDER$M1_stem_maxcode, L), "LAYER LOCK")
+  L$titles.nb$seen <- TRUE
+  neg <- list(kind = "notes_excludes", key = "nb", seen = TRUE, content = data.table(code = ct$class_codes$code, div = ct$class_codes$div, text = "excluded"))
+  L$notes_excludes <- neg
+  expect_error(layer_compose(p$cfg, list(rep = "max_over_codes", key = "default", layers = c("titles", "notes_excludes")), L), "never positive")
+  expect_true(all(c("notes_excludes", "llm_excluded") %in% LAYER_NEGATIVE)); expect_identical(LAYER_LEGACY, "notes_full_legacy")
+})
+
+test_that("layers are versioned and never overwritten; a run refuses a layer that differs from every stored version", {
+  p <- fixture_project(); d <- layers_dir(p$cfg, p$root)
+  v1 <- jsonlite::read_json(file.path(d, "titles.nb_v1", "manifest.json"))
+  expect_true(v1$inspection$seen); expect_identical(v1$inspection$seen_by, "test fixture"); expect_length(v1$inspection$examples, min(20L, v1$n_codes))
+  expect_false(is.null(v1$inspection$checks$shared_terms))
+  w <- layers_write_project(p$cfg, p$root); expect_equal(w$titles.nb$version, 1L)          # same content: no new version
+  for (f in c("train.parquet", "test.parquet")) { x <- arrow::read_parquet(file.path(p$root, f)); x$nace_21_name_nb <- paste(x$nace_21_name_nb, "endret")
+    arrow::write_parquet(x, file.path(p$root, f)) }
+  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE), "HARD CHECK failed: layer 'titles.nb'")
+  w2 <- layers_write_project(p$cfg, p$root); expect_equal(w2$titles.nb$version, 2L); expect_false(w2$titles.nb$inspection$seen)
+  expect_true(file.exists(file.path(d, "titles.nb_v1", "content.parquet")))                  # v1 kept
+  expect_identical(jsonlite::read_json(file.path(d, "titles.nb_v1", "manifest.json"))$content_sha256, v1$content_sha256)
+  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE), "LAYER LOCK")
+  layer_mark_seen(p$cfg, p$root, "titles.nb", 2L, by = "tester", basis = "looked at 20 examples")
+  r <- run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE)
+  u <- jsonlite::read_json(file.path(r$run_dir, "layers_used.json")); expect_equal(u$titles.nb$version, 2L); expect_true(u$titles.nb$seen)
+})
+
+test_that("the stored Norwegian layers: manifests tracked with provenance, the ladder's layers seen, negative layers not", {
+  d <- file.path(root, "data", "processed", "norway_nace", "layers"); skip_if_not(dir.exists(d), "Norwegian layers not stored")
+  m <- lapply(list.files(d, pattern = "manifest.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json)
+  ids <- vapply(m, `[[`, "", "id"); seen <- setNames(vapply(m, function(x) isTRUE(x$inspection$seen), TRUE), ids)
+  expect_true(all(seen[c("titles.nb", "titles.en", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical")]))
+  expect_false(any(seen[c("notes_excludes", "llm_excluded")]))
+  kw <- m[[which(ids == "llm_keywords")]]; expect_equal(kw$cost$calls, 623L); expect_match(kw$inspection$seen_basis, "task05_class_enrichment_examples")
+  expect_true(isTRUE(m[[which(ids == "notes_full_legacy")]]$legacy))
+})
+
+test_that("the Classes tab: class table, layer table, inspection; a layer is marked seen only after its inspection was opened", {
+  p <- fixture_project(); cfg <- p$cfg; pth <- intake_save_config(c(cfg, list()), "fx", root = p$root)
+  w <- layers_write_project(cfg, p$root)
+  ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
+  shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
+    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    expect_match(h, "Layers of class descriptions"); expect_match(h, "Titles"); expect_match(h, "Apply layers")
+    session$setInputs(open = list(i = "titles.nb", n = 1)); session$flushReact()
+    expect_match(paste(output$page$html, collapse = ""), "Inspection")
+  })
+  none <- p$cfg; none$classification <- list(source = "none")
+  shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = shiny::reactiveVal(none), lang = function() "en"), {
+    session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "No classification in this project")
+  })
+})
