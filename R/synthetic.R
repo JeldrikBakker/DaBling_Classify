@@ -71,7 +71,7 @@ synth_dedup <- function(cfg, root, ex) {
   loc <- proj_text_locale(cfg); nk <- function(x) proj_normalise_text(x, loc)
   files <- lapply(c(train = cfg$paths$train, test = cfg$paths$test), function(p) {
     rec <- proj_read_records(cfg, proj_path(root, p), label = FALSE)
-    tt <- units_record_text(cfg, units_build(cfg, rec, label_col = NULL), cfg$text$default_variant %||% "activity_purpose", rec)
+    tt <- units_record_text(cfg, units_build(cfg, rec, label_col = NULL), proj_default_text_variant(cfg), rec)
     roles <- intersect(names(rec), unlist(units_role_cols(cfg), use.names = FALSE)); unique(c(nk(unlist(rec[, ..roles], use.names = FALSE)), nk(tt$text))) })
   ex <- copy(ex)[, key := nk(text)]
   ex[, `:=`(in_train = key %in% files$train, in_test = key %in% files$test)]

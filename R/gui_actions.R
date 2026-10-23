@@ -105,7 +105,7 @@ gui_run_benchmark <- function(method, text_variant = NULL, mode = c("sample","fu
                               cfg = NULL, progress = message) {
   mode <- match.arg(mode)
   if (is.null(cfg)) cfg <- load_config(root = root)
-  if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- cfg$text$default_variant %||% "activity_purpose"
+  if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- proj_default_text_variant(cfg)
   progress(paste("running:", method, text_variant, mode))
   res <- run_benchmark(cfg, method_id = method, text_variant = text_variant, mode = mode,
                        sample_n = as.integer(sample_n),

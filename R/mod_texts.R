@@ -72,7 +72,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
     })
     output$projection <- shiny::renderUI({ c <- cfg(); l <- L(); if (is.null(c) || is.null(input$prompt)) return(NULL)
       tx <- tryCatch({ if (identical(input$target, "full")) { rec <- proj_read_records(c, proj_path(root, c$paths$test), label = FALSE)
-          units_record_text(c, units_build(c, rec, label_col = NULL), c$text$default_variant %||% "activity_purpose", rec)$text }
+          units_record_text(c, units_build(c, rec, label_col = NULL), proj_default_text_variant(c), rec)$text }
         else { e <- arrow::read_parquet(proj_path(root, c$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet"), col_select = "doc_text"); e$doc_text } }, error = function(e) character())
       pj <- tryCatch(text_enrich_projection(c, root, tx, input$prompt), error = function(e) NULL); if (is.null(pj)) return(NULL)
       shiny::p(class = "small", i18n("texts.projection", .data_fmt(pj$unique), .data_fmt(pj$cached), .data_fmt(pj$fresh), round(pj$hours, 1), .data_fmt(pj$tokens), pj$model, pj$measured_on, lang = l),

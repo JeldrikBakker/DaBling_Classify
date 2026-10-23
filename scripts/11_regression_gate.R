@@ -37,7 +37,7 @@ GATES <- list(quick = c("M0a_majority", "M1_stem_maxcode", "M2a_full_maxcode"),
 gate <- flag("gate", "quick"); if (!gate %in% names(GATES)) stop("--gate must be quick, full or ladder")
 methods <- if (!is.null(flag("methods"))) strsplit(flag("methods"), ",")[[1]] else GATES[[gate]]
 reference <- flag("reference", "tests/reference")
-config <- flag("config"); text_variant <- flag("text-variant", "activity_purpose")
+config <- flag("config"); text_variant <- flag("text-variant")      # NULL: the project's text.default_variant
 given <- list(); if (!is.null(flag("runs"))) for (kv in strsplit(flag("runs"), ",")[[1]]) { p <- strsplit(kv, "=")[[1]]; given[[p[1]]] <- p[2] }
 TOL_METRICS <- 1e-8; TOL_CURVES <- 1e-3
 
@@ -90,7 +90,7 @@ for (m in methods) {
   ref <- ref_dir(m); if (is.na(ref)) { add(m, "reference", FALSE, paste("no reference run for", m, "in", reference)); next }
   new <- given[[m]]
   if (is.null(new)) {
-    cmd <- c("scripts/02_harness.R", "--method", m, "--text-variant", text_variant, "--full", "--regression", if (!is.null(config)) c("--config", config), EXTRA_HARNESS_ARGS[[m]])
+    cmd <- c("scripts/02_harness.R", "--method", m, if (!is.null(text_variant)) c("--text-variant", text_variant), "--full", "--regression", if (!is.null(config)) c("--config", config), EXTRA_HARNESS_ARGS[[m]])
     t0 <- proc.time()[["elapsed"]]; out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), cmd, stdout = TRUE, stderr = TRUE))
     st <- attr(out, "status") %||% 0L
     line <- grep("^DONE ", out, value = TRUE); new <- sub(".*-> ", "", tail(line, 1))

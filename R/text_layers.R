@@ -88,7 +88,7 @@ text_enrich_projection <- function(cfg, root, texts, prompt_version, cache_dir =
 # content is the next version, unseen until inspected. Raw texts of the test file give the "before" of the examples.
 text_layers_write <- function(cfg, root, progress = function(m) invisible()) {
   rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE)
-  raw <- units_record_text(cfg, units_build(cfg, rec, label_col = NULL), cfg$text$default_variant %||% "activity_purpose", rec)
+  raw <- units_record_text(cfg, units_build(cfg, rec, label_col = NULL), proj_default_text_variant(cfg), rec)
   T <- text_layers_build(cfg, root, raw); if (!length(T)) return(list())
   enr <- arrow::read_parquet(proj_path(root, cfg$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet"))
   dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()

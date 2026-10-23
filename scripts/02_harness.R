@@ -22,7 +22,7 @@ getflag <- function(name, default = NULL) {
   if (length(kv)) sub(paste0("^--", name, "="), "", kv[1]) else default
 }
 method_id <- getflag("method", "M0a_majority")
-text_variant <- getflag("text-variant", "activity_purpose")
+text_variant <- getflag("text-variant", NULL)      # NULL: the project's text.default_variant (run_benchmark), never a dataset literal
 predict_text <- getflag("predict-text", NA_character_)
 mode <- if ("--full" %in% args) "full" else "sample"
 regression <- "--regression" %in% args            # gate run: logged as scope "regression", not counted in the lockbox

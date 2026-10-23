@@ -14,7 +14,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   mode <- match.arg(mode)
   # the document-text variant defaults to the project's configured default variant (not a hard-wired
   # "activity_purpose", which only exists for the Norwegian project).
-  if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- cfg$text$default_variant %||% "activity_purpose"
+  if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- proj_default_text_variant(cfg)
   # refresh the hardware fingerprint's Ollama model block; robust if Ollama is down (NA fields).
   if (exists("ensure_hardware_fingerprint"))
     try({ pc <- llm_resolve(cfg)

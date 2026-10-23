@@ -82,9 +82,9 @@ class_examples <- function(cfg, root, class, n = 10L, sets = c("train", "dev")) 
   tr <- sp$train[split %in% sets & div2 == class]            # only the train file's sets; sp$test is never used
   if (!nrow(tr)) return(data.table(set = character(), text = character(), records = integer()))
   rec <- proj_read_records(cfg, train_path)
-  tt <- units_record_text(cfg, units_build(cfg, rec), cfg$text$default_variant %||% "activity_purpose", rec)
+  tt <- units_record_text(cfg, units_build(cfg, rec), proj_default_text_variant(cfg), rec)
   if (identical(sp$manifest$layout, "pooled")) { rt <- proj_read_records(cfg, proj_path(root, cfg$paths$test))   # records the version moved into train/dev
-    tt <- rbind(tt, units_record_text(cfg, units_build(cfg, rt), cfg$text$default_variant %||% "activity_purpose", rt)) }
+    tt <- rbind(tt, units_record_text(cfg, units_build(cfg, rt), proj_default_text_variant(cfg), rt)) }
   x <- merge(tr[, .(orgnr, set = split)], tt, by = "orgnr")[!is.na(text) & nzchar(text)]
   x <- x[, .(records = .N), by = .(set, text)][order(-records, set, text, method = "radix")]
   utils::head(x, n)[]

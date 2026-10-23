@@ -78,9 +78,9 @@ layer_train_core <- function(cfg, root) {
   sp <- splits_load(cfg, dir = splits_dir, train_path = train_path, test_path = test_path)
   excl <- cfg$eval$exclude_divisions %||% character()
   valid_div <- setdiff(cfg$eval$valid_divisions %||% txt_sort(unique(sp$test$div2)), excl)
-  rec <- proj_read_records(cfg, train_path); tt <- units_record_text(cfg, units_build(cfg, rec), cfg$text$default_variant %||% "activity_purpose", rec)
+  rec <- proj_read_records(cfg, train_path); tt <- units_record_text(cfg, units_build(cfg, rec), proj_default_text_variant(cfg), rec)
   if (identical(sp$manifest$layout, "pooled")) { rt <- proj_read_records(cfg, test_path)
-    tt <- rbind(tt, units_record_text(cfg, units_build(cfg, rt), cfg$text$default_variant %||% "activity_purpose", rt)) }
+    tt <- rbind(tt, units_record_text(cfg, units_build(cfg, rt), proj_default_text_variant(cfg), rt)) }
   core <- merge(sp$train[split == "train" & div2 %in% valid_div], tt, by = "orgnr")
   list(docs = core[, .(doc_id = orgnr, text)], labels = core$div2, splits_version = v %||% "v1")
 }

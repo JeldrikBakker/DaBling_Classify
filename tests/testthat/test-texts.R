@@ -103,3 +103,13 @@ test_that("the Texts tab: cleaning steps, preview, the agnostic check, text laye
     session$setInputs(preview = 1); session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "<th>After</th>")
   })
 })
+
+test_that("the default text variant comes from the project config (no dataset literal); doc_enrich_v0.4 is agnostic and drops ancillary from the normalised text", {
+  expect_identical(proj_default_text_variant(load_config(path = file.path(root, "config", "norway_nace.yml"), root = root)), "activity_purpose")
+  expect_identical(proj_default_text_variant(load_config(path = file.path(root, "config", "esco_isco.yml"), root = root)), "primary_secondary")
+  expect_identical(proj_default_text_variant(list(text = list(variants = list(a = list("primary"), b = list("primary", "secondary"))))), "a")
+  expect_error(proj_default_text_variant(list(text = list())), "no text variant")
+  h <- readLines(file.path(root, "scripts", "02_harness.R")); expect_false(any(grepl('getflag\\("text-variant", "activity_purpose"\\)', h)))
+  p <- fixture_project(); v4 <- prompt_read(root, "doc_enrich_v0.4"); expect_true(prompt_check_agnostic(p$cfg, v4)$ok)
+  expect_match(v4, "do not repeat those here", fixed = TRUE)
+})

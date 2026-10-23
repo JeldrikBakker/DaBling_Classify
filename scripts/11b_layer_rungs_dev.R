@@ -28,7 +28,7 @@ if (!is.null(v) && !identical(v, "v1")) splits_dir <- file.path(splits_dir, "ver
 train_path <- proj_path(root, cfg$paths$train)
 sp <- splits_load(cfg, dir = splits_dir, train_path = train_path, test_path = proj_path(root, cfg$paths$test))
 excl <- cfg$eval$exclude_divisions %||% character(); valid_div <- setdiff(cfg$eval$valid_divisions %||% txt_sort(unique(sp$train$div2)), excl)
-rec <- proj_read_records(cfg, train_path); tt <- units_record_text(cfg, units_build(cfg, rec), cfg$text$default_variant %||% "activity_purpose", rec)
+rec <- proj_read_records(cfg, train_path); tt <- units_record_text(cfg, units_build(cfg, rec), proj_default_text_variant(cfg), rec)
 core <- merge(sp$train[split == "train" & div2 %in% valid_div], tt, by = "orgnr"); dev <- merge(sp$train[split == "dev" & div2 %in% valid_div], tt, by = "orgnr")
 if (!full) { set.seed(cfg$run$seed); if (nrow(dev) > sample_n) dev <- dev[sample(.N, sample_n)] }   # sample mode: dev only is sampled; the fit uses the whole core
 ct <- build_class_text(cfg, train_path = train_path, out_path = file.path(run$dir, "class_text.parquet")); cfg$.class_codes <- ct$class_codes

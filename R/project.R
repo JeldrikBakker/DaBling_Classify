@@ -208,6 +208,13 @@ proj_class_variants <- function(cfg) {
 }
 proj_class_variant_keys <- function(cfg) vapply(proj_class_variants(cfg), function(v) v$key, character(1))
 proj_default_variant_key <- function(cfg) proj_class_variant_keys(cfg)[1]
+# the project's default DOCUMENT text variant (text.default_variant, else its first variant): never a dataset-specific
+# literal in the engine or on the command line (v2 rule 1)
+proj_default_text_variant <- function(cfg) {
+  v <- cfg$text$default_variant %||% names(cfg$text$variants)[1]
+  if (is.null(v) || !nzchar(v)) stop("CONFIG: the project defines no text variant (text.variants / text.default_variant)", call. = FALSE)
+  v
+}
 
 # ---- document-text rule (D-B6 generalised) ----------------------------------------------------
 # roles: ordered character vector of role names (from text.variants[[variant]]); values: a named list
