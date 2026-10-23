@@ -25,9 +25,9 @@ llm_resolve <- function(cfg) {
   if (!provider %in% LLM_PROVIDERS) stop("llm.provider must be one of: ", paste(LLM_PROVIDERS, collapse = ", "), call. = FALSE)
   base <- switch(provider,
     ollama = l$base_url %||% l$api_base %||% "http://localhost:11434",
-    openai = l$openai$base_url %||% LLM_OPENAI_BASE,
+    openai = l[["openai"]][["base_url"]] %||% LLM_OPENAI_BASE,      # [[ ]]: `$` would partially match openai_compat
     openai_compat = l$openai_compat$base_url %||% "")
-  key_env <- switch(provider, openai = l$api_key_env %||% l$openai$api_key_env, openai_compat = l$openai_compat$api_key_env, ollama = NULL)
+  key_env <- switch(provider, openai = l$api_key_env %||% l[["openai"]][["api_key_env"]], openai_compat = l$openai_compat$api_key_env, ollama = NULL)
   temperature <- l$temperature %||% 0
   if (!isTRUE(all.equal(as.numeric(temperature), 0))) stop("llm.temperature must be 0 (everything runs at temperature 0)", call. = FALSE)
   list(provider = provider, base_url = sub("/+$", "", base), model = l$model %||% NA_character_,

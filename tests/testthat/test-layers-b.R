@@ -148,3 +148,9 @@ test_that("the Classes tab: a class panel with train/dev examples and the human-
     expect_match(paste(output$page$html, collapse = ""), "apputvikling")
   })
 })
+
+test_that("provider resolution: 'openai' never takes the openai_compat block by partial matching", {
+  cfg <- list(llm = list(provider = "openai", openai_compat = list(base_url = "http://localhost:11434/v1", api_key_env = "COMPAT_KEY")))
+  p <- llm_resolve(cfg); expect_identical(p$base_url, "https://api.openai.com/v1"); expect_null(p$key_env)
+  cfg$llm[["openai"]] <- list(api_key_env = "OPENAI_API_KEY"); expect_identical(llm_resolve(cfg)$key_env, "OPENAI_API_KEY")
+})
