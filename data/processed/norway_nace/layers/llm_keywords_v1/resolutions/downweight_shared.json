@@ -1,0 +1,9053 @@
+{
+  "layer": "llm_keywords",
+  "version": 1,
+  "name": "downweight_shared",
+  "rule": "downweight_shared (pre-declared, task 11 part C)",
+  "by": "task 11 part C",
+  "created": "2026-10-23 04:16:50",
+  "counts": {
+    "keep": 0,
+    "drop": 0,
+    "downweight": 1506,
+    "llm_assign": 0
+  },
+  "sha256": "da6045434032918e0570e9eb78237261cd4dacd2139ddcdcb6cb53594b226eac",
+  "table": [
+    {
+      "term": "produksjon",
+      "action": "downweight",
+      "factor": 0.037037037037,
+      "class": null
+    },
+    {
+      "term": "utstyr",
+      "action": "downweight",
+      "factor": 0.0454545454545,
+      "class": null
+    },
+    {
+      "term": "industri",
+      "action": "downweight",
+      "factor": 0.05,
+      "class": null
+    },
+    {
+      "term": "formidling",
+      "action": "downweight",
+      "factor": 0.0588235294118,
+      "class": null
+    },
+    {
+      "term": "tjenester",
+      "action": "downweight",
+      "factor": 0.0588235294118,
+      "class": null
+    },
+    {
+      "term": "bruk",
+      "action": "downweight",
+      "factor": 0.0625,
+      "class": null
+    },
+    {
+      "term": "drift",
+      "action": "downweight",
+      "factor": 0.0625,
+      "class": null
+    },
+    {
+      "term": "transport",
+      "action": "downweight",
+      "factor": 0.0625,
+      "class": null
+    },
+    {
+      "term": "industriell",
+      "action": "downweight",
+      "factor": 0.0666666666667,
+      "class": null
+    },
+    {
+      "term": "nettsteder",
+      "action": "downweight",
+      "factor": 0.0666666666667,
+      "class": null
+    },
+    {
+      "term": "produkter",
+      "action": "downweight",
+      "factor": 0.0666666666667,
+      "class": null
+    },
+    {
+      "term": "anlegg",
+      "action": "downweight",
+      "factor": 0.0714285714286,
+      "class": null
+    },
+    {
+      "term": "bearbeiding",
+      "action": "downweight",
+      "factor": 0.0714285714286,
+      "class": null
+    },
+    {
+      "term": "bygg",
+      "action": "downweight",
+      "factor": 0.0714285714286,
+      "class": null
+    },
+    {
+      "term": "industrielle",
+      "action": "downweight",
+      "factor": 0.0714285714286,
+      "class": null
+    },
+    {
+      "term": "dyr",
+      "action": "downweight",
+      "factor": 0.0769230769231,
+      "class": null
+    },
+    {
+      "term": "materialer",
+      "action": "downweight",
+      "factor": 0.0769230769231,
+      "class": null
+    },
+    {
+      "term": "salg",
+      "action": "downweight",
+      "factor": 0.0769230769231,
+      "class": null
+    },
+    {
+      "term": "vedlikehold",
+      "action": "downweight",
+      "factor": 0.0769230769231,
+      "class": null
+    },
+    {
+      "term": "via",
+      "action": "downweight",
+      "factor": 0.0769230769231,
+      "class": null
+    },
+    {
+      "term": "bygninger",
+      "action": "downweight",
+      "factor": 0.0833333333333,
+      "class": null
+    },
+    {
+      "term": "elektriske",
+      "action": "downweight",
+      "factor": 0.0833333333333,
+      "class": null
+    },
+    {
+      "term": "rådgivning",
+      "action": "downweight",
+      "factor": 0.0833333333333,
+      "class": null
+    },
+    {
+      "term": "biler",
+      "action": "downweight",
+      "factor": 0.0909090909091,
+      "class": null
+    },
+    {
+      "term": "medisinsk",
+      "action": "downweight",
+      "factor": 0.0909090909091,
+      "class": null
+    },
+    {
+      "term": "private",
+      "action": "downweight",
+      "factor": 0.0909090909091,
+      "class": null
+    },
+    {
+      "term": "avfall",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "barn",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "bedrifter",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "båter",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "distribusjon",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "maskiner",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "møbler",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "stoffer",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "varer",
+      "action": "downweight",
+      "factor": 0.1,
+      "class": null
+    },
+    {
+      "term": "behandling",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "eldre",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "elektroniske",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "flytende",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "husholdning",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "klær",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "lagring",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "medisinske",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "offentlige",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "personlig",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "skip",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "systemer",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "utvikling",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "vann",
+      "action": "downweight",
+      "factor": 0.111111111111,
+      "class": null
+    },
+    {
+      "term": "aktiviteter",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "andre",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "apparater",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "deler",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "digitale",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "elektrisk",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "formål",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "glass",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "installasjon",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "kjemisk",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "kjøretøy",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "landbruk",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "metall",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "papir",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "rengjøring",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "rør",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "spesialisert",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "støtte",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "teknisk",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "tekstiler",
+      "action": "downweight",
+      "factor": 0.125,
+      "class": null
+    },
+    {
+      "term": "bøker",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "formidlingstjenester",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "kjemiske",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "kommunikasjon",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "komponenter",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "luftfartøy",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "lyd",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "maling",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "medier",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "motorvogner",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "personer",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "planter",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "plast",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "programvare",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "radio",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "spesialiserte",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "spesielle",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "sykler",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "tilbud",
+      "action": "downweight",
+      "factor": 0.142857142857,
+      "class": null
+    },
+    {
+      "term": "aviser",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "data",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "datamaskiner",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "dører",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "elektronikk",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "etterbehandling",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "fly",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "forbruk",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "gebyr",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "handel",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "hjemmet",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "husholdningsutstyr",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "keramikk",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "kontorutstyr",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "mat",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "motorer",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "motorsykler",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "olje",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "overflatebehandling",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "plattformer",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "prosesser",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "smykker",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "sortering",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "sportsutstyr",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "telefon",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "tepper",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "tidsskrifter",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "tilbehør",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "toalettartikler",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "vei",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "verktøy",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "videre",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "virksomheter",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "voksne",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "økonomisk",
+      "action": "downweight",
+      "factor": 0.166666666667,
+      "class": null
+    },
+    {
+      "term": "annonseplass",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "bearbeidet",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "behov",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "boring",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "butikker",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "byggematerialer",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "byggeprosjekt",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "bånd",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "drikker",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "drikkevarer",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "eiendom",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "energi",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "fabrikker",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "fisk",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "fritidsaktiviteter",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "frukt",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "gass",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "gjødsel",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "gruvedrift",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "grønnsaker",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "helse",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "hjelp",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "hjem",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "husholdningsapparater",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "husholdningsartikler",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "husholdningsmaskiner",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "håndverktøy",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "industriutstyr",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "instrumenter",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "jordbruk",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "jordbruksmaskiner",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "kanaler",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "klokker",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "konstruksjoner",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "kontraktbasis",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "kundekontakt",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "kunstig",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "lastebiler",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "levering",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "midler",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "mineraler",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "montering",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "musikkinstrumenter",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "naturlige",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "nett",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "nettverk",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "optisk",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "pelsskinn",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "plater",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "plattform",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "post",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "provisjon",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "reparasjon",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "reproduksjon",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "rom",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "sanitærutstyr",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "sikkerhetsutstyr",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "sko",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "skotøy",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "sosiale",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "spill",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "steder",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "termisk",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "trykte",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "under",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "utleie",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "varme",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "vaskemaskiner",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "virksomhet",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "væske",
+      "action": "downweight",
+      "factor": 0.2,
+      "class": null
+    },
+    {
+      "term": "administrasjon",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "aktivitet",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "anleggsarbeid",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "annet",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "automatiske",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "avfallshåndtering",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "batterier",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "belegg",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "bestikk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "bil",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "biodrivstoff",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "blanding",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "bobiler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "boliger",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "broer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "byggearbeid",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "byggevarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "bygging",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "digital",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "edelmetaller",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "egen",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "elsykler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "emballasje",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "farmasøytiske",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fartøy",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fast",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fliser",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fotografisk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fottøy",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fritidsbåter",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "frukter",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "funksjonsnedsettelse",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fysisk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "fôr",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "gjenstander",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "godstransport",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "gulv",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "gulvbelegg",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "gummi",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "husdyr",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "husholdninger",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "husholdningsvarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "idrettsanlegg",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "industrien",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "infrastruktur",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "innspilte",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "institusjoner",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "internett",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "jakt",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "jernvarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "karosseri",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kjeler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kjæledyr",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kjøkkenutstyr",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kjøp",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kjøtt",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kondensatorer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "konservering",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kontormøbler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kraner",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kull",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kunder",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kundeservice",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kunstige",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "kunstverk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "lakk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "lakkering",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "landbruksmaskiner",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "ledningsnett",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "leire",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "lydbøker",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "lær",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "matlaging",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "matvarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "mekanisk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "mekaniske",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "metallbearbeiding",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "metaller",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "metallprodukt",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "motorkjøretøy",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "musikk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "nåler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "næringsmidler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "offentlig",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "oljer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "oppdrag",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "oppfølging",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "opptak",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "optiske",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "overføring",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "pakking",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "polering",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "privat",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "rehabilitering",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "restauranter",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "råvarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "rørledninger",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "salgs",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sigaretter",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "skinn",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "skodder",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "skogbruk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sliping",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sparkesykler",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "spesifikke",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sport",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "stein",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sveising",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "sykehus",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "syntetiske",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tang",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tapet",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tekstilvarer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tjenesteleverandør",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "traktorer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "transformatorer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tre",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "tørking",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "ulike",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "utenfor",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "utstillinger",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "varmepumper",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "vedlikeholdstjenester",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "vegetabilsk",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "vegne",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "veiledning",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "video",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "videospill",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "vinduer",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "vogner",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "våpen",
+      "action": "downweight",
+      "factor": 0.25,
+      "class": null
+    },
+    {
+      "term": "alger",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "alkoholfrie",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "alkoholholdige",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "allmennheten",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "ammunisjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "anleggsvirksomhet",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "annen",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "ansatte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "arbeid",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "arbeidsklær",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "arrangementer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "arrangementsservice",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "artikler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "badekar",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "beholdere",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "belagt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "belysningsutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "bensin",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "betong",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "biltilbehør",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "bistand",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "blomster",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "bløtdyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "brakker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "brannalarm",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "brannforebyggende",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "brensel",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "brukte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "butikk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "bygge",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "byggemaskiner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "byggeplasser",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "byggeutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "byggverk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "bygning",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "campingutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "campingvogner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "datamaskinutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "dekk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "dekorativ",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "diagnostikk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "digitalisering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "drikke",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "droner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "dyrking",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "dør",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "eiendommer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "elektrisitetsproduksjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "elver",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "emballasjeartikler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "faglig",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "familier",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "farging",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "farmasøytisk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "faste",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fett",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "filmproduksjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fiske",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fjernsyn",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fjørfe",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "flasker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "flere",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "flyplass",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "forbehandling",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "form",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "formidlingstjeneste",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "forskning",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "frakt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fritid",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "frø",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "funksjonsnedsatte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fyringsolje",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "fysiske",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gardiner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "garn",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gassproduksjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "generatorer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gjenvinning",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gods",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gravering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gressklippere",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "grønne",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "grønnsaksjuice",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "gulvtepper",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hage",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "halvfabrikater",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hansker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "helsestøtte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "historiske",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hjemmeboende",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hoverboard",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hunder",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "husholdningsredskaper",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "hyller",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "industrianlegg",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "industribygg",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "informasjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "innhold",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "innsamling",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "interiør",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "internasjonalt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "isolasjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "jern",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "jernbane",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "jord",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kabler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kaffe",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kikkerter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kjemikalier",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kjøleutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kjøttvarer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "klokke",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "klokkeremmer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "knusing",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonsutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "konserter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "konserverte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kontorartikler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kontorer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kontormaskiner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kontrollutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kopimaskiner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kork",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kosmetisk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "kunst",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "laminert",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "laminerte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "land",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "last",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "lastebil",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "ledninger",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "legemidler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "leie",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "leiligheter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "leker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "leketøy",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "likvifaksjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "linser",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "logistikk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "lokaler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "lys",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "lærvarer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "løfteutstyr",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "malm",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "markedsføring",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "maskinverktøy",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "massasje",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "materiale",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "materiell",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "matindustri",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "matlevering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "matprodukter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "megling",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "melk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "metallplater",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "metallvarer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "metallverk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "midlertidige",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "militær",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "militære",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "mobiltelefoner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "modemer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "mopeder",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "motorvogn",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "murstein",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "måleinstrumenter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "naturlig",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "nøtter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "omsorg",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "omsorgstjenester",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "oppvarming",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "organisasjoner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "overnatting",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "pakker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "paller",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "pansret",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "papirer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "parfyme",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "passasjerer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "passasjertransport",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "pellets",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "persienner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "personbiler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "personell",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "personlige",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "planlegging",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "planting",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "plass",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "praktisk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "prefabrikerte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "prefabrikkerte",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "presenninger",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "psykiske",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "påfylling",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "raffinering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "regulering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "rengjøringsmidler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "rensing",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "romfartøy",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "saging",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "salt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "samarbeid",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "selskaper",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sengetøy",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sertifisering",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sjøfart",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skap",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skillevegger",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skilpadder",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skilt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skjæring",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skogbruksmaskiner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skoler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "skrivere",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "slips",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "snegler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "solcellepaneler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sosial",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sosialtjenester",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "soveposer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sportsartikler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sportsklær",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "steinbearbeiding",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "stoff",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "stolper",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "stålkonstruksjoner",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "støtteaktiviteter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sukkervarer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "svømmebasseng",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "sølv",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tak",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "teknologi",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tekstil",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tekstilfibre",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tekstilmaterialer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "telt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "testing",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tilhenger",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tilhengere",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tilknyttede",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tilpasset",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tjeneste",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tjenestekontakt",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "toaletter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tobakk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tobakksvarer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "transportmidler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "treningssenter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "treverk",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "trær",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tårn",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tørkede",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tørketromler",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "tørre",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "ubearbeidet",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "undersøkelser",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "uniformer",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "urter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "utstilling",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vannforsyning",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "varmeanlegg",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "varmeapparater",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "varmeproduksjon",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vasker",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vasking",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vegetabilske",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "veioppføring",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "ventilasjonsanlegg",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vin",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "vinylgulv",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "yachter",
+      "action": "downweight",
+      "factor": 0.333333333333,
+      "class": null
+    },
+    {
+      "term": "abonnement",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "agent",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "akademisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "akkumulatorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "alkoholproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "alternative",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "aluminium",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "amatører",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ambulanser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "amfibiekjøretøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "analyse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "anleggsformål",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "anleggsmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "anleggsprosjekter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "anleggstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "anvendelser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "apotek",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "apotekvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "applikasjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "arbeidstakere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "arkeologiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "arkitektonisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "arkivering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "aromatiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "arrangementstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "audiovisuell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "automatisert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avanserte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avfallslagring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avfallsmaterialer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avfallssortering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avgrading",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avispapir",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avisproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avløpsrenseanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "avsalting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "babyutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bakervarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bakverk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bakverkvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "baner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "barnehage",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "barnevogn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "barns",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "basert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "beholder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "belagte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "belysning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "besetning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "beskyttelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "beskyttelsesutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bestilling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "besøkende",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bijouteri",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bildele",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bilder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bilseter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bilvask",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bilverksteder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "biobrensel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "biobrenselproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "biologiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "biomasse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "blader",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bleking",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "blokkjedeteknologi",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "blomsterforretning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "blomsterhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bly",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "blyanter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "boder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bokhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "boks",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bolig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "boligtilskudd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "boller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bord",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "botilbud",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brannslukking",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bred",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bredt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bremser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brenselceller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bretting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brettspill",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "briketter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "briller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brotsjing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brudekjoler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brukere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brytere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bryting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brød",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "brønner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bukser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bukseseler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "buss",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "busser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggeløsninger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggeprosjekter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggevirksomhet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggfag",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggindustri",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggmaterialer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "byggprosjekter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bygningssystemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "båtmotorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "bærbare",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "campingvogn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "charcuterie",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "clutcher",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "daglig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dagtilbud",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dampenheter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dampgeneratorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dampsamlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dans",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dataoverføring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dataterminaler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "datatjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dekketøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dekorasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "del",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "deponering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "desentralisert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "design",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "desinfisering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "destillasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "destillert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "detaljhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "diagnose",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "diagnostisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "diagnostiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "diesel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "diettmat",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "drenering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "drikkevareforretning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "drivstoff",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "drivstoffhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dvd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dyrehold",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "dørproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "edelstener",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "egg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "eggprodukter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "eiendeler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "eiendomsdrift",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "eiendomstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "eksplosiver",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ekstrakter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "elektrisitet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "elektrokardiografer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "elektromedisinsk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "elektronisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "elektroterapeutisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "emballasjevarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "endoskopiutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "energiforsyning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "energilagring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "energiutvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "enheter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "enkeltpersoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "etylalkohol",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fabrikk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fabrikkombygging",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "faciliteter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fakturering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fangst",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fargestoffer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fasader",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ferdige",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ferdiglagde",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ferdigmat",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ferdigplen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ferdigstilling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "festartikler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fettstoffer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fibre",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "filamentgarn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "film",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "filmer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "finans",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "finansiell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "finansielle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "finansieringsvirksomhet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fiskeprodukter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjerning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjernstyrte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjernsynsproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjærer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjørfeholdsmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fjørfekjøtt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flaske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flaskevann",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fletter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flykomponenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flyleie",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flymotorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "flytransport",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fokus",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fond",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forbindelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forbindelser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fordeling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "formgivning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "formidler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fornybar",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forretningsformål",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsegling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikringsmarked",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikringsoppgjør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikringspolis",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikringsselskap",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsikringsvirksomhet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forsyning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "forvaltning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fossilt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fremstilling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fresere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "freske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "frisør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fritidsbåt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fritidsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "frittstående",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "frosne",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "frukthandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fruktjuice",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fruktsaft",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "frysing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fugler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fyringsanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fôrvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "fører",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gassdistribusjonssystemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gasslevering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gassrør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gassrørledning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gassutvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "generell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "generelle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "geofysiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "geologiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "geotermisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gips",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "girkasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gjenbruk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gjenvunnet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gjæring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gjødselspredere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "glasspaneler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "glassvare",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "glassvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "glimmer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "grafisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gravemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "grunnleggende",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "grusproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gruver",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gull",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "gummirør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hageutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hamp",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "handelsplattform",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "handels中介",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hav",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "heiser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "heklede",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hele",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "helsehjelp",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "helsepersonell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "helsestasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "helsetjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hjelmer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hjemløse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hjemmepleie",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hjemmetjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hodetelefoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hogging",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "homogenisert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "homogeniserte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "homøopati",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "homøopatiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "honorarbasis",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hotel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hotell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hoteller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hovedledninger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "huder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hund",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "husdyrfôr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "husdyrhold",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "husholdningsarbeid",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "husholdningsgjenstander",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "husholdningsverktøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hydraulisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hydrauliske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hydrogen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hydrogenproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hygienisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hånddrevne",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "håndverk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "hæler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "høreapparat",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "høvling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "idrettsaktiviteter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ikt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "immateriell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "impregnering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "industribygninger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "industrimaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "industriområder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "industriprodukter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "informasjonsservice",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "informasjonssøk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ingeniørarbeid",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ingredienser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innhøsting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innmat",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innmatforhandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innredningsvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innsjøer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "innvendig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "insekter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "installasjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "instrumentpaneler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "integrerte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "interaktive",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "internasjonal",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "investering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "investeringsfond",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "investeringsselskap",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "isolatorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "isolering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "isoleringsmaterialer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "isproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jernbanemateriell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jernbanestasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jernbanevogner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jernholdige",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jernproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jordbehandling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "joysticker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "juice",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "juiceproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "juridisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "jute",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kabel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kabelbane",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kabelproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kabelsett",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kaffemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kaker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kalkstein",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kamera",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kanoer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kantiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kar",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "karbonisering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "karuseller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kassaapparater",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kategorier",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "katter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "keramisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kirurgiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjæledyrforhandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjæledyrforretning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjæledyrhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøkken",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøkkenredskaper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøleapparater",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøleskap",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøpesenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøttforhandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøttproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kjøttprodukter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "klimaanleggsmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kloakkanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kloakkslam",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "klærhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kobbermalm",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kobling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "koblinger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "koblingsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kollektiv",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kollektive",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kommerciell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kommersielle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonsenheter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonskampanjer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kompressorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "komprimert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konditorvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konfekt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konsentrater",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konserveringsmidler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konstruksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konsulent",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konsultasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "konsum",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kontakt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kontraktbasert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kontrollsystemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kopiering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "korn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "korsetter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kort",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kortere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosmetikk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosmetikkforhandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosmetikkhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosmetikklevering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosmetolog",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kost",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kosttilskudd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kraft",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kraftnett",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kraftoverføring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kraftproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kretser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kretskort",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "krydder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "krydderproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "krydderprodukt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kryptovaluta",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kryptovalutahandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kryptovalutamegling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kullbryting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kullproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kulturarrangement",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kulturarrangementer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kulturminner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kunde",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kundeanmeldelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kundeprosess",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kvinner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "kvæl",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "laboratorieanalyse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "laboratorium",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ladestasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ladestasjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lager",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lagringsanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "laminatgulv",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "landbasert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "landbruket",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "landbrukskjemikalier",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "landbruksutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "landtransport",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lasteservice",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lasteskip",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lateks",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lav",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "leasing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "led",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "leireproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lekeplasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lerret",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lette",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lightere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lim",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lin",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lisens",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "livsstil",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lokomotiver",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lotteri",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "luftballonger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "luftputefartøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lydisolering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lydopptak",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lydstrømming",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lydstrømningstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lynavledere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "låser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "lærvare",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "løsninger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "madrasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "magasiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "magigjenstander",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "malt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "marked",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "masse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "materialgjenvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "matforretning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mediespillere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "meieri",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "meierivarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "melkemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "melkproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mellommann",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mengde",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "menn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mennesker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallbeholdere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metalldel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallgjenvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallisert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallkomponenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallkonstruksjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallmalm",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallskrap",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallstykke",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallverksted",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "metallverktøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "meteorologiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "midlertidig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mikroskoper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "minimal",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "missiler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mobile",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "moduler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "monumentstein",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motersykeldeler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motersykeldelhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motersykelservice",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motersykler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motor",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motorgeneratorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "motorvognsdeler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mus",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "musikkproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mynter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "måle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "målere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "måltider",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "møbelproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "møblerte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "mønsterskjæring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "naturgass",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "navigasjonsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nettverksdrift",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "non",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nye",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nyhetsartikler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nyhetsutgivelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nytelsesmidler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "nærings",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "næringsliv",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "næringslivet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "off",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "offentlighet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oljeholdig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oljeproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oljeprosessering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oljeutvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ombygging",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "områder",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "omsorgspersonell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "operasjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "operatør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oppdrett",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oppføring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "opplæring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oppvarmingsanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "oppvarmingsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "organisering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ortodontiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ortopediske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "overhaling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "overhetere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ovner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pakke",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pakkemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pakninger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "palliativ",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pannekaker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pansrede",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "papirmasse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "papirvareindustri",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "papirvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "parafin",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "paraplyer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "parasoller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "parker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pasta",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "patent",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pels",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pelsvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "penner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pensjonskasse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "periodiske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "permanent",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pigmenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "piper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pipetobakk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plantebaserte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "planterhandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plantevernmidler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastbearbeiding",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastbearbeidingsmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastbeholdere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastgulv",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastkomponenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastmaterialer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "plastproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "platina",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ploger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "polert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "porselen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "porter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "postkort",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "poteter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "preparater",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "privatpersoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "problemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "produksjonsanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "profesjonelle",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "program",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "prosjektplanlegging",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "prøveboring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "prøving",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "psykisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "psykologisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "publikasjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "puffer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pumpestasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "pyrotekniske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "radiatorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rammer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "redskaper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "regionale",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "registrering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "regning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "regnskapsføring",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rehabiliteringstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reiseformidling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reisetilbehør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reisevesker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rekkverk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rekonstruerte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "religiøs",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reléer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "renovering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rense",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "representasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "resepsjonstjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reservasjonsordning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "reservasjonsplattform",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "resirkulering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "resirkulert",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "resirkulerte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rettigheter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "revisjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "road",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "romfartøyreparasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "romfartøyutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rosiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ruller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rullestoler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rulletrapper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rusmiddelproblemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rute",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "rutere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "råmaterialer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "råvareproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "røtter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "røykeprodukter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "røykeutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "røykevarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sager",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "saltet",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "saltlake",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "saltvann",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "samling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sand",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sandblåsing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sanking",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "seilbåter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sekundære",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "selvbetjent",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "selvklebende",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sement",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sentralvarmeanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sentrifuger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "service",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "serviser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sider",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sigarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "signalutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sikkerhetssystemer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "silisiumholdige",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sivil",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sjåfør",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sjømatforhandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skader",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skala",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skannere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ski",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skifer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skjermer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skjøting",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skog",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skogen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skolen",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skolisser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skrap",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skrivemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skrivepapir",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skrivesaker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skriving",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "skrutrekkere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "slepe",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "slepebåter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "smarttelefoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "smiing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "smøremidler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "smøreolje",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "snacks",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "snøfresere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sofaer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "solbriller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sopp",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sosialt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "speil",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spesialisering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spesialmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spesialutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spillapp",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spillemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spillplattform",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spirit",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spiselig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "spiselige",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sportsarrangement",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sportsarrangementer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sportsfottøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sporvei",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stands",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stasjonære",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "steinbrudd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "steinproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "steintøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stekepanner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stempler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stener",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sterilisering",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stillaser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stoler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stor",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stort",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stridskjøretøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strikkede",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strikkemaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strikket",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strålebehandling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strålingsdetektorer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strålingsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strøm",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strømfordeling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "strømper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "studenter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "studio",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stykker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stål",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stålplater",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "stålproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "støping",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "støtdempere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "støttefunksjoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "støvler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sukker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "supermarked",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "svamper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "svovelkis",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sykehussenger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sykepleie",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sykepleier",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sykepleietjenester",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "symaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "syntetisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "syrer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sytråd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "såmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "særskilte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "sølvvarer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "takrenner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tanker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tankskip",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tankvogn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tastaturer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tavler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "teaterproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tekniske",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tekstilfiber",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tekstilproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "telefoner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "telekommunikasjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "teoretisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "terapi",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "testutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tilkobling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tilpasning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tiltak",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tjenesteforhandlinger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tjenestekontrakt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tjenesteleverandørformidling",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tjenesteprosjekt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "toalettsaker",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tobakkshandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tobakkshandlere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tog",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "torv",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "torvprodukt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "transportbånd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "transportformål",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "transportutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "transportvogn",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trapper",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "treavfall",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trebearbeiding",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tredjepart",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tredjeparts",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trekasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trekk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trepaller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "treproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trikotasje",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trolleybuss",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trukket",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trykk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trykkfarger",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trykking",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trykkmaskiner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tråd",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trådløs",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trådproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "trøfler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "turbuss",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "turisme",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "turister",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "turistguide",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tyggetobakk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tynning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tømmer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tønner",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "tørket",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "uinnspilte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ull",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ultralydutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "underholdning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "underholdningsarrangement",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "undertøy",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "unge",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "urkasser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utdanning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utdanningsstøtte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utdanningssystem",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utendørs",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utforming",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utgivelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utgivelser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utlån",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utpakking",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utvendig",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utvidelse",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utviklingshemming",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "utvinning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "valser",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannanlegg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannforsyningssystem",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannkraft",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannledningsnett",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vanntransport",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannvei",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vannveier",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "varehandel",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "varepalette",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vareutvalg",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "varmeutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "varmevekslere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vask",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vatt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "veggbekledning",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "veier",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "veiinfrastruktur",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vekst",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "velferdsprogrammer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ventilasjonskanaler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ventilasjonsutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "ventiler",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "verdipapirfond",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "verktøyproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vest",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vevde",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videokameraer",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videoopptak",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videoproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videospillere",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videospillkonsoller",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "videoutstyr",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vifter",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vilt",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vindu",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vinduproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vinproduksjon",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "visuell",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "vitenskapelige",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "voksing",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "våte",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "white",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "åpne",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "økologisk",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    },
+    {
+      "term": "økonomi",
+      "action": "downweight",
+      "factor": 0.5,
+      "class": null
+    }
+  ]
+}

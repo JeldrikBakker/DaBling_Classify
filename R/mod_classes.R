@@ -55,8 +55,9 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (is.null(c) || proj_classification_source(c) == "none") return(NULL)
       tryCatch({ ct <- build_class_text(c, train_path = proj_path(root, c$paths$train), out_path = tempfile(fileext = ".parquet"))
                  L <- layers_attach(c, root, layers_build(c, root, ct))
-                 # layers built by an explicit step (data terms from the train core, embeddings) are shown from their stored version
-                 for (id in c("data_terms", "embeddings")) { x <- layer_load_stored(c, root, id); if (!is.null(x)) { x$stored_only <- TRUE; L[[id]] <- layers_attach(c, root, setNames(list(x), id))[[id]] } }
+                 # layers built by an explicit step (data terms from the train core, embeddings, ...) are shown from their stored version
+                 ids <- unique(sub("_v[0-9]+$", "", basename(list.dirs(layers_dir(c, root), recursive = FALSE))))
+                 for (id in setdiff(ids, names(L))) { x <- layer_load_stored(c, root, id); if (!is.null(x)) { x$stored_only <- TRUE; L[[id]] <- layers_attach(c, root, setNames(list(x), id))[[id]] } }
                  L }, error = function(e) e) })
 
     output$page <- shiny::renderUI({
@@ -119,7 +120,8 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
               shiny::p(class = "small muted", if (r$calls > 0) i18n("enrich.cost_record", .data_fmt(r$calls), .data_fmt(r$tokens), round(r$seconds / 60, 1), lang = l) else i18n("enrich.cost_none", lang = l)),
               if (!is.na(r$version) && !r$seen) shiny::actionButton(ns("mark_seen"), i18n("enrich.mark_seen", lang = l), class = "primary")
               else if (r$seen) shiny::p(class = "small", i18n("enrich.seen_by", r$seen_by %||% "", r$seen_at %||% "", m$inspection$seen_basis %||% "", lang = l))
-              else shiny::p(class = "small muted", i18n("enrich.apply_first", lang = l)))))
+              else shiny::p(class = "small muted", i18n("enrich.apply_first", lang = l)))),
+          classes_overlap_ui(c, root, b, o, r, act, ns, l))
       }
       # class panel: examples from train and dev only (never test), the human edits of the class and the edit form
       cp <- NULL; k <- st$class
@@ -150,6 +152,13 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     })
 
     shiny::observeEvent(input$show_all, st$show_all <- !isTRUE(st$show_all))
+    shiny::observeEvent(input$res_save, { c <- cfg(); b <- built(); o <- st$open; if (is.null(o) || is.null(b[[o]]$version)) return()
+      ov <- utils::head(overlap_matrix(c, b[[o]])[n_classes > 1L], 30L)
+      ch <- vapply(seq_len(nrow(ov)), function(k) input[[paste0("res_", k)]] %||% "keep", "")
+      f <- as.numeric(input$res_factor %||% 0.5)
+      tab <- data.table(term = ov$term, action = ch, factor = ifelse(ch == "downweight", f, NA_real_), class = NA_character_)[action != "keep"]
+      tryCatch({ resolution_save(c, root, o, b[[o]]$version, input$res_name, tab, rule = "chosen per word on the Classes tab", by = user())
+        shiny::showNotification(i18n("enrich.res_saved", lang = L()), type = "message"); st$tick <- st$tick + 1L }, error = fail) })
     shiny::observeEvent(input$class, { c <- cfg(); k <- as.character(input$class$v %||% input$class)
       if (is.null(st$examples[[k]])) st$examples[[k]] <- tryCatch(class_examples(c, root, k, n = 10L), error = function(e) { fail(e); NULL })
       st$class <- k })
@@ -171,4 +180,30 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       tryCatch(job_run(job, root, action = i18n("enrich.apply_job", lang = L()), owner = "layers", fn = layers_job, args = list(root = root, cfg_path = c$.path)),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
   })
+}
+
+# the overlap block under an opened layer: the most shared words with a choice per word (keep / down-weight / drop),
+# the stored resolutions of this version, and the overlap of the switched-on combination
+classes_overlap_ui <- function(c, root, b, o, r, act, ns, l) {
+  x <- b[[o]]; if (is.null(x) || r$negative) return(NULL)
+  ov <- overlap_matrix(c, x); sh <- utils::head(ov[n_classes > 1L], 30L)
+  comb <- Filter(Negate(is.null), lapply(union(paste0("titles.", proj_default_variant_key(c)), act), function(i) b[[i]]))
+  ovc <- if (length(comb)) overlap_matrix(c, comb) else NULL
+  stored <- if (!is.na(r$version)) resolutions_list(c, root, o, r$version) else character()
+  ch <- stats::setNames(c("keep", "downweight", "drop"), vapply(c("res_keep", "res_downweight", "res_drop"), function(k) i18n(paste0("enrich.", k), lang = l), ""))
+  shiny::tagList(shiny::h3(i18n("enrich.overlap", lang = l)),
+    shiny::p(class = "small", i18n("enrich.overlap_summary", .data_fmt(nrow(ov)), .data_fmt(sum(ov$n_classes > 1L)), lang = l), " ",
+             if (!is.null(ovc)) i18n("enrich.overlap_combination", .data_fmt(sum(ovc$n_classes > 1L)), lang = l)),
+    shiny::p(class = "small muted", i18n("enrich.res_stored", if (length(stored)) paste(stored, collapse = ", ") else i18n("enrich.res_none", lang = l), lang = l)),
+    if (nrow(sh)) shiny::tags$table(class = "wb-table",
+      shiny::tags$tr(shiny::tags$th(i18n("enrich.th_term", lang = l)), shiny::tags$th(class = "num", i18n("enrich.th_n_classes", lang = l)),
+                     shiny::tags$th(i18n("enrich.th_which", lang = l)), shiny::tags$th(i18n("enrich.th_choice", lang = l))),
+      lapply(seq_len(nrow(sh)), function(k) shiny::tags$tr(shiny::tags$td(sh$term[k]), shiny::tags$td(class = "num", sh$n_classes[k]),
+        shiny::tags$td(class = "small muted", .data_short(sh$classes[k], 60L)),
+        shiny::tags$td(shiny::selectInput(ns(paste0("res_", k)), NULL, ch, selected = "keep", width = "130px"))))),
+    if (nrow(sh) && !is.na(r$version)) shiny::div(class = "action",
+      shiny::numericInput(ns("res_factor"), i18n("enrich.res_factor", lang = l), 0.5, min = 0.01, max = 1, step = 0.05, width = "160px"),
+      shiny::textInput(ns("res_name"), i18n("enrich.res_name", lang = l), "manual_1", width = "200px"),
+      shiny::actionButton(ns("res_save"), i18n("enrich.res_save", lang = l), class = "primary")),
+    shiny::p(class = "small muted", i18n("enrich.res_llm_note", lang = l)))
 }

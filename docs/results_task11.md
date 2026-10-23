@@ -76,3 +76,37 @@ For comparison, the weighted test figures of task 05 (`docs/results_task05.md`):
 dev, −1.2 pp on test) while top-5 rises (+5.6 pp on dev). *Correction (reviewer, 2026-10-23):* the part-B report first
 quoted 0.3087 vs 0.3064 (+0.2 pp) — the **unweighted** accuracy of the evaluation subsample (`overall/unweighted`)
 instead of the reported, inclusion-weighted figure (`overall/weighted`); the claimed sign difference does not exist.
+
+## Part C — overlap resolutions on the Norwegian `llm_keywords` layer (full dev, n = 39,957)
+
+Overlap matrix of `llm_keywords` v1 (words × classes, `scripts/11d_overlap.R`): 1,506 words in two or more classes. Two
+**pre-declared** resolutions, no LLM calls, stored with the layer version (`llm_keywords_v1/resolutions/`):
+`drop_shared` (every shared word removed from the keyword layer, in every class) and `downweight_shared` (each shared
+word's column × 1/n_classes). Baseline `M2a_kw_maxcode` (titles + keywords, stemmed, max over codes); paired bootstrap,
+B = 1000. Run `runs/dev/20261023_041707_427e4e`.
+
+| rung | accuracy | top-5 | macro-F1 | abstain | Δ accuracy [CI] | Δ macro-F1 [CI] |
+|---|---|---|---|---|---|---|
+| M2a_kw_maxcode (unresolved) | 0.3398 | 0.6296 | 0.2038 | 0.0464 | — | — |
+| M2a_kw_drop_maxcode | 0.2896 | 0.5589 | 0.2011 | 0.0529 | −0.0502 [−0.0543, −0.0461] | −0.0027 [−0.0083, +0.0028] |
+| M2a_kw_down_maxcode | 0.3395 | 0.6320 | 0.2163 | 0.0464 | −0.0003 [−0.0035, +0.0030] | +0.0125 [+0.0078, +0.0172] |
+| M2a_full_maxcode (reference) | 0.3657 | 0.6435 | 0.2237 | 0.0419 | +0.0259 [+0.0229, +0.0287] | +0.0199 [+0.0154, +0.0247] |
+
+### The 68/64 attractor (dev, records)
+
+| rung | 64: true / predicted share | 64 recall | 68: true / predicted share | 68 recall | 68→64 | 64→68 | top confusion pairs |
+|---|---|---|---|---|---|---|---|
+| unresolved | 0.0313 / 0.0687 | 0.428 | 0.2031 / 0.1389 | 0.487 | 902 | 169 | 68>64 902, 47>46 516, 68>77 488, 68>66 480, 68>46 436 |
+| drop | 0.0313 / 0.1422 | 0.670 | 0.2031 / 0.0572 | 0.248 | **2,376** | 20 | 68>64 2376, 68>77 646, 47>46 377, 70>64 322, 68>47 314 |
+| down-weight | 0.0313 / 0.1183 | 0.631 | 0.2031 / 0.0938 | 0.382 | **1,770** | 46 | 68>64 1770, 68>77 766, 68>66 522, 47>46 447, 68>46 260 |
+| M2a_full | 0.0313 / 0.0691 | 0.452 | 0.2031 / 0.1497 | 0.536 | 821 | 203 | 68>64 821, 47>46 526, 68>77 483, 68>46 376, 68>66 346 |
+
+**Answer to the keyword-overlap principle (first measurement): resolving overlap by dropping or down-weighting shared
+words does not weaken the 68/64 attractor — it strengthens it** (68→64 from 902 to 2,376 / 1,770; 64 is predicted for
+14 % / 12 % of dev against a true 3 %). Dropping costs 5.0 pp accuracy; down-weighting is neutral in accuracy and gains
++1.25 pp macro-F1 (smaller classes profit, 68 loses). Mechanism (from the matrix): the words that identify real
+estate ("eiendom", "utleie", "fast") are themselves shared words, so a class-blind rule removes or weakens them in 68
+too, while 64's distinctive words (holding, investering, aksjer) are unique and keep their weight. "Shared" is not
+"uninformative for the class that owns the word". The principled resolution is assignment — keep the word in its best
+class and drop it elsewhere — which is the LLM option of the spec (one call per word: 1,506 calls here) or a label-free
+rule (e.g. keep a word in the classes whose title contains it); neither is run in this task.

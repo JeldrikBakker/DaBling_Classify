@@ -58,6 +58,11 @@ RUNGS_B <- list(
   M1_nb_hier_123            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "1-2-3"),
   M1_nb_hier_248            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "2-4-8"))
 
+# part C: the Norwegian overlap experiment -- llm_keywords with its shared words dropped / down-weighted (1/n_classes)
+RUNGS_C <- list(
+  M2a_kw_drop_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords"), resolve = list(llm_keywords = "drop_shared")),
+  M2a_kw_down_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords"), resolve = list(llm_keywords = "downweight_shared")))
+
 # hierarchy weight presets, from the top level down (a run parameter: the rung names it, layers_used.json records it)
 HIER_PRESETS <- list(equal = function(L) rep(1, L), `1-2-3` = function(L) as.numeric(seq_len(L)), `2-4-8` = function(L) 2^seq_len(L))
 hier_weights <- function(preset, L, custom = NULL) {
@@ -152,6 +157,8 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
                                       L$version_label %||% "not stored"), call. = FALSE)
     if (L$kind %in% LAYER_NEGATIVE) stop("LAYER: negative evidence '", id, "' is never positive text", call. = FALSE)
   }
+  rs <- .rung_resolutions(cfg, spec, layers)              # part C: overlap resolutions (drop / llm_assign on the text)
+  for (id in names(rs)) layers[[id]]$content <- .resolution_apply_text(layers[[id]]$content, rs[[id]]$table)
   base <- layers[[ids[1]]]$content                       # titles, in the engine's code order (may repeat a code)
   extra <- ids[-1][vapply(ids[-1], function(i) !is.null(layers[[i]]), TRUE)]
   extra <- extra[order(match(vapply(extra, function(i) layers[[i]]$kind, ""), LAYER_ORDER))]
@@ -168,7 +175,25 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
     joined <- vapply(strsplit(joined, "\x1f", fixed = TRUE), function(p) paste(p[nzchar(p)], collapse = ". "), "")
     txt <- ifelse(has, joined, txt)                       # no extra text: the title as it is (a missing title stays missing)
   }
-  out <- data.table(code = base$code, div = base$div); out[[col]] <- txt; out[]
+  out <- data.table(code = base$code, div = base$div); out[[col]] <- txt
+  tf <- .resolution_term_factor(rs); if (length(tf)) setattr(out, "term_factor", tf)
+  out[]
+}
+
+# the resolutions a rung names (spec$resolve = list(<layer id> = <resolution name>)), loaded from the attached layer's
+# version folder; a resolution of a layer that is not in the rung is an error
+.rung_resolutions <- function(cfg, spec, layers) {
+  if (is.null(spec$resolve)) return(list())
+  setNames(lapply(names(spec$resolve), function(id) { L <- layers[[id]]
+    if (!(id %in% spec$layers)) stop("RESOLUTION: layer '", id, "' is not part of this rung", call. = FALSE)
+    if (is.null(L)) stop("RESOLUTION: layer '", id, "' is not available in this project", call. = FALSE)
+    if (is.null(L$version)) stop("RESOLUTION: layer '", id, "' has no stored version", call. = FALSE)
+    resolution_load(cfg, cfg$.root, id, L$version, spec$resolve[[id]]) }), names(spec$resolve))
+}
+# down-weight factors (word -> factor; the smallest when several resolutions name a word)
+.resolution_term_factor <- function(rs) {
+  d <- rbindlist(lapply(rs, function(r) r$table[action == "downweight", .(term, factor)]))
+  if (!nrow(d)) return(numeric()); d <- d[, .(factor = min(factor)), by = term]; setNames(d$factor, d$term)
 }
 
 # negative evidence of a rung: (code, div, text_<key>) in the positive table's code order, the negative layers' texts
@@ -318,10 +343,10 @@ register_layer_method <- function(id, label, spec) {
       lv <- layer_levels(cfg, spec); w <- hier_weights(spec$hier, length(lv), cfg$enrich$hierarchy_custom)
       return(.cosine_hier_fit(train_docs, lv, w, cfg, key))
     }
-    tab <- layer_compose(cfg, spec)
+    tab <- layer_compose(cfg, spec); tf <- attr(tab, "term_factor")
     if (!is.null(spec$neg)) tab$neg_text <- layer_compose_neg(cfg, spec, pos = tab)[[paste0("text_", key)]]
     if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
-    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab)
+    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab, term_factor = tf)
       if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
   }
   # data terms are learned from train LABELS (and the embedding layer selects among them): such a rung is supervised

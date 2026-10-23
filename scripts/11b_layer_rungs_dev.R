@@ -51,11 +51,18 @@ for (id in names(variants)) { t <- proc.time()[["elapsed"]]; m <- get_method(var
   res[[id]] <- as.list(fast_weighted_metrics(dd[[id]][true %in% valid_div], valid_div)); res[[id]]$abstain <- mean(is.na(dd[[id]]$pred1))
   res[[id]]$acc_seen <- dd[[id]][seen_in_train == TRUE, mean(hit1)]; res[[id]]$acc_unseen <- dd[[id]][seen_in_train == FALSE, mean(hit1)]
   log_stage(run, id, proc.time()[["elapsed"]] - t) }
+# watched classes (--watch 64,68): predicted vs true share, the confusions between them, and the top-5 confused pairs
+watch <- strsplit(flag("watch", ""), ",")[[1]]
+attract <- lapply(dd, function(d) { d <- d[true %in% valid_div]
+  sh <- rbindlist(lapply(watch, function(k) data.table(class = k, true_share = mean(d$true == k), pred_share = mean(d$pred1 %in% k), recall = d[true == k, mean(hit1)])))
+  pr <- CJ(true = watch, pred = watch)[true != pred][, n := mapply(function(a, b) d[true == a & pred1 %in% b, .N], true, pred)]
+  top <- d[!is.na(pred1) & pred1 != true, .N, by = .(true, pred = pred1)][order(-N, true, pred, method = "radix")][1:5]
+  list(shares = sh, pairs = pr, top_confusions = top) })
 pairs <- lapply(setdiff(names(variants), baseline), function(id) {
   x <- lapply(c("accuracy", "macro_f1"), function(mt) paired_bootstrap(dd[[id]], dd[[baseline]], mt, valid_div, B = B, seed = cfg$bootstrap$seed %||% 1L))
   data.table(rung = id, vs = baseline, metric = c("accuracy", "macro_f1"), diff = sapply(x, `[[`, "estimate"), lo = sapply(x, `[[`, "ci_lo"), hi = sapply(x, `[[`, "ci_hi")) })
 pairs <- rbindlist(pairs)
-jsonlite::write_json(list(n_dev = nrow(dev), n_core = nrow(core), sample = sample_n, metrics = res, layers = lapply(cfg$.layers, function(x) list(version = x$version %||% NA, seen = isTRUE(x$seen)))),
+jsonlite::write_json(list(n_dev = nrow(dev), n_core = nrow(core), sample = sample_n, metrics = res, watch = if (length(watch)) attract, layers = lapply(cfg$.layers, function(x) list(version = x$version %||% NA, seen = isTRUE(x$seen)))),
                      file.path(run$dir, "dev_metrics.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
 jsonlite::write_json(pairs, file.path(run$dir, "paired.json"), pretty = TRUE, digits = NA)
 finish_run(run, list(scope = "dev", n_dev = nrow(dev)))
@@ -63,4 +70,7 @@ cat(sprintf("dev n=%d (core n=%d)%s\n", nrow(dev), nrow(core), if (full) "" else
 cat(sprintf("seen share (dev text in the train core): %.4f\n", mean(meta$seen_in_train)))
 for (id in names(res)) cat(sprintf("%-40s acc %.4f  top5 %.4f  macroF1 %.4f  abstain %.4f  acc seen %.4f  unseen %.4f\n", id, res[[id]]$accuracy, res[[id]]$top5, res[[id]]$macro_f1, res[[id]]$abstain, res[[id]]$acc_seen, res[[id]]$acc_unseen))
 print(pairs[, .(rung, metric, diff = round(diff, 4), lo = round(lo, 4), hi = round(hi, 4))])
+if (length(watch)) for (id in names(attract)) { a <- attract[[id]]
+  cat(sprintf("%-40s %s | %s | top: %s\n", id, paste(sprintf("%s true %.4f pred %.4f rec %.3f", a$shares$class, a$shares$true_share, a$shares$pred_share, a$shares$recall), collapse = "; "),
+              paste(sprintf("%s>%s %d", a$pairs$true, a$pairs$pred, a$pairs$n), collapse = " "), paste(sprintf("%s>%s %d", a$top_confusions$true, a$top_confusions$pred, a$top_confusions$N), collapse = ", "))) }
 cat("run:", run$dir, "\n")

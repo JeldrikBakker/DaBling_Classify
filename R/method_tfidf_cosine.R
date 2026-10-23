@@ -84,7 +84,7 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
 #      `tok` is the tokenizer (word_tokenizer by default; a stemming tokenizer for the
 #      stemmed variant); it is applied identically to documents, code titles and stopwords.
 .cosine_maxcode_fit <- function(train_docs, class_text, cfg, variant_key = proj_default_variant_key(cfg),
-                                tok = txt_tokenizer(proj_text_locale(cfg)), codes = cfg$.class_codes) {
+                                tok = txt_tokenizer(proj_text_locale(cfg)), codes = cfg$.class_codes, term_factor = NULL) {
   cc <- codes
   if (is.null(cc)) stop("maxcode method requires a code-title table (cfg$.class_codes / .class_codes_notes)")
   ctext <- cc[[paste0("text_", variant_key)]]
@@ -102,6 +102,12 @@ suppressMessages({library(text2vec); library(Matrix); library(data.table); libra
   tfidf <- TfIdf$new(); fit_transform(create_dtm(it_fit, vectorizer), tfidf)
   Bcode <- .l2_rows(transform(create_dtm(
              itoken(ctext, tokenizer = tok, progressbar = FALSE), vectorizer), tfidf))
+  # overlap resolution (task 11 part C): down-weighted words scale their (tokenized) columns, then rows are re-normalised
+  if (length(term_factor)) {
+    tt <- tok(names(term_factor)); f <- rep(unname(term_factor), lengths(tt)); tt <- unlist(tt)
+    cf <- tapply(f, tt, min); j <- match(names(cf), colnames(Bcode)); ok <- !is.na(j)
+    w <- rep(1, ncol(Bcode)); w[j[ok]] <- cf[ok]; Bcode <- .l2_rows(Bcode %*% Matrix::Diagonal(x = w))
+  }
   # negative evidence (task 11 part B): the codes' negative texts in the SAME space (vocabulary and IDF from train +
   # positive texts only, so weight 0 is the positive rung exactly); a code without negative text has a zero row
   Bneg <- if (!is.null(cc$neg_text)) .l2_rows(transform(create_dtm(
@@ -161,6 +167,8 @@ RUNGS_B_LABELS <- c(M1_dt_maxcode = "+ data terms", M1_notes_incl_dt_maxcode = "
                     M1_nb_hier_equal = "Title similarity, hierarchy weights equal", M1_nb_hier_123 = "Title similarity, hierarchy weights 1-2-3",
                     M1_nb_hier_248 = "Title similarity, hierarchy weights 2-4-8")
 for (.id in names(RUNGS_B)) register_layer_method(.id, RUNGS_B_LABELS[[.id]], RUNGS_B[[.id]])
+RUNGS_C_LABELS <- c(M2a_kw_drop_maxcode = "+ LLM keywords, shared words dropped", M2a_kw_down_maxcode = "+ LLM keywords, shared words down-weighted (1/classes)")
+for (.id in names(RUNGS_C)) register_layer_method(.id, RUNGS_C_LABELS[[.id]], RUNGS_C[[.id]])
 rm(.id)
 declare_methods(c("M1_nb", "M1_en", "M1_nb_maxcode", "M1_stem_maxcode", "M1_notes_maxcode", "M1_notes_incl_maxcode",
                   "M2a_kw_maxcode", "M2a_full_maxcode", "M1_notes_incl_neg_maxcode", "M2a_full_neg_maxcode",
@@ -170,3 +178,4 @@ declare_methods(c("M1_dt_maxcode", "M1_notes_incl_dt_maxcode"), files = c("layer
                 packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))
 declare_methods("M1_emb_maxcode", files = c("layers.R", "data_terms.R", "layers_embed.R", "method_tfidf_cosine.R"),
                 packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest"))
+declare_methods(names(RUNGS_C), files = c("layers.R", "overlap.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest", "jsonlite"))

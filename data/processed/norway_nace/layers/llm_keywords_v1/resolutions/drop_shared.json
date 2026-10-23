@@ -1,0 +1,9053 @@
+{
+  "layer": "llm_keywords",
+  "version": 1,
+  "name": "drop_shared",
+  "rule": "drop_shared (pre-declared, task 11 part C)",
+  "by": "task 11 part C",
+  "created": "2026-10-23 04:16:50",
+  "counts": {
+    "keep": 0,
+    "drop": 1506,
+    "downweight": 0,
+    "llm_assign": 0
+  },
+  "sha256": "54ea084b6d5bd560d6704efaa4f68769af99d88efd002ed5e884c883701ca451",
+  "table": [
+    {
+      "term": "produksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formidling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drift",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industriell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nettsteder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "produkter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bearbeiding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industrielle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "materialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "salg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vedlikehold",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "via",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektriske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rådgivning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "medisinsk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "private",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avfall",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "barn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bedrifter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "båter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "distribusjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "maskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "møbler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stoffer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "behandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eldre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektroniske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flytende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lagring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "medisinske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "offentlige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "personlig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skip",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "systemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utvikling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vann",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "aktiviteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "andre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "apparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "deler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "digitale",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektrisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formål",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "glass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "installasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjemisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøretøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metall",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "papir",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rengjøring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesialisert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støtte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "teknisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bøker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formidlingstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjemiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommunikasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "komponenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "luftfartøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lyd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "maling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "medier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorvogner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "personer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "planter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plast",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "programvare",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "radio",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesialiserte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesielle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilbud",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "aviser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "data",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "datamaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dører",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektronikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "etterbehandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fly",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forbruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gebyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "handel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjemmet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "keramikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontorutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorsykler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "olje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "overflatebehandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plattformer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prosesser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "smykker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sortering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "telefon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tepper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tidsskrifter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilbehør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "toalettartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vei",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "verktøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "virksomheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "voksne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "økonomisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "annonseplass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bearbeidet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "behov",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "butikker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggematerialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggeprosjekt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bånd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drikker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drikkevarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eiendom",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "energi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fabrikker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fritidsaktiviteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frukt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjødsel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gruvedrift",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grønnsaker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjelp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjem",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsapparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "håndverktøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industriutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "instrumenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jordbruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jordbruksmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kanaler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klokker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konstruksjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontraktbasis",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kundekontakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunstig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lastebiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "levering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "midler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mineraler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "montering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "musikkinstrumenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "naturlige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nettverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "optisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pelsskinn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plattform",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "post",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "provisjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reparasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rom",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sanitærutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sikkerhetsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sko",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skotøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sosiale",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spill",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "steder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "termisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trykte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "under",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utleie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varme",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vaskemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "virksomhet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "væske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "administrasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "aktivitet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggsarbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "annet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "automatiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avfallshåndtering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "batterier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "belegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bestikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biodrivstoff",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blanding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bobiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boliger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "broer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggearbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggevarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "digital",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "edelmetaller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "egen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elsykler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "emballasje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "farmasøytiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fartøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fast",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fliser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fotografisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fottøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fritidsbåter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "funksjonsnedsettelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fysisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fôr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjenstander",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "godstransport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gulv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gulvbelegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gummi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husdyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "idrettsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industrien",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "infrastruktur",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innspilte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "institusjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "internett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "karosseri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjeler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjæledyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøkkenutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøtt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kondensatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konservering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontormøbler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kraner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kull",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kundeservice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunstige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunstverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lakk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lakkering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbruksmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ledningsnett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leire",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lydbøker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matlaging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mekanisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mekaniske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallbearbeiding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metaller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallprodukt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorkjøretøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "musikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nåler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "næringsmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "offentlig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oljer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppdrag",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppfølging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "opptak",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "optiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "overføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pakking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "polering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "privat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rehabilitering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "restauranter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "råvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rørledninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "salgs",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sigaretter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skinn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skodder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skogbruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sliping",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sparkesykler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesifikke",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stein",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sveising",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykehus",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "syntetiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tang",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tapet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstilvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenesteleverandør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "traktorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transformatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tørking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ulike",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utenfor",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utstillinger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmepumper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vedlikeholdstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vegetabilsk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vegne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "veiledning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "video",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videospill",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vinduer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vogner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "våpen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "alger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "alkoholfrie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "alkoholholdige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "allmennheten",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ammunisjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggsvirksomhet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "annen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ansatte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arbeidsklær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arrangementer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arrangementsservice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "artikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "badekar",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "beholdere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "belagt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "belysningsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bensin",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "betong",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biltilbehør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bistand",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blomster",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bløtdyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brakker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brannalarm",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brannforebyggende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brensel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brukte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "butikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygge",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggeplasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggeutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "campingutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "campingvogner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "datamaskinutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dekk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dekorativ",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diagnostikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "digitalisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drikke",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "droner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dyrking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eiendommer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektrisitetsproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elver",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "emballasjeartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "faglig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "familier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "farging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "farmasøytisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "faste",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "filmproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjernsyn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjørfe",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flasker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flyplass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forbehandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "form",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formidlingstjeneste",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forskning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fritid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frø",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "funksjonsnedsatte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fyringsolje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fysiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gardiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "garn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gassproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "generatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjenvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gods",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gravering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gressklippere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grønne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grønnsaksjuice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gulvtepper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hage",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "halvfabrikater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hansker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helsestøtte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "historiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjemmeboende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hoverboard",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hunder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsredskaper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hyller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industrianlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industribygg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "informasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innhold",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innsamling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "interiør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "internasjonalt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "isolasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jern",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernbane",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jord",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kabler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kaffe",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kikkerter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjemikalier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøleutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøttvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klokke",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klokkeremmer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "knusing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konserter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konserverte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontorartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontormaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontrollutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kopimaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kork",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunst",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "laminert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "laminerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "land",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "last",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lastebil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ledninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "legemidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leiligheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leketøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "likvifaksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "linser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "logistikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lokaler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lys",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lærvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "løfteutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "malm",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "markedsføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "maskinverktøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "massasje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "materiale",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "materiell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matindustri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matlevering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "megling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "melk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallplater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "midlertidige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "militær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "militære",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mobiltelefoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "modemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mopeder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorvogn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "murstein",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "måleinstrumenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "naturlig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nøtter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "omsorg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "omsorgstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppvarming",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "organisasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "overnatting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pakker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "paller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pansret",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "papirer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "parfyme",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "passasjerer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "passasjertransport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pellets",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "persienner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "personbiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "personell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "personlige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "planlegging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "planting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "praktisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prefabrikerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prefabrikkerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "presenninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "psykiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "påfylling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "raffinering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "regulering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rengjøringsmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rensing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "romfartøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "saging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "salt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "samarbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "selskaper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sengetøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sertifisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sjøfart",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skillevegger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skilpadder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skilt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skjæring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skogbruksmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skoler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrivere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "slips",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "snegler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "solcellepaneler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sosial",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sosialtjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "soveposer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsklær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "steinbearbeiding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stoff",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stolper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stålkonstruksjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støtteaktiviteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sukkervarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "svømmebasseng",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sølv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tak",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "teknologi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstilfibre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstilmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "telt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "testing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilhenger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilhengere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilknyttede",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilpasset",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjeneste",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenestekontakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "toaletter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tobakk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tobakksvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transportmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "treningssenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "treverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trær",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tårn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tørkede",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tørketromler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tørre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ubearbeidet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "undersøkelser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "uniformer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "urter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utstilling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannforsyning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmeanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmeapparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmeproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vasker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vasking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vegetabilske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "veioppføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ventilasjonsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vin",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vinylgulv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "yachter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "abonnement",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "agent",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "akademisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "akkumulatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "alkoholproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "alternative",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "aluminium",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "amatører",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ambulanser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "amfibiekjøretøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "analyse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggsformål",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggsmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggsprosjekter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anleggstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "anvendelser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "apotek",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "apotekvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "applikasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arbeidstakere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arkeologiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arkitektonisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arkivering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "aromatiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "arrangementstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "audiovisuell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "automatisert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avanserte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avfallslagring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avfallsmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avfallssortering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avgrading",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avispapir",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avisproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avløpsrenseanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "avsalting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "babyutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bakervarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bakverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bakverkvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "baner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "barnehage",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "barnevogn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "barns",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "basert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "beholder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "belagte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "belysning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "besetning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "beskyttelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "beskyttelsesutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bestilling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "besøkende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bijouteri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bildele",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bilder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bilseter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bilvask",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bilverksteder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biobrensel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biobrenselproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biologiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "biomasse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blader",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bleking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blokkjedeteknologi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blomsterforretning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blomsterhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bly",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "blyanter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bokhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boks",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bolig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boligtilskudd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "boller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bord",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "botilbud",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brannslukking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bred",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bredt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bremser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brenselceller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bretting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brettspill",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "briketter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "briller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brotsjing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brudekjoler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brukere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brytere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bryting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brød",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "brønner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bukser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bukseseler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "buss",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "busser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggeløsninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggeprosjekter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggevirksomhet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggfag",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggindustri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "byggprosjekter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bygningssystemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "båtmotorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "bærbare",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "campingvogn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "charcuterie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "clutcher",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "daglig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dagtilbud",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dampenheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dampgeneratorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dampsamlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dans",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dataoverføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dataterminaler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "datatjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dekketøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dekorasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "del",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "deponering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "desentralisert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "design",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "desinfisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "destillasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "destillert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "detaljhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diagnose",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diagnostisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diagnostiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diesel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "diettmat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drenering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drikkevareforretning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drivstoff",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "drivstoffhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dvd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dyrehold",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "dørproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "edelstener",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "egg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eggprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eiendeler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eiendomsdrift",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eiendomstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "eksplosiver",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ekstrakter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektrisitet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektrokardiografer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektromedisinsk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektronisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "elektroterapeutisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "emballasjevarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "endoskopiutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "energiforsyning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "energilagring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "energiutvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "enheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "enkeltpersoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "etylalkohol",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fabrikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fabrikkombygging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "faciliteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fakturering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fangst",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fargestoffer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fasader",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ferdige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ferdiglagde",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ferdigmat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ferdigplen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ferdigstilling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "festartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fettstoffer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fibre",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "filamentgarn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "film",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "filmer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "finans",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "finansiell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "finansielle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "finansieringsvirksomhet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fiskeprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjerning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjernstyrte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjernsynsproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjærer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjørfeholdsmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fjørfekjøtt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flaske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flaskevann",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fletter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flykomponenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flyleie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flymotorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "flytransport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fokus",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fond",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forbindelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forbindelser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fordeling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formgivning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "formidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fornybar",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forretningsformål",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsegling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikringsmarked",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikringsoppgjør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikringspolis",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikringsselskap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsikringsvirksomhet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forsyning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "forvaltning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fossilt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fremstilling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fresere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "freske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frisør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fritidsbåt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fritidsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frittstående",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frosne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frukthandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fruktjuice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fruktsaft",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "frysing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fugler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fyringsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fôrvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "fører",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gassdistribusjonssystemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gasslevering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gassrør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gassrørledning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gassutvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "generell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "generelle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "geofysiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "geologiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "geotermisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gips",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "girkasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjenbruk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjenvunnet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjæring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gjødselspredere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "glasspaneler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "glassvare",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "glassvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "glimmer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grafisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gravemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grunnleggende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "grusproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gruver",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gull",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "gummirør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hageutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hamp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "handelsplattform",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "handels中介",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hav",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "heiser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "heklede",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hele",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helsehjelp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helsepersonell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helsestasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "helsetjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjelmer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjemløse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjemmepleie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hjemmetjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hodetelefoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hogging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "homogenisert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "homogeniserte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "homøopati",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "homøopatiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "honorarbasis",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hotel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hotell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hoteller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hovedledninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "huder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hund",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husdyrfôr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husdyrhold",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsarbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsgjenstander",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "husholdningsverktøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hydraulisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hydrauliske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hydrogen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hydrogenproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hygienisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hånddrevne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "håndverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "hæler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "høreapparat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "høvling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "idrettsaktiviteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ikt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "immateriell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "impregnering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industribygninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industrimaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industriområder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "industriprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "informasjonsservice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "informasjonssøk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ingeniørarbeid",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ingredienser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innhøsting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innmat",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innmatforhandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innredningsvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innsjøer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "innvendig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "insekter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "installasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "instrumentpaneler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "integrerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "interaktive",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "internasjonal",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "investering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "investeringsfond",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "investeringsselskap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "isolatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "isolering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "isoleringsmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "isproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernbanemateriell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernbanestasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernbanevogner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernholdige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jernproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jordbehandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "joysticker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "juice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "juiceproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "juridisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "jute",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kabel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kabelbane",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kabelproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kabelsett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kaffemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kaker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kalkstein",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kamera",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kanoer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kantiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kar",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "karbonisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "karuseller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kassaapparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kategorier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "katter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "keramisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kirurgiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjæledyrforhandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjæledyrforretning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjæledyrhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøkken",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøkkenredskaper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøleapparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøleskap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøpesenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøttforhandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøttproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kjøttprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klimaanleggsmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kloakkanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kloakkslam",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "klærhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kobbermalm",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kobling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "koblinger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "koblingsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kollektiv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kollektive",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommerciell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommersielle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonsenheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kommunikasjonskampanjer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kompressorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "komprimert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konditorvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konfekt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konsentrater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konserveringsmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konstruksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konsulent",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konsultasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "konsum",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontraktbasert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kontrollsystemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kopiering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "korn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "korsetter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kort",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kortere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetikk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetikkforhandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetikkhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetikklevering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosmetolog",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kost",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kosttilskudd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kraft",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kraftnett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kraftoverføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kraftproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kretser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kretskort",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "krydder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "krydderproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "krydderprodukt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kryptovaluta",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kryptovalutahandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kryptovalutamegling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kullbryting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kullproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kulturarrangement",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kulturarrangementer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kulturminner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kunde",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kundeanmeldelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kundeprosess",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kvinner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "kvæl",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "laboratorieanalyse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "laboratorium",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ladestasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ladestasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lager",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lagringsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "laminatgulv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbasert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbruket",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbrukskjemikalier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landbruksutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "landtransport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lasteservice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lasteskip",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lateks",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lav",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leasing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "led",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "leireproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lekeplasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lerret",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lette",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lightere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lim",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lin",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lisens",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "livsstil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lokomotiver",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lotteri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "luftballonger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "luftputefartøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lydisolering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lydopptak",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lydstrømming",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lydstrømningstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lynavledere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "låser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "lærvare",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "løsninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "madrasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "magasiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "magigjenstander",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "malt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "marked",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "masse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "materialgjenvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "matforretning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mediespillere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "meieri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "meierivarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "melkemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "melkproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mellommann",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mengde",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "menn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mennesker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallbeholdere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metalldel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallgjenvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallisert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallkomponenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallkonstruksjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallmalm",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallskrap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallstykke",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallverksted",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "metallverktøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "meteorologiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "midlertidig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mikroskoper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "minimal",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "missiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mobile",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "moduler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "monumentstein",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motersykeldeler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motersykeldelhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motersykelservice",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motersykler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motor",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorgeneratorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "motorvognsdeler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mus",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "musikkproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mynter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "måle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "målere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "måltider",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "møbelproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "møblerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "mønsterskjæring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "naturgass",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "navigasjonsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nettverksdrift",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "non",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nye",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nyhetsartikler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nyhetsutgivelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nytelsesmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "nærings",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "næringsliv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "næringslivet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "off",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "offentlighet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oljeholdig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oljeproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oljeprosessering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oljeutvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ombygging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "områder",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "omsorgspersonell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "operasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "operatør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppdrett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "opplæring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppvarmingsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "oppvarmingsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "organisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ortodontiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ortopediske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "overhaling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "overhetere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ovner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pakke",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pakkemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pakninger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "palliativ",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pannekaker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pansrede",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "papirmasse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "papirvareindustri",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "papirvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "parafin",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "paraplyer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "parasoller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "parker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pasta",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "patent",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pels",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pelsvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "penner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pensjonskasse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "periodiske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "permanent",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pigmenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "piper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pipetobakk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plantebaserte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "planterhandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plantevernmidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastbearbeiding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastbearbeidingsmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastbeholdere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastgulv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastkomponenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "plastproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "platina",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ploger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "polert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "porselen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "porter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "postkort",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "poteter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "preparater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "privatpersoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "problemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "produksjonsanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "profesjonelle",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "program",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prosjektplanlegging",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prøveboring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "prøving",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "psykisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "psykologisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "publikasjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "puffer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pumpestasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "pyrotekniske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "radiatorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rammer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "redskaper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "regionale",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "registrering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "regning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "regnskapsføring",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rehabiliteringstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reiseformidling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reisetilbehør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reisevesker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rekkverk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rekonstruerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "religiøs",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reléer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "renovering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rense",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "representasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "resepsjonstjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reservasjonsordning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "reservasjonsplattform",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "resirkulering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "resirkulert",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "resirkulerte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rettigheter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "revisjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "road",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "romfartøyreparasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "romfartøyutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rosiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ruller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rullestoler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rulletrapper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rusmiddelproblemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rute",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "rutere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "råmaterialer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "råvareproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "røtter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "røykeprodukter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "røykeutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "røykevarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sager",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "saltet",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "saltlake",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "saltvann",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "samling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sand",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sandblåsing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sanking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "seilbåter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sekundære",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "selvbetjent",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "selvklebende",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sement",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sentralvarmeanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sentrifuger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "service",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "serviser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sider",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sigarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "signalutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sikkerhetssystemer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "silisiumholdige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sivil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sjåfør",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sjømatforhandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skader",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skala",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skannere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ski",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skifer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skjermer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skjøting",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skog",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skogen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skolen",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skolisser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrap",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrivemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrivepapir",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrivesaker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skriving",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "skrutrekkere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "slepe",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "slepebåter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "smarttelefoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "smiing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "smøremidler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "smøreolje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "snacks",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "snøfresere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sofaer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "solbriller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sopp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sosialt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "speil",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesialisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesialmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spesialutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spillapp",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spillemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spillplattform",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spirit",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spiselig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "spiselige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsarrangement",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsarrangementer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sportsfottøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sporvei",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stands",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stasjonære",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "steinbrudd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "steinproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "steintøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stekepanner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stempler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stener",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sterilisering",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stillaser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stoler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stor",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stort",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stridskjøretøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strikkede",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strikkemaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strikket",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strålebehandling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strålingsdetektorer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strålingsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strøm",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strømfordeling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "strømper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "studenter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "studio",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stykker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stål",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stålplater",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "stålproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støping",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støtdempere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støttefunksjoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "støvler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sukker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "supermarked",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "svamper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "svovelkis",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykehussenger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykepleie",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykepleier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sykepleietjenester",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "symaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "syntetisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "syrer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sytråd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "såmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "særskilte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "sølvvarer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "takrenner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tanker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tankskip",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tankvogn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tastaturer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tavler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "teaterproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekniske",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstilfiber",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tekstilproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "telefoner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "telekommunikasjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "teoretisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "terapi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "testutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilkobling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tilpasning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tiltak",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenesteforhandlinger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenestekontrakt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenesteleverandørformidling",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tjenesteprosjekt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "toalettsaker",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tobakkshandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tobakkshandlere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tog",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "torv",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "torvprodukt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transportbånd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transportformål",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transportutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "transportvogn",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trapper",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "treavfall",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trebearbeiding",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tredjepart",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tredjeparts",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trekasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trekk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trepaller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "treproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trikotasje",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trolleybuss",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trukket",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trykk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trykkfarger",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trykking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trykkmaskiner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tråd",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trådløs",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trådproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "trøfler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "turbuss",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "turisme",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "turister",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "turistguide",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tyggetobakk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tynning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tømmer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tønner",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "tørket",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "uinnspilte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ull",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ultralydutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "underholdning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "underholdningsarrangement",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "undertøy",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "unge",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "urkasser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utdanning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utdanningsstøtte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utdanningssystem",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utendørs",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utforming",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utgivelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utgivelser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utlån",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utpakking",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utvendig",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utvidelse",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utviklingshemming",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "utvinning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "valser",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannanlegg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannforsyningssystem",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannkraft",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannledningsnett",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vanntransport",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannvei",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vannveier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varehandel",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varepalette",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vareutvalg",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmeutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "varmevekslere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vask",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vatt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "veggbekledning",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "veier",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "veiinfrastruktur",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vekst",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "velferdsprogrammer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ventilasjonskanaler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ventilasjonsutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "ventiler",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "verdipapirfond",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "verktøyproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vest",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vevde",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videokameraer",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videoopptak",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videoproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videospillere",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videospillkonsoller",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "videoutstyr",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vifter",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vilt",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vindu",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vinduproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vinproduksjon",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "visuell",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "vitenskapelige",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "voksing",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "våte",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "white",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "åpne",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "økologisk",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    },
+    {
+      "term": "økonomi",
+      "action": "drop",
+      "factor": null,
+      "class": null
+    }
+  ]
+}
