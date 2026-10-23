@@ -18,8 +18,14 @@
   },
   "weight": 1,
   "declares": {
-    "files": ["layers.R", "classification.R"],
-    "packages": ["data.table", "jsonlite"]
+    "files": [
+      "layers.R",
+      "classification.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
   },
   "content_sha256": "989b9f8d7d9b94277cce9976f9beb7ec3638978de0018664f0a09ba9377d9cb0",
   "n_codes": 623,
@@ -173,6 +179,7 @@
     "seen": false,
     "seen_by": null,
     "seen_at": null,
-    "seen_basis": null
+    "seen_basis": null,
+    "review": "not seen (reviewer, 2026-10-24): abbreviated shortName titles; superseded by v2 (full Klass names)"
   }
 }

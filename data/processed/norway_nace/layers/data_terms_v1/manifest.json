@@ -28,8 +28,16 @@
   },
   "weight": 1,
   "declares": {
-    "files": ["layers.R", "data_terms.R"],
-    "packages": ["data.table", "Matrix", "text2vec", "stopwords"]
+    "files": [
+      "layers.R",
+      "data_terms.R"
+    ],
+    "packages": [
+      "data.table",
+      "Matrix",
+      "text2vec",
+      "stopwords"
+    ]
   },
   "content_sha256": "5e42a3260f86465faa3b712d4d7d0393e16e8160ca693c169d16ecd38721fb29",
   "n_codes": 623,
@@ -180,9 +188,9 @@
         "after": "import engroshandel handel eksport salg agenturvirksomhet agentur utstyr engros distribusjon produkter vin agenturhandel importere alkoholholdige service drikkevarer byggevarer videresalg engrossalg maskiner tekstiler fisk matvarer handelsvirksomhet"
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-10-24)",
+    "seen_at": "2026-10-23 03:21:49",
+    "seen_basis": "20 examples reviewed (docs/task11_partB_layer_examples.md); known property: statute/boilerplate words in some classes (36, 84, 66, 58, 21), no stopword list"
   }
 }

@@ -172,9 +172,9 @@
         "after": "undervisning som fører til formell kvalifikasjon; utdanning i fremmedspråk; formidlingsaktiviteter; videregående opplæring; høyere utdanning"
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-10-24)",
+    "seen_at": "2026-10-23 03:21:49",
+    "seen_basis": "examples reviewed; v0.3 restricts exclusions to real neighbouring codes"
   }
 }

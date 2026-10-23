@@ -66,9 +66,12 @@ test_that("layers are versioned and never overwritten; a run refuses a layer tha
 test_that("the stored Norwegian layers: manifests tracked with provenance, the ladder's layers seen, negative layers not", {
   d <- file.path(root, "data", "processed", "norway_nace", "layers"); skip_if_not(dir.exists(d), "Norwegian layers not stored")
   m <- lapply(list.files(d, pattern = "manifest.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json)
-  ids <- vapply(m, `[[`, "", "id"); seen <- setNames(vapply(m, function(x) isTRUE(x$inspection$seen), TRUE), ids)
-  expect_true(all(seen[c("titles.nb", "titles.en", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical")]))
-  expect_false(any(seen[c("notes_excludes", "llm_excluded")]))
+  ids <- vapply(m, function(x) sprintf("%s_v%s", x$id, x$version), ""); seen <- setNames(vapply(m, function(x) isTRUE(x$inspection$seen), TRUE), ids)
+  expect_true(all(seen[c("titles.nb_v1", "titles.en_v1", "notes_full_legacy_v1", "notes_includes_v1", "llm_keywords_v1", "llm_typical_v1")]))
+  # part B review (2026-10-24): the new layers seen, except the superseded versions
+  expect_true(all(seen[c("data_terms_v1", "titles_top.nb_v2", "notes_excludes_v2", "llm_excluded_v1", "embeddings_v1")]))
+  expect_false(any(seen[c("notes_excludes_v1", "titles_top.nb_v1")]))
+  ids <- vapply(m, `[[`, "", "id")
   kw <- m[[which(ids == "llm_keywords")]]; expect_equal(kw$cost$calls, 623L); expect_match(kw$inspection$seen_basis, "task05_class_enrichment_examples")
   expect_true(isTRUE(m[[which(ids == "notes_full_legacy")]]$legacy))
 })

@@ -154,3 +154,8 @@ test_that("provider resolution: 'openai' never takes the openai_compat block by 
   p <- llm_resolve(cfg); expect_identical(p$base_url, "https://api.openai.com/v1"); expect_null(p$key_env)
   cfg$llm[["openai"]] <- list(api_key_env = "OPENAI_API_KEY"); expect_identical(llm_resolve(cfg)$key_env, "OPENAI_API_KEY")
 })
+
+test_that("rungs that use label-derived layers are supervised (needs_labels); the ladder stays label-free", {
+  for (id in c("M1_dt_maxcode", "M1_notes_incl_dt_maxcode", "M1_emb_maxcode")) expect_true(get_method(id)$needs_labels, info = id)
+  for (id in c(names(LADDER), "M1_notes_incl_neg_maxcode", "M2a_full_neg_maxcode", "M1_nb_hier_123")) expect_false(get_method(id)$needs_labels, info = id)
+})

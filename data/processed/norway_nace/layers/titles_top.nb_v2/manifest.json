@@ -1,0 +1,184 @@
+{
+  "id": "titles_top.nb",
+  "kind": "titles_top",
+  "key": "nb",
+  "version": 2,
+  "created": "2026-10-23 03:21:29",
+  "source": {
+    "type": "skeleton top level",
+    "level": "division",
+    "title_source": "klass snapshot"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": [
+      "layers.R",
+      "classification.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
+  },
+  "content_sha256": "fddbd1996a4c1ed78fef5eb1078111176cd499d8b4c9ef3fdd6762a00020fa65",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": false,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 1,
+      "language": {
+        "match_share": 0.365,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        3,
+        6,
+        10
+      ],
+      "codes_repeating_a_term": 37,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 33,
+      "top_shared": [
+        {
+          "term": "produksjon",
+          "n_classes": 21
+        },
+        {
+          "term": "tjenester",
+          "n_classes": 8
+        },
+        {
+          "term": "andre",
+          "n_classes": 7
+        },
+        {
+          "term": "tilknyttet",
+          "n_classes": 7
+        },
+        {
+          "term": "annen",
+          "n_classes": 4
+        }
+      ],
+      "codes_with_excluded_terms": 36
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "Produksjon av kjemikalier og kjemiske produkter"
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "Veterinærtjenester"
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "Finansieringsvirksomhet og kollektive investeringsfond"
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "Anleggsvirksomhet"
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "Reparasjon, vedlikehold og installasjon av maskiner og utstyr"
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "Produksjon av metallvarer, unntatt maskiner og utstyr"
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "Spesialisert bygge- og anleggsvirksomhet"
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "Sports-, fornøyelses- og fritidsaktiviteter"
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "Forsyning av elektrisitet, gass, damp og kjøleluft"
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "Arkitektvirksomhet og teknisk konsulentvirksomhet, og teknisk prøving og analyse"
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": "Engroshandel"
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "Lotteri- og gamblingvirksomhet"
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "Utvinning av råolje og naturgass"
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": "Produksjon av trelast og varer av tre, kork, strå og flettematerialer, unntatt møbler"
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "Eiendomsvirksomhet"
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "Detaljhandel"
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "Aktiviteter i medlemsorganisasjoner"
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "Engroshandel"
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": "Reparasjon og vedlikehold av datamaskiner, husholdningsvarer, varer til personlig bruk og motorvogner og motorsykler"
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "Undervisning"
+      }
+    ],
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-10-24)",
+    "seen_at": "2026-10-23 03:21:49",
+    "seen_basis": "v1 not seen (abbreviated shortName); v2 uses the full Klass names (title_snapshot.name_field: name)"
+  }
+}

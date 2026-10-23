@@ -1,0 +1,184 @@
+{
+  "id": "notes_excludes",
+  "kind": "notes_excludes",
+  "key": "nb",
+  "version": 2,
+  "created": "2026-10-23 03:21:30",
+  "source": {
+    "type": "klass notes",
+    "file": "data/raw/klass/sn2025_v3218_nb.json",
+    "sha256": "9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd",
+    "rule": "ancestor-filled; includes/excludes split at the excludes heading (D-B12(3))"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": [
+      "layers.R",
+      "klass_notes.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
+  },
+  "content_sha256": "bb6797d3d45b80faf94b12f04781a9d5a8663f386cde95c37c19980a3ce9f8cb",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": true,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 66,
+      "language": {
+        "match_share": 0.02,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        33,
+        89.8000000000001,
+        270
+      ],
+      "codes_repeating_a_term": 520,
+      "codes_in_text": 553,
+      "classification_terms_in_text": 0,
+      "shared_terms": 1347,
+      "top_shared": [
+        {
+          "term": "grupperes",
+          "n_classes": 85
+        },
+        {
+          "term": "under",
+          "n_classes": 84
+        },
+        {
+          "term": "andre",
+          "n_classes": 67
+        },
+        {
+          "term": "annet",
+          "n_classes": 61
+        },
+        {
+          "term": "nevnt",
+          "n_classes": 57
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "Produksjon av gjødsel og nitrogenforbindelser grupperes under 20.15 Produksjon av gjødsel og nitrogenforbindelser."
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "Drift av pensjonater for husdyr uten veterinærbehandling grupperes under 01.62 Tjenester tilknyttet husdyrhold. Saueklipping grupperes under 01.62 Tjenester tilknyttet husdyrhold. Testing av husdyr (husdyrkontroll), gjeter- og beitetjenester, kastrering av fjørfe grupperes under 01.62 Tjenester tilknyttet husdyrhold. Inseminasjon av dyr grupperes under 01.62 Tjenester tilknyttet husdyrhold. Testing og kontroll av dyr før slakt i forbindelse med matproduksjon grupperes under 71.20 Teknisk prøving og analyse. Vitenskapelig forskning på dyrs genetikk grupperes under 72.10 Forskning og eksperimentell utvikling innenfor naturvitenskap og teknikk. Drift av pensjonater for kjæledyr og pleie av kjæledyr uten dyrlegebehandling grupperes under 96.99 Andre personlige tjenester ikke nevnt annet sted."
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "Verdipapirfond og alternative investeringsfond (AIF) regulert i lov grupperes under 64.31 Kollektive investeringsfond."
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "Bygging av undervannsrørledninger grupperes under 42.21 Bygging av vann- og kloakkanlegg. Legging av undervannskabler grupperes under 42.22 Bygging av anlegg for elektrisitet og telekommunikasjon. Prosjektledelse knyttet til bygge- og anleggsarbeid grupperes under 71.12 Teknisk konsulentvirksomhet."
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "Restaurering av møbler av den typen som brukes i husholdninger og på kontorer grupperes under 95.24 Reparasjon og vedlikehold av møbler og boliginnredning. Reparasjon av sykler grupperes under 95.29 Reparasjon og vedlikehold av husholdningsvarer og varer til personlig bruk ikke nevnt annet sted. Reparasjon og sying om av klær grupperes under 95.29 Reparasjon og vedlikehold av husholdningsvarer og varer til personlig bruk ikke nevnt annet sted."
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "Aktiviteter utført av hovslagere grupperes under 01.62 Tjenester tilknyttet husdyrhold. Trykking på metaller grupperes under 18.12 Trykking ellers. Metallbelegging av plast grupperes under 22.25 Bearbeiding og etterbehandling av plastprodukter. Kledning av uedle metaller med belegg av sølv, gull eller platina grupperes under 24.41 Produksjon av edelmetaller. Varmebehandling av metaller grupperes under 25.52 Varmebehandling av metaller. Herding av metaller grupperes under 25.52 Varmebehandling av metaller. Maling av metaller på bygninger og konstruksjonsstrukturer grupperes under 43.34 Maler- og glassarbeid. Graveringstjenester som utføres umiddelbart mens kunden venter grupperes under 95.29 Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted."
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "Installasjon av industrimaskiner grupperes under 33.20 Installasjon av industrimaskiner og -utstyr."
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "Transport med taubaner, skiheiser og stolheiser, som kan omfatte preparering av skibakker, grupperes under 49.34 Passasjertransport med kabelbaner og skiheiser. Fisketurer grupperes under 50.10 Sjøfart og kysttrafikk med passasjerer, 50.30 Passasjertransport på elver og innsjøer. Overnattingstilbud i forbindelse med kortere opphold av besøkende i fritidsparker og skogs- og campingplasser grupperes under 55.30 Drift av campingplasser. Drift av campingplasser, camping for jakt- og fisketurer grupperes under 55.30 Drift av campingplasser. Mobile mattilbud grupperes under 56.12 Drift av mobile serveringssteder. Aktiviteter utført av sikkerhetspersonell ved arrangementer, konserter, messer og utstillinger grupperes under 80.01 Etterforskningstjenester og private vakttjenester. Organisering av konferanser, kongresser og handelsmesser grupperes under 82.30 Kongress-, messe- og utstillingsvirksomhet. Levering av tjenester til messer, arrangementer og utstilling, som en del av politiets tjenester grupperes under 84.24 Aktiviteter utført av politi- og påtalemyndighet. Teater- og sirkusgrupper grupperes under 90.20 Utøvende kunstnerisk virksomhet og underholdningsvirksomhet. Drift av kunstfasiliteter, f.eks. konsertsaler, teatre, musikklubber og lignende lokaler for live-opptredener, grupperes under 90.31 Drift av lokaler tilknyttet kunstnerisk virksomhet og underholdningsvirksomhet. Teknisk planlegging, leveranse, rigging og drift av audiovisuelt utstyr og spesialeffekter knyttet til organisering av kunstneriske arrangementer grupperes under 90.39 Andre tjenester tilknyttet kunstnerisk virksomhet og underholdningsvirksomhet. Drift av gambling- eller lotterispill grupperes under 92.00 Lotteri- og gamblingvirksomhet. Drift av idrettsanlegg, f.eks. svømmebasseng, skøytebaner, grupperes under 93.11 Drift av idrettsanlegg. Aktiviteter utøvet av vannsportklubber (kanopadling, roing, seiling mv.) grupperes under 93.12 Aktiviteter i idrettslag og -klubber. Aktiviteter utøvet av fornøyelsesparker og temaparker grupperes under 93.21 Drift av fornøyelses- og temaparker."
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "Produksjon av elektrisitet som ikke er konvertert fra lagring grupperes under 35.11 Produksjon av elektrisitet fra ikke-fornybare kilder, 35.12 Produksjon av elektrisitet fra fornybare kilder."
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "Inspeksjoner av luftkanaler, vann- og gassrør, i forbindelse med reparasjon eller installasjon, grupperes under næringshovedområde F Bygge- og anleggsvirksomhet. Stikkprøvetaking og veiing som en del av varehåndtering grupperes under 52.25 Logistikktjenester. Penetrasjonstest av datasystemer, identifisering og korrigering av sårbarheter i datasystemer ved etisk hacking, og cybersikkerhet grupperes under næring 62 Dataprogrammering, konsulentvirksomhet og andre tjenester tilknyttet informasjonsteknologi. Konsulentvirksomhet utført av selskaper eller fagfolk for å få en sertifisering grupperes under 70.20 Bedriftsrådgivning og annen administrativ rådgivning. DNA-sekvensering når formålet er generell forskning på biologiske prosesser grupperes under 72.10 Forskning og eksperimentell utvikling innenfor naturvitenskap og teknikk. Testing av animalske prøver av sanitære årsaker, og ikke i forbindelse med matproduksjon, grupperes under 75.00 Veterinærtjenester. Bildediagnostikk, testing og analyse av medisinske prøver og prøver i forbindelse med tannhelse grupperes under næring 86 Helsetjenester. DNA-sekvensering for å utelukke eller kurere en spesifikk sykdom grupperes under 86.91 Medisinske laboratorietjenester og bildediagnostikk."
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": ""
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "Drift av kortspillklubber, f.eks. bridgeklubber grupperes under 93.12 Aktiviteter i idrettslag og -klubber."
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "Utvinning av kondensater eller NGL (natural gas liquids) grupperes under 06.20 Utvinning av naturgass. Tjenester tilknyttet olje- og gassutvinning grupperes under 09.10 Tjenester tilknyttet utvinning av råolje og naturgass. Olje- og gassundersøkelser grupperes under 09.10 Tjenester tilknyttet utvinning av råolje og naturgass. Produksjon av NGL (natural gas liquids) fra råolje grupperes under 19.20 Produksjon av raffinerte petroleumsprodukter og fossile brenselsprodukter. Produksjon av raffinerte råoljeprodukter grupperes under 19.20 Produksjon av raffinerte petroleumsprodukter og fossile brenselsprodukter. Gjenvinning av flytende oljegasser ved raffinering av olje grupperes under 19.20 Produksjon av raffinerte petroleumsprodukter og fossile brenselsprodukter. Drift av rørledninger grupperes under 49.50 Rørtransport."
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": ""
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "Bygging av boliger og andre bygninger som ikke brukes til beboelse grupperes under næring 41 Oppføring av bygninger. Fullstendig ombygging eller renovering av eksisterende boliger eller andre bygg som involverer flere spesialiserte byggeaktiviteter grupperes under næring 41 Oppføring av bygninger. Maling og glassarbeid som del av vedlikehold grupperes under 43.34 Maler- og glassarbeid. Anleggsarbeid på eiendommen for klargjøring til bygging og tilhørende byggingsarbeid grupperes under næringshovedområde F Bygge- og anleggsvirksomhet. Utvikling av byggeprosjekter for egen regning, dvs. for senere utleie av eiendom, grupperes under 68.20 Utleie av egen eller leid fast eiendom. Arkitektvirksomhet og byggeteknisk konsulentvirksomhet grupperes under 71.1 Arkitektvirksomhet og teknisk konsulentvirksomhet. Levering av prosjektledelsestjenester innenfor arkitektvirksomhet eller ingeniørvirksomhet for byggeprosjekter grupperes under 71.1 Arkitektvirksomhet og teknisk konsulentvirksomhet."
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "Installasjon av elektriske systemer, f.eks. innbruddsalarmer og brannalarmer grupperes under 43.21 Elektrisk installasjonsarbeid. Detaljhandel med elektriske eller elektroniske brannalarmer, sikkerhetssystemer, safer grupperes under 47.52 Detaljhandel med jernvarer, byggevarer, fargevarer og glass. Detaljhandel med solcellepaneler uten installasjon grupperes under 47.52 Detaljhandel med jernvarer, byggevarer, fargevarer og glass. Detaljhandel med gulvfliser av kork grupperes under 47.53 Detaljhandel med tapet, gulvtepper og gulvbelegg. Detaljhandel med gardiner grupperes under 47.53 Detaljhandel med tapet, gulvtepper og gulvbelegg. Detaljhandel med musikkinstrumenter og noter grupperes under 47.69 Detaljhandel med kulturvarer ikke nevnt annet sted. Detaljhandel med antikviteter grupperes under 47.79 Detaljhandel med brukte varer. Detaljhandel med brukte møbler grupperes under 47.79 Detaljhandel med brukte varer."
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "Utdanningstjenester levert av religiøse organisasjoner grupperes under næring 85 Undervisning. Helsetjenester levert av religiøse organisasjoner grupperes under næring 86 Helsetjenester. Sosialtjenester utført av religiøse organisasjoner grupperes under næring 87 Helse- og omsorgstjenester i institusjoner og andre botilbud, 88 Omsorgs- og sosialtjenester uten botilbud."
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "Engroshandel for egen regning grupperes under 46.2-46.9. Kommisjonærvirksomhet der kommisjonærene overtar eierskapet til varene, selv om de handler i en tredjeparts navn, grupperes under 46.2-46.9. Forsikringsagentvirksomhet grupperes under 66.22 Forsikringsformidling. Eiendomsmeglervirksomhet grupperes under 68.31 Eiendomsmegling og andre formidlingstjenester for eiendom."
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": ""
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "Utdanningsaktiviteter på dramaskoler, kunstskoler, skoler som gir undervisning i scenekunst og fotoskoler som leder til en formell kvalifikasjon på videregående eller høyere nivå grupperes under 85.3 Videregående opplæring og 85.40 Undervisning innenfor høyere utdanning. Undervisning i fremmedspråk grupperes under 85.59 Annen undervisning ikke nevnt annet sted. Formidlingsaktiviteter grupperes under 88.99 Andre sosialtjenester uten botilbud ikke nevnt annet sted."
+      }
+    ],
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-10-24)",
+    "seen_at": "2026-10-23 03:21:49",
+    "seen_basis": "examples reviewed on v1; v2 = v1 de-duplicated to one row per code (704 -> 623, title variants)"
+  }
+}

@@ -4,22 +4,62 @@ All comparisons on **dev** (v2 rule 5: explore on dev; the test set is not read,
 distribution over the valid divisions, `activity_purpose` text; fit on the train core of the locked splits (split =
 train, n = 359,559 records); paired, class-stratified bootstrap, B = 1000. Script: `scripts/11b_layer_rungs_dev.R`.
 
-## Status of the part-B rungs on Norway
+## Part-B rungs on Norway — full dev (n = 39,957; train core n = 359,559)
 
-The new layers went through Apply layers and are stored with their inspection (examples:
-`docs/task11_partB_layer_examples.md`), but **none is seen yet**; the seen lock refuses every rung that uses them:
+Layers used (all seen after the chat review of 2026-10-24): `data_terms` v1, `titles_top.nb` v2 (full Klass names),
+`notes_excludes` v2 (one row per code), `llm_excluded` v1, `embeddings` v1. Every row is a paired difference against the
+rung named as baseline, class-stratified bootstrap B = 1000, 95 % percentile CI. "seen" = the dev text occurs in the
+train core (19.7 % of dev).
 
-| rung | uses | state |
-|---|---|---|
-| M1_dt_maxcode, M1_notes_incl_dt_maxcode | `data_terms` v1 | blocked: unseen |
-| M1_notes_incl_neg_maxcode | `notes_excludes` v1 (negative, w = 0.5) | blocked: unseen |
-| M2a_full_neg_maxcode | `notes_excludes` + `llm_excluded` v1 (negative, w = 0.5) | blocked: unseen |
-| M1_nb_hier_equal / _123 / _248 | `titles_top.nb` v1 (Klass snapshot division titles) | blocked: unseen |
-| M1_emb_maxcode | `embeddings` | not built: needs approval of the embedding calls and a reachable provider |
+### Negative evidence (weight sweep on dev)
 
-No paired number for these rungs exists yet. Planned run once seen (one command, sample 10,000 dev then full dev):
-baseline `M1_notes_incl_maxcode` against the negative-evidence rungs with a dev-only weight sweep (0.25, 0.5, 1) and the
-data-terms rungs; baseline `M1_nb` against the three hierarchy rungs.
+| rung | w | accuracy | top-5 | macro-F1 | abstain | Δ accuracy [CI] | Δ macro-F1 [CI] |
+|---|---|---|---|---|---|---|---|
+| M1_notes_incl_maxcode (baseline) | — | 0.3215 | 0.5687 | 0.1968 | 0.0481 | — | — |
+| M1_notes_incl_neg_maxcode (notes excludes) | 0.25 | 0.3158 | 0.5624 | 0.1919 | 0.0481 | −0.0058 [−0.0073, −0.0042] | −0.0049 [−0.0071, −0.0025] |
+| | 0.5 | 0.3107 | 0.5532 | 0.1892 | 0.0482 | −0.0108 [−0.0129, −0.0085] | −0.0076 [−0.0105, −0.0040] |
+| | 1 | 0.2959 | 0.5331 | 0.1784 | 0.0484 | −0.0257 [−0.0285, −0.0227] | −0.0184 [−0.0224, −0.0138] |
+| M2a_full_maxcode (baseline) | — | 0.3657 | 0.6435 | 0.2237 | 0.0419 | — | — |
+| M2a_full_neg_maxcode (notes + LLM excluded) | 0.25 | 0.3585 | 0.6376 | 0.2158 | 0.0420 | −0.0072 [−0.0089, −0.0056] | −0.0079 [−0.0102, −0.0054] |
+| | 0.5 | 0.3506 | 0.6307 | 0.2074 | 0.0421 | −0.0151 [−0.0173, −0.0127] | −0.0163 [−0.0196, −0.0130] |
+| | 1 | 0.3360 | 0.6075 | 0.1961 | 0.0423 | −0.0296 [−0.0327, −0.0268] | −0.0276 [−0.0321, −0.0235] |
+
+**Negative evidence as subtracted cosine hurts, monotonically in w, at every weight tried** (all CIs below 0). The
+abstention rate barely moves. A plausible reason: the excludes name *where else* an activity belongs, in the same
+words as the documents of the class itself (an exclusion "X is classified under 85" shares its words with genuine
+documents of this class that mention X), so subtracting it removes true signal. Not used further; the rungs stay
+registered as a measured negative result.
+
+### Data terms and embeddings (supervised: learned from train labels)
+
+| rung | accuracy | top-5 | macro-F1 | abstain | acc seen | acc unseen | Δ accuracy vs M1_stem [CI] | Δ macro-F1 [CI] |
+|---|---|---|---|---|---|---|---|---|
+| M1_stem_maxcode (baseline) | 0.3338 | 0.5106 | 0.2065 | 0.0774 | 0.4456 | 0.3063 | — | — |
+| M1_dt_maxcode (titles + data terms) | **0.5474** | 0.7828 | 0.3621 | 0.0150 | 0.7509 | 0.4974 | +0.2137 [+0.2094, +0.2185] | +0.1557 [+0.1480, +0.1643] |
+| M1_emb_maxcode (titles + embedding-selected terms) | 0.4524 | 0.6775 | 0.2913 | 0.0257 | 0.6657 | 0.4000 | +0.1187 [+0.1143, +0.1231] | +0.0848 [+0.0775, +0.0932] |
+| M2a_full_maxcode (label-free, for reference) | 0.3657 | 0.6435 | 0.2237 | 0.0419 | 0.4671 | 0.3408 | +0.0319 [+0.0271, +0.0366] | +0.0173 [+0.0109, +0.0239] |
+| M1_notes_incl_dt_maxcode vs M1_notes_incl_maxcode | 0.5056 | 0.7611 | 0.3273 | 0.0105 | | | +0.1840 [+0.1800, +0.1881] | +0.1305 [+0.1236, +0.1377] |
+
+**Checked as leakage first.** The train core holds no dev record (tested); the gain is not memorisation of identical
+texts: on dev texts that do **not** occur in the train core the data-terms rung still gains +19.1 pp (0.497 vs 0.306).
+The layer is 25 discriminative words per class learned from 360k **labelled** records — a supervised signal, so these
+rungs are now registered `needs_labels = TRUE` and belong next to M0b (0.6028 weighted on test) and M3, not in the
+label-free ladder. Compressed to 25 words per class, the labelled data take a cosine rung from 0.33 to 0.55.
+The embedding selection (≈ 15 of the 50 candidates, contrastive) keeps less of that signal (0.45), although it removes
+the statute wording (see the layer examples).
+
+### Hierarchy weights (one vector per class; levels: division title, code titles)
+
+| rung | accuracy | top-5 | macro-F1 | abstain | Δ accuracy vs M1_nb [CI] | Δ macro-F1 [CI] |
+|---|---|---|---|---|---|---|
+| M1_nb (baseline: code titles only) | 0.2702 | 0.4172 | 0.1501 | 0.1249 | — | — |
+| M1_nb_hier_equal (1, 1) | 0.2453 | 0.4007 | 0.1445 | 0.1232 | −0.0249 [−0.0271, −0.0225] | −0.0056 [−0.0099, −0.0015] |
+| M1_nb_hier_123 (1, 2) | 0.2626 | 0.4158 | 0.1522 | 0.1232 | −0.0076 [−0.0094, −0.0057] | +0.0021 [−0.0014, +0.0061] |
+| M1_nb_hier_248 (2, 4) | 0.2626 | 0.4158 | 0.1522 | 0.1232 | identical to 1-2-3 (two levels: same direction) | |
+
+Adding the division title as a weighted top level does not help accuracy; the more weight it gets, the worse.
+Macro-F1 is flat at 1-2-3. Runs: `runs/dev/20261023_032224_b8c020` (notes, negative), `…033735_1df606` (M2a, negative),
+`…035332_0a7354` (data terms, embeddings, with seen/unseen), `…033055_ee97ba` (hierarchy).
 
 ## Validation of the dev script on rungs that are seen (sample: 10,000 dev records)
 

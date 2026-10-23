@@ -23,7 +23,8 @@ suppressMessages({library(data.table)})
 LAYER_KINDS    <- c("titles", "titles_top", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
                     "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic")
 LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded", "human_excluded")   # negative evidence: never positive text (part B)
-LAYER_LEGACY   <- c("notes_full_legacy")                     # only to reproduce M1_notes_maxcode; not selectable in designs
+LAYER_LEGACY   <- c("notes_full_legacy")
+LAYER_LABEL_DERIVED <- c("data_terms", "embeddings")          # derived from train labels: a rung using them is supervised                     # only to reproduce M1_notes_maxcode; not selectable in designs
 # fixed composition order (title first), as in the historical builders
 LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical", "data_terms", "embeddings", "human", "synthetic")
 
@@ -104,7 +105,9 @@ layers_build <- function(cfg, root, ct, train = NULL) {
                                     declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
     out$notes_includes <- .layer("notes_includes", "notes_includes", key, cn[, .(code, div, text = notes_incl)], src,
                                  declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
-    out$notes_excludes <- .layer("notes_excludes", "notes_excludes", key, cn[, .(code, div, text = notes_excl)], src,
+    # one row per code (reviewer, part B): the code table repeats a code once per title variant in the data (704 rows
+    # for 623 codes); the notes are a function of the code, so the duplicates carry nothing (negative evidence is matched by code)
+    out$notes_excludes <- .layer("notes_excludes", "notes_excludes", key, unique(cn[, .(code, div, text = notes_excl)], by = "code"), src,
                                  declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
   }
   ep <- proj_path(root, cfg$paths$class_enrich %||% "")
@@ -321,8 +324,9 @@ register_layer_method <- function(id, label, spec) {
     else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab)
       if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
   }
+  # data terms are learned from train LABELS (and the embedding layer selects among them): such a rung is supervised
   register_method(id, label, fit, if (identical(spec$rep, "one_vector")) .cosine_predict else .cosine_maxcode_predict,
-                  needs_labels = FALSE, needs_llm = FALSE)
+                  needs_labels = any(c(spec$layers, spec$neg$layers) %in% LAYER_LABEL_DERIVED), needs_llm = FALSE)
   m <- get_method(id); m$rung <- spec; assign(id, m, envir = method_registry); invisible(id)
 }
 

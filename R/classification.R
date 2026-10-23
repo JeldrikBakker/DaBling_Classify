@@ -94,7 +94,10 @@ skeleton_build <- function(cfg, root = cfg$.root) {
   path <- proj_path(root, ts$path %||% ts); key <- ts$key %||% "nb"; col <- paste0("title_", key)
   if (!file.exists(path)) stop("title snapshot not found: ", path, call. = FALSE)
   it <- jsonlite::read_json(path)$classificationItems
-  kl <- setNames(vapply(it, function(x) x$shortName %||% x$name %||% NA_character_, ""), vapply(it, function(x) x$code, ""))
+  # name_field: "shortName" (default; abbreviated, e.g. "Forretningsm. tjenesteyt. ellers") or "name" (the full name)
+  nf <- ts$name_field %||% "shortName"; if (!nf %in% c("shortName", "name")) stop("title_snapshot.name_field must be shortName or name", call. = FALSE)
+  pick <- function(x) if (identical(nf, "name")) x$name %||% x$shortName %||% NA_character_ else x$shortName %||% x$name %||% NA_character_
+  kl <- setNames(vapply(it, pick, ""), vapply(it, function(x) x$code, ""))
   if (!col %in% names(codes)) codes[[col]] <- NA_character_
   codes[, title_source := fifelse(is.na(get(col)) | !nzchar(get(col)), NA_character_, "data")]
   fill <- (is.na(codes[[col]]) | !nzchar(codes[[col]])) & codes$code %in% names(kl)

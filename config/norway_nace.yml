@@ -35,7 +35,7 @@ classification:
   level_names: [division, group]     # task 10: names of the skeleton levels (division = target, group = the 4-digit codes)
   from_data:
     code_col: nace_21_code           # 4-digit NACE group code (D-B12)
-    title_snapshot: {path: "data/raw/klass/sn2025_v3218_nb.json", key: nb}   # task 10: division titles (absent in the data) from the stored Klass snapshot
+    title_snapshot: {path: "data/raw/klass/sn2025_v3218_nb.json", key: nb, name_field: name}   # task 10: division titles (absent in the data) from the stored Klass snapshot
     title_variants:                  # first key = default class text; each becomes text_<key>
       - {key: nb, title_col: nace_21_name_nb}   # Norwegian titles (default)
       - {key: en, title_col: nace_21_name_en}   # English titles (M1_en)

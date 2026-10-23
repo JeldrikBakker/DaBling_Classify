@@ -37,7 +37,10 @@ emb <- layer_load_stored(cfg, root, "embeddings"); if (!is.null(emb)) L$embeddin
 cfg$.layers <- layers_attach(cfg, root, L, strict = TRUE); cfg$.valid_div <- valid_div
 log_stage(run, "prepare", proc.time()[["elapsed"]] - t)
 
-docs <- dev[, .(doc_id = orgnr, text)]; truth <- dev[, .(doc_id = orgnr, true_code = div2)]; meta <- dev[, .(doc_id = orgnr, weight = 1, seen_in_train = NA)]
+docs <- dev[, .(doc_id = orgnr, text)]; truth <- dev[, .(doc_id = orgnr, true_code = div2)]
+# seen = the dev record's text (D-C3 normalised) occurs in the train core: the stratum where label-derived layers can memorise
+nk <- function(x) txt_lower(trimws(gsub("\\s+", " ", x)), proj_text_locale(cfg))
+meta <- dev[, .(doc_id = orgnr, weight = 1, seen_in_train = nk(text) %in% unique(nk(core$text)))]
 variants <- c(setNames(as.list(c(baseline, rungs)), c(baseline, rungs)))
 for (w in negw) for (r in rungs) if (!is.null(get_method(r)$rung$neg)) { sp2 <- get_method(r)$rung; sp2$neg$weight <- w
   id <- sprintf("%s@w%s", r, w); register_layer_method(id, id, sp2); variants[[id]] <- id }
@@ -46,6 +49,7 @@ for (id in names(variants)) { t <- proc.time()[["elapsed"]]; m <- get_method(var
   mod <- m$fit(core[, .(doc_id = orgnr, text)], core$div2, ct$class_text, cfg)
   pred <- predict_units(m, mod, docs, top_k = 10L); dd[[id]] <- build_eval_table(pred, truth, meta, c(1L, 5L, 10L))
   res[[id]] <- as.list(fast_weighted_metrics(dd[[id]][true %in% valid_div], valid_div)); res[[id]]$abstain <- mean(is.na(dd[[id]]$pred1))
+  res[[id]]$acc_seen <- dd[[id]][seen_in_train == TRUE, mean(hit1)]; res[[id]]$acc_unseen <- dd[[id]][seen_in_train == FALSE, mean(hit1)]
   log_stage(run, id, proc.time()[["elapsed"]] - t) }
 pairs <- lapply(setdiff(names(variants), baseline), function(id) {
   x <- lapply(c("accuracy", "macro_f1"), function(mt) paired_bootstrap(dd[[id]], dd[[baseline]], mt, valid_div, B = B, seed = cfg$bootstrap$seed %||% 1L))
@@ -56,6 +60,7 @@ jsonlite::write_json(list(n_dev = nrow(dev), n_core = nrow(core), sample = sampl
 jsonlite::write_json(pairs, file.path(run$dir, "paired.json"), pretty = TRUE, digits = NA)
 finish_run(run, list(scope = "dev", n_dev = nrow(dev)))
 cat(sprintf("dev n=%d (core n=%d)%s\n", nrow(dev), nrow(core), if (full) "" else sprintf(" [sample %d]", sample_n)))
-for (id in names(res)) cat(sprintf("%-40s acc %.4f  top5 %.4f  macroF1 %.4f  abstain %.4f\n", id, res[[id]]$accuracy, res[[id]]$top5, res[[id]]$macro_f1, res[[id]]$abstain))
+cat(sprintf("seen share (dev text in the train core): %.4f\n", mean(meta$seen_in_train)))
+for (id in names(res)) cat(sprintf("%-40s acc %.4f  top5 %.4f  macroF1 %.4f  abstain %.4f  acc seen %.4f  unseen %.4f\n", id, res[[id]]$accuracy, res[[id]]$top5, res[[id]]$macro_f1, res[[id]]$abstain, res[[id]]$acc_seen, res[[id]]$acc_unseen))
 print(pairs[, .(rung, metric, diff = round(diff, 4), lo = round(lo, 4), hi = round(hi, 4))])
 cat("run:", run$dir, "\n")
