@@ -39,14 +39,14 @@ test_that("data terms come from the train core only: dev and test documents neve
 
 test_that("the harness builds data terms from its own train core and matches the stored, inspected version", {
   p <- fixture_project()
-  r <- run_benchmark(p$cfg, method_id = "M1_dt_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r <- run_benchmark(p$cfg, method_id = "M1_dt_maxcode", mode = "full", root = p$root, promote = "fixture test")
   u <- jsonlite::read_json(file.path(r$run_dir, "layers_used.json"))
   expect_equal(u$data_terms$version, 1L); expect_true(u$data_terms$seen); expect_false(isTRUE(u$data_terms$inherited))
   # a different train core (one record text changed) is a different content: refused in full mode
   tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); sp <- .fx_splits(p)
   tr[orgnr %in% sp$train[split == "train" & div2 == "62"]$orgnr, company_activity := paste(company_activity, "zzny")]
   arrow::write_parquet(tr, file.path(p$root, "train.parquet"))
-  expect_error(run_benchmark(p$cfg, method_id = "M1_dt_maxcode", mode = "full", root = p$root, regression = TRUE), "HARD CHECK failed: layer 'data_terms'")
+  expect_error(run_benchmark(p$cfg, method_id = "M1_dt_maxcode", mode = "full", root = p$root, promote = "fixture test"), "HARD CHECK failed: layer 'data_terms'")
 })
 
 test_that("negative evidence: subtracted similarity, weight 0 = the positive rung, never positive text, behind the seen lock", {
@@ -111,9 +111,9 @@ test_that("embeddings (fake, offline): contrastive selection, cache makes a reru
   expect_identical(embed_estimate(p$cfg, L, sc, "fake-trigram-64", cache_dir = cache)$calls, 0)
   w <- layers_write_project(p$cfg, p$root, extra = list(embeddings = x)); expect_false(w$embeddings$inspection$seen)
   expect_true(file.exists(file.path(layers_dir(p$cfg, p$root), "embeddings_v1", "vectors.parquet")))
-  expect_error(run_benchmark(p$cfg, method_id = "M1_emb_maxcode", mode = "full", root = p$root, regression = TRUE), "LAYER LOCK")
+  expect_error(run_benchmark(p$cfg, method_id = "M1_emb_maxcode", mode = "full", root = p$root, promote = "fixture test"), "LAYER LOCK")
   layer_mark_seen(p$cfg, p$root, "embeddings", 1L, by = "tester", basis = "fixture")
-  r <- run_benchmark(p$cfg, method_id = "M1_emb_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r <- run_benchmark(p$cfg, method_id = "M1_emb_maxcode", mode = "full", root = p$root, promote = "fixture test")
   expect_true(jsonlite::read_json(file.path(r$run_dir, "layers_used.json"))$embeddings$seen)
 })
 

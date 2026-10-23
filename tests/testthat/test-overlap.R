@@ -67,7 +67,7 @@ test_that("resolved rungs: down-weight 1 = unresolved; drop/down-weight change s
   expect_false(isTRUE(all.equal(p0$score, run(c(base, list(resolve = list(llm_keywords = "downweight_shared"))))$score)))
   expect_error(run(c(base, list(resolve = list(llm_keywords = "nope")))), "no resolution 'nope'")
   expect_error(run(c(base, list(resolve = list(notes_includes = "drop_shared")))), "not part of this rung")
-  r <- run_benchmark(p$cfg, method_id = "M2a_kw_drop_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r <- run_benchmark(p$cfg, method_id = "M2a_kw_drop_maxcode", mode = "full", root = p$root, promote = "fixture test")
   u <- jsonlite::read_json(file.path(r$run_dir, "layers_used.json"))
   expect_identical(u$.rung$resolve$llm_keywords$name, "drop_shared"); expect_equal(nchar(u$.rung$resolve$llm_keywords$sha256), 64L)
 })

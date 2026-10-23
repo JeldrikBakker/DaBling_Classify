@@ -6,7 +6,7 @@
 # background worker: run a set of (method) benchmarks sequentially through gui_run_benchmark.
 # config_path selects the ACTIVE project's config (NULL => the default), so the Benchmark tab runs
 # whatever project the Project tab has loaded.
-.mod_bench_bg <- function(root, methods, config_path = NULL, text_variant, predict_text, mode, sample_n) {
+.mod_bench_bg <- function(root, methods, config_path = NULL, text_variant, predict_text, mode, sample_n, promote = NULL) {
   setwd(root)
   source("R/load_engine.R"); load_engine(root)          # single load order (incl. project, intake)
   cfg <- if (!is.null(config_path) && nzchar(config_path)) load_config(path = config_path, root = root)
@@ -17,7 +17,7 @@
     cat("==== ", m, " ====\n"); flush.console()
     gui_run_benchmark(m, text_variant = if (identical(text_variant, "")) NULL else text_variant,
                       predict_text = if (identical(predict_text, "none")) NA else predict_text,
-                      mode = mode, sample_n = as.integer(sample_n), cfg = cfg, root = root,
+                      mode = mode, sample_n = as.integer(sample_n), cfg = cfg, root = root, promote = promote,
                       progress = function(x) { cat(x, "\n"); flush.console() })
   }
   job_progress(stage = "done", progress = 1)
@@ -47,6 +47,7 @@ benchmark_ui <- function(id) {
               c("none", "enriched_kw", "enriched_norm", "enriched_all"), "none"),
             shiny::radioButtons(ns("mode"), i18n("ui.bench.mode"), c("sample" = "sample", "full" = "full"), "sample"),
             shiny::numericInput(ns("n"), i18n("ui.bench.sample_n"), 10000, min = 100, step = 1000),
+            shiny::textInput(ns("promote"), i18n("ui.bench.promote_reason")),          # a full run reads the locked test set: a promotion
             shiny::actionButton(ns("run"), i18n("ui.bench.run_selected_methods"), class = "btn-primary"),
             shiny::actionButton(ns("cancel"), i18n("ui.bench.cancel"), class = "btn-danger")),
           shiny::column(3, shiny::h5(i18n("ui.bench.lockbox_test_set_evaluations")),
@@ -134,12 +135,15 @@ benchmark_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL) 
       methods <- setdiff(mtab()$id[sel], unavailable())    # point 7: drop methods the project can't run
       if (!length(methods)) { shiny::showNotification(
         i18n("ui.bench.selected_methods_need_class_texts"), type = "warning"); return() }
+      promote <- trimws(input$promote %||% "")
+      if (identical(input$mode, "full") && !nzchar(promote)) { shiny::showNotification(i18n("ui.bench.promote_needed"), type = "warning", duration = 10); return() }
       shiny::showNotification(i18n("ui.bench.started_s_s", paste(methods, collapse = ", "), input$mode),
                               type = "message", duration = 4)   # B2: start feedback
       cpath <- tryCatch(pcfg()$.path, error = function(e) NULL)   # run the ACTIVE project's config
       tryCatch(job_run(job, root, action = paste0("benchmark: ", paste(methods, collapse = ",")), owner = "bench",
                        fn = .mod_bench_bg, args = list(root = root, methods = methods, config_path = cpath,
-                         text_variant = input$tvar, predict_text = input$ptext, mode = input$mode, sample_n = input$n)),
+                         text_variant = input$tvar, predict_text = input$ptext, mode = input$mode, sample_n = input$n,
+                         promote = if (identical(input$mode, "full")) promote else NULL)),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     # end-of-job feedback (B2): once per finished benchmark job
     shiny::observe({ job$tick

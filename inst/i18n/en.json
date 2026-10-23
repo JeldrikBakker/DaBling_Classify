@@ -357,6 +357,8 @@
    "comparison": "Comparison",
    "text_field": "Text field",
    "benchmark": "Benchmark",
+   "promote_reason": "Reason for a full run (promotion; logged in the lockbox)",
+   "promote_needed": "A full run reads the locked test set and is a promotion: give a reason, or run in sample mode.",
    "sample_n": "sample N",
    "download": "Download",
    "run_log": "Run log",

@@ -102,7 +102,7 @@ gui_make_splits <- function(cfg, seed, root = project_root(), progress = message
 # engine + method files + R/run_benchmark.R to be sourced (app.R and the parity test do this).
 gui_run_benchmark <- function(method, text_variant = NULL, mode = c("sample","full"),
                               sample_n = 10000L, predict_text = NA, root = project_root(),
-                              cfg = NULL, progress = message) {
+                              cfg = NULL, progress = message, promote = NULL) {
   mode <- match.arg(mode)
   if (is.null(cfg)) cfg <- load_config(root = root)
   if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- proj_default_text_variant(cfg)
@@ -110,7 +110,7 @@ gui_run_benchmark <- function(method, text_variant = NULL, mode = c("sample","fu
   res <- run_benchmark(cfg, method_id = method, text_variant = text_variant, mode = mode,
                        sample_n = as.integer(sample_n),
                        predict_text = if (is.na(predict_text)) NA_character_ else predict_text,
-                       root = root)
+                       root = root, promote = promote)
   list(run_id = res$run_id, run_dir = res$run_dir, weighted_accuracy = res$weighted_accuracy)
 }
 

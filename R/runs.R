@@ -48,10 +48,11 @@ log_llm <- function(run, stats) { run$llm <- stats; invisible(run) }
 # Test-set access counter (the "lockbox"): call on every predict/metrics read of test.
 # Regression-gate runs (scope "regression", `what` keeps the original scope) are logged but do not count
 # towards the evaluation counter (rv_lockbox ignores them): reproducing a known result is not a new look at test.
-log_test_access <- function(run, method, scope, regression = FALSE) {
-  rec <- list(run_id = run$id, method = method, scope = if (isTRUE(regression)) "regression" else scope,
+log_test_access <- function(run, method, scope, regression = FALSE, promote = NULL) {
+  rec <- list(run_id = run$id, method = method, scope = if (isTRUE(regression)) "regression" else if (!is.null(promote)) "promotion" else scope,
               date = as.character(Sys.time()))
-  if (isTRUE(regression)) rec$what <- scope
+  if (isTRUE(regression) || !is.null(promote)) rec$what <- scope
+  if (!is.null(promote)) rec$reason <- promote
   line <- jsonlite::toJSON(rec, auto_unbox = TRUE)
   p <- file.path(run$root, "runs", "lockbox_access.jsonl")
   con <- file(p, open = "a", encoding = "UTF-8"); on.exit(close(con))

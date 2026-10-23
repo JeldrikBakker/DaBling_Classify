@@ -5,7 +5,8 @@
 #        Rscript scripts/02_harness.R --method M1_stem_maxcode --text-variant activity --sample 8000
 #        Rscript scripts/02_harness.R --method M2a_full_maxcode --predict-text enriched_kw --full
 #        Rscript scripts/02_harness.R --config config/esco_isco.yml --method M0b_tfidf_logreg --full --regression
-# Flags: --m3-thread N (fastText threads), --regression (gate run, not counted in the lockbox), --splits-version <v>, --regenerate-splits <v>
+# Lockbox: --full needs either --regression (only for methods in tests/reference) or --promote "<reason>" (counted, logged).
+# Flags: --m3-thread N (fastText threads), --regression (gate run, not counted in the lockbox), --promote "<reason>", --splits-version <v>, --regenerate-splits <v>
 
 suppressMessages({library(arrow); library(data.table)})
 root <- getwd()
@@ -22,6 +23,7 @@ getflag <- function(name, default = NULL) {
   if (length(kv)) sub(paste0("^--", name, "="), "", kv[1]) else default
 }
 method_id <- getflag("method", "M0a_majority")
+promote <- getflag("promote", NULL)      # a full run that is not a gate regression is a promotion: the reason is logged
 text_variant <- getflag("text-variant", NULL)      # NULL: the project's text.default_variant (run_benchmark), never a dataset literal
 predict_text <- getflag("predict-text", NA_character_)
 mode <- if ("--full" %in% args) "full" else "sample"
@@ -41,4 +43,4 @@ if (!is.null(rv)) {                              # explicit, creates a NEW versi
 }
 run_benchmark(cfg, method_id = method_id, text_variant = text_variant, mode = mode,
               sample_n = sample_n, predict_text = predict_text, root = root,
-              regression = regression, splits_version = splits_version)
+              regression = regression, splits_version = splits_version, promote = promote)

@@ -45,8 +45,8 @@ test_that("CLI-core and GUI runs are identical on the synthetic fixture (M0a, M1
   w <- layers_write_project(c(cfg, list(.root = tmp)), tmp)
   for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(c(cfg, list(.root = tmp)), tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
   for (meth in c("M0a_majority", "M1_nb")) {
-    a <- run_benchmark(cfg, method_id = meth, mode = "full", root = tmp)
-    b <- gui_run_benchmark(meth, mode = "full", cfg = cfg, root = tmp, progress = function(m) invisible())
+    a <- run_benchmark(cfg, method_id = meth, mode = "full", root = tmp, promote = "parity test")
+    b <- gui_run_benchmark(meth, mode = "full", cfg = cfg, root = tmp, progress = function(m) invisible(), promote = "parity test")
     expect_true(metrics_equal(a$run_dir, b$run_dir), info = paste("fixture parity:", meth))
   }
 })

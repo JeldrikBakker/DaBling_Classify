@@ -32,7 +32,7 @@ test_that("the compound splitter: known parts with linking letters, the word's o
 
 test_that("the stem+split rung learns its splitter from the train core only (dev/test words never enter)", {
   p <- fixture_project(); sp <- splits_load(p$cfg, dir = file.path(p$root, "splits"), train_path = file.path(p$root, "train.parquet"), test_path = file.path(p$root, "test.parquet"))
-  r <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, regression = TRUE)   # the harness passes its train core
+  r <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")   # the harness passes its train core
   expect_true(file.exists(file.path(r$run_dir, "eval_metrics.json")))
   # plant words in dev and test records: the train core (what the rung's fit receives) never contains them
   tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))
@@ -129,8 +129,8 @@ test_that("split vocabulary: the vectorised tokenizer equals the per-document ve
   b <- compound_model_for(cfg, p$root, tc$docs$text[-1]); expect_match(b$split_table, "stored model differs")
   w <- unique(unlist(tk(txt_lower(tc$docs$text, loc)))); w <- w[grepl("^\\p{L}+$", w, perl = TRUE)]
   fresh <- compound_fit(cfg, tc$docs$text); expect_identical(unname(compound_split_vec(fresh, w)), unname(a$cache[w]))
-  r1 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r1 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")
   unlink(file.path(prep_dir(cfg, p$root), "split_vocab.parquet"))
-  r2 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r2 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")
   expect_identical(arrow::read_parquet(file.path(r1$run_dir, "predictions_full.parquet")), arrow::read_parquet(file.path(r2$run_dir, "predictions_full.parquet")))
 })

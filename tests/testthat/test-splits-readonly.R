@@ -34,7 +34,7 @@ test_that("an unsealed or missing manifest is refused, never silently regenerate
 
 test_that("a full run neither writes splits/ nor data/processed/, and the run folder gets the class text", {
   p <- fixture_project(); before <- c(tree_hash(file.path(p$root, "splits")), tree_hash(file.path(p$root, "data")))
-  r <- run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root)
+  r <- run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, promote = "fixture test")
   expect_identical(c(tree_hash(file.path(p$root, "splits")), tree_hash(file.path(p$root, "data"))), before)
   expect_true(file.exists(file.path(r$run_dir, "class_text.parquet")))
 })
@@ -42,7 +42,7 @@ test_that("a full run neither writes splits/ nor data/processed/, and the run fo
 test_that("a full run on altered splits stops with an integrity error", {
   p <- fixture_project(); f <- file.path(p$root, "splits", "train_ids.parquet")
   d <- as.data.table(read_parquet(f)); write_parquet(d[-(1:2)], f)
-  expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root), "SPLITS INTEGRITY")
+  expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, promote = "fixture test"), "SPLITS INTEGRITY")
 })
 
 test_that("regenerate_splits writes a NEW sealed version and refuses to overwrite", {
@@ -52,13 +52,13 @@ test_that("regenerate_splits writes a NEW sealed version and refuses to overwrit
   expect_true(dir.exists(r$dir)); expect_match(r$dir, "versions/seed7_test$")
   expect_silent(splits_load(cfg, dir = r$dir))
   expect_error(regenerate_splits(cfg, "seed7_test", base_dir = file.path(p$root, "splits")), "already exists")
-  run <- run_benchmark(cfg, method_id = "M0a_majority", mode = "full", root = p$root, splits_version = "seed7_test")
+  run <- run_benchmark(cfg, method_id = "M0a_majority", mode = "full", root = p$root, splits_version = "seed7_test", promote = "fixture test")
   expect_true(file.exists(file.path(run$run_dir, "eval_metrics.json")))
 })
 
 test_that("gate runs are logged as scope 'regression' and do not count in the lockbox", {
   p <- fixture_project()
-  run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root)                       # counts
+  run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, promote = "fixture test")   # counts (a promotion)
   run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, regression = TRUE)    # does not
   ll <- lapply(readLines(file.path(p$root, "runs", "lockbox_access.jsonl")), fromJSON)
   expect_equal(sum(vapply(ll, function(j) j$scope == "regression", logical(1))), 2L)

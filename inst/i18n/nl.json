@@ -328,6 +328,8 @@
  },
  "ui": {
   "bench": {
+   "promote_reason": "Reden voor een volledige run (promotie; gelogd in de lockbox)",
+   "promote_needed": "Een volledige run leest de vergrendelde testset en is een promotie: geef een reden, of draai in sample-modus.",
    "run_selected_methods": "Geselecteerde methoden draaien",
    "cancel": "Annuleren",
    "render_benchmark_report_for_the": "Benchmarkrapport renderen voor de geselecteerde runs",

@@ -332,6 +332,8 @@
  },
  "ui": {
   "bench": {
+   "promote_reason": "Grund für einen vollständigen Lauf (Beförderung; im Lockbox-Protokoll)",
+   "promote_needed": "Ein vollständiger Lauf liest die gesperrte Testmenge und ist eine Beförderung: Grund angeben oder im Stichprobenmodus laufen.",
    "run_selected_methods": "Ausgewählte Methoden ausführen",
    "cancel": "Abbrechen",
    "render_benchmark_report_for_the": "Benchmark-Bericht für die ausgewählten Läufe rendern",

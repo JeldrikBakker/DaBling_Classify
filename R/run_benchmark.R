@@ -10,8 +10,9 @@ suppressMessages({library(arrow); library(data.table)})
 # Runs one method/variant end-to-end and writes a run folder. Returns the run id, dir and metrics.
 run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                           mode = c("sample", "full"), sample_n = 10000L, predict_text = NA_character_,
-                          root = project_root(), regression = FALSE, splits_version = NULL) {
+                          root = project_root(), regression = FALSE, splits_version = NULL, promote = NULL) {
   mode <- match.arg(mode)
+  lockbox_check(method_id, mode, regression, promote)        # before anything is read: a full run is a regression or a promotion
   # the document-text variant defaults to the project's configured default variant (not a hard-wired
   # "activity_purpose", which only exists for the Norwegian project).
   if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- proj_default_text_variant(cfg)
@@ -142,7 +143,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
 
   # ---- predict on the evaluation subsample (TEST read -> lockbox) ----
   t <- proc.time()[["elapsed"]]
-  log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample", regression = regression)
+  log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample", regression = regression, promote = promote)
   if (!is.na(predict_text)) {
     variant <- sub("^enriched_", "", predict_text)
     enr <- as.data.table(read_parquet(file.path(root, cfg$paths$text_enrich %||%
@@ -163,7 +164,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   # ---- predict on the full valid test set (skipped in --predict-text mode) ----
   t <- proc.time()[["elapsed"]]
   if (is.na(predict_text)) {
-    log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid", regression = regression)
+    log_test_access(run, method_id, if (mode == "sample") "full_valid_sample" else "full_valid", regression = regression, promote = promote)
     full_valid <- merge(sp$test[div2 %in% valid_div], test_text, by = "orgnr")[, .(doc_id = orgnr, text)]
     pred_full <- predict_units(method, model, full_valid, top_k = 10L)
     write_parquet(pred_full, file.path(run$dir, "predictions_full.parquet"))
@@ -292,3 +293,29 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                     resolve = if (!is.null(rung$resolve)) lapply(.rung_resolutions(cfg, rung, layers), function(r) list(name = r$name, version = r$version, sha256 = r$sha256, counts = r$counts)))
   jsonlite::write_json(u, file.path(dir, "layers_used.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
 }
+
+# ---- the lockbox rule (after task 11) ----------------------------------------------------------------------------------
+# A full run reads the locked test set. It is either a REGRESSION run -- allowed only for a method with a reference run in
+# tests/reference (the gates; scope "regression", not counted) -- or a PROMOTION, which needs an explicit reason
+# (--promote "<reason>"; scope "promotion", counted, the reason logged). Anything else is refused before any data is
+# read; exploration belongs in sample mode or on dev (scripts/11b_layer_rungs_dev.R).
+reference_methods <- function(ref_dir = file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), "tests", "reference")) {
+  f <- list.files(ref_dir, pattern = "^summary\\.json$", recursive = TRUE, full.names = TRUE)
+  sort(unique(vapply(f, function(x) tryCatch(as.character(jsonlite::read_json(x)$method), error = function(e) NA_character_), "")))
+}
+lockbox_check <- function(method_id, mode, regression = FALSE, promote = NULL) {
+  if (!identical(mode, "full")) return(invisible(TRUE))
+  has_reason <- !is.null(promote) && nzchar(trimws(promote))
+  if (isTRUE(regression) && has_reason) stop("LOCKBOX: --regression and --promote exclude each other", call. = FALSE)
+  if (isTRUE(regression)) {
+    if (!method_id %in% reference_methods())
+      stop(sprintf(paste0("LOCKBOX: --regression is only for methods with a reference run in tests/reference (%s); a full run of '%s' reads ",
+                          "the locked test set and is a PROMOTION: pass --promote \"<reason>\", or explore in sample mode (--sample) or on dev"),
+                   paste(reference_methods(), collapse = ", "), method_id), call. = FALSE)
+    return(invisible(TRUE))
+  }
+  if (!has_reason) stop(sprintf(paste0("LOCKBOX: a full run of '%s' reads the locked test set and is a PROMOTION: pass --promote \"<reason>\" ",
+                                       "(logged in runs/lockbox_access.jsonl, scope \"promotion\"), or explore in sample mode (--sample) or on dev"), method_id), call. = FALSE)
+  invisible(TRUE)
+}
+
