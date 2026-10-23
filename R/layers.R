@@ -74,8 +74,9 @@ RUNGS_C2 <- list(
   M2a_kw_cidf_sqrt_maxcode     = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "class_idf", f = "sqrt")),
   M2a_kw_cidf_k_maxcode        = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "class_idf", f = "k")),
   M2a_full_cidf_sqrt_maxcode   = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .full, weighting = list(kind = "class_idf", f = "sqrt")),
+  M1_notes_incl_rel_maxcode    = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .incl, weighting = list(kind = "relatedness", temperature = 0.05)),
   M2a_kw_rel_maxcode           = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "relatedness", temperature = 0.05)),
-  M2a_full_rel_maxcode         = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .full, weighting = list(kind = "relatedness", temperature = 0.05)))
+  M2a_full_rel_maxcode         = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .full, weighting = list(kind = "relatedness", temperature = 0.10)))   # dev optimum
 rm(.kw, .full, .incl)
 
 # hierarchy weight presets, from the top level down (a run parameter: the rung names it, layers_used.json records it)

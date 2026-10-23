@@ -46,6 +46,7 @@ embed_cached <- function(texts, embed_fn, model_id, cache_dir = "cache/llm/embed
 # embeddings are stored at full precision (jsonlite's default would keep 4 decimals; part C2 found this)
 .embed_put <- function(cache_dir, key, obj) {
   dir.create(cache_dir, showWarnings = FALSE, recursive = TRUE); p <- file.path(cache_dir, paste0(key, ".json")); tmp <- paste0(p, ".tmp")
+  obj$precision <- "full"                                  # entries without this marker were cached rounded (before part C2)
   jsonlite::write_json(obj, tmp, auto_unbox = TRUE, null = "null", digits = NA); file.rename(tmp, p); invisible(p)
 }
 .l2 <- function(M) M / pmax(sqrt(rowSums(M^2)), 1e-12)

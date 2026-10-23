@@ -155,5 +155,52 @@ vocabulary of the class (what it is *near*), but at full weight their words pull
 
 Class-level IDF gains accuracy overall but, like the hard resolutions of part C, **strengthens 68→64**: a weight that is
 the same for a word in every class also weakens the words that identify 68 (they are shared). Only a weight that
-differs **per class** — the relatedness weight (a) — can keep "eiendom" strong in 68 while weakening it elsewhere; that
-is the measurement still open.
+differs **per class** — the relatedness weight (a) — can keep "eiendom" strong in 68 while weakening it elsewhere:
+
+### (a) Relatedness weights — temperature sweep (full dev; embeddings `text-embedding-3-small`, cache only)
+
+W[c, w] = softmax over classes of cos(word, class concept) / T, applied to every layer of the rung. Runs
+`runs/dev/20261023_145936_417137` (includes), `…145935_15d42d` (keywords), `…145937_610418` (full).
+
+| rung | T | accuracy | top-5 | macro-F1 | Δ accuracy [CI] | Δ macro-F1 [CI] | 64 pred (true 0.0313) | 68 pred (true 0.2031) | 68 recall | 68→64 | 64→68 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M1_notes_incl_maxcode | — | 0.3215 | 0.5687 | 0.1968 | — | — | 0.0433 | 0.1361 | 0.496 | 379 | 233 |
+| + relatedness | 0.02 | 0.3483 | 0.5837 | 0.2184 | +0.0268 [+0.0227, +0.0310] | +0.0217 [+0.0155, +0.0282] | 0.0515 | 0.2078 | 0.651 | 421 | 430 |
+| | **0.05** | **0.3646** | 0.5799 | 0.2282 | **+0.0430 [+0.0394, +0.0469]** | +0.0314 [+0.0257, +0.0365] | 0.0474 | 0.2116 | 0.691 | 392 | 415 |
+| | 0.1 | 0.3506 | 0.5918 | 0.2258 | +0.0291 [+0.0255, +0.0327] | +0.0291 [+0.0243, +0.0338] | 0.0454 | 0.1875 | 0.617 | 381 | 387 |
+| | 0.2 | 0.3341 | 0.5940 | 0.2150 | +0.0126 [+0.0096, +0.0155] | +0.0182 [+0.0143, +0.0220] | 0.0443 | 0.1597 | 0.542 | 381 | 317 |
+| M2a_kw_maxcode | — | 0.3398 | 0.6296 | 0.2038 | — | — | 0.0687 | 0.1389 | 0.487 | 902 | 169 |
+| + relatedness | 0.02 | 0.3360 | 0.6509 | 0.2172 | −0.0038 [−0.0083, +0.0005] | +0.0134 [+0.0079, +0.0188] | 0.0706 | 0.1244 | 0.440 | 662 | 254 |
+| | **0.05** | **0.3870** | 0.6559 | 0.2315 | **+0.0472 [+0.0434, +0.0510]** | +0.0277 [+0.0221, +0.0333] | 0.0647 | 0.1790 | 0.648 | **518** | 289 |
+| | 0.1 | 0.3827 | 0.6568 | 0.2242 | +0.0429 [+0.0396, +0.0463] | +0.0204 [+0.0155, +0.0251] | 0.0628 | 0.1642 | 0.614 | 589 | 236 |
+| | 0.2 | 0.3762 | 0.6513 | 0.2198 | +0.0364 [+0.0339, +0.0393] | +0.0160 [+0.0116, +0.0199] | 0.0628 | 0.1632 | 0.599 | 615 | 204 |
+| M2a_full_maxcode | — | 0.3657 | 0.6435 | 0.2237 | — | — | 0.0691 | 0.1497 | 0.536 | 821 | 203 |
+| + relatedness | 0.02 | 0.3367 | 0.6523 | 0.2221 | −0.0289 [−0.0334, −0.0247] | −0.0016 [−0.0078, +0.0040] | 0.0674 | 0.1226 | 0.435 | 619 | 253 |
+| | 0.05 | 0.3933 | 0.6595 | 0.2418 | +0.0277 [+0.0236, +0.0316] | +0.0181 [+0.0120, +0.0236] | 0.0614 | 0.1685 | 0.627 | 528 | 283 |
+| | **0.1** | **0.3987** | 0.6655 | 0.2466 | **+0.0330 [+0.0294, +0.0363]** | +0.0229 [+0.0176, +0.0277] | 0.0648 | 0.1590 | 0.607 | 603 | 227 |
+| | 0.2 | 0.3927 | 0.6634 | 0.2431 | +0.0270 [+0.0242, +0.0298] | +0.0194 [+0.0151, +0.0236] | 0.0658 | 0.1521 | 0.575 | 630 | 196 |
+
+**Pattern:** a graded, class-specific weight gains on all three rungs (+2.8 to +4.7 pp accuracy, +1.8 to +3.1 pp macro-F1,
+CIs well above 0) with an optimum at T = 0.05–0.1; T = 0.02 is too sharp (only the single nearest class keeps a word).
+Unlike every class-blind treatment (drop, down-weight, class-level IDF), it **weakens the 68→64 attractor** (keywords
+902 → 518; full 821 → 528–603) and raises 68 recall (0.49 → 0.65). The gain holds on dev texts that do not occur in train
+(keywords: unseen 0.317 → 0.358; full 0.341 → 0.363; includes 0.295 → 0.336). M2a_full with relatedness at T = 0.1
+(0.3987) is the best label-free rung on dev. Leakage check: the weights use the class descriptions and word embeddings
+only — no label, no dev or test text. The temperature was chosen on dev; the test figure will be read once, in task 13.
+
+**Where the weights move (keywords layer, T = 0.05; `scripts/11f_relatedness_shift.R`).** 64's keyword list contains
+"bolig" and "boliglån": their relatedness is 0.02 / 0.15 to 64 but 0.17 / 0.16 to 68 — "bolig" nearly vanishes from 64's
+description, which is exactly the vocabulary that pulled real-estate documents into 64. 64 keeps its core
+("kredittforetak" 0.67, "låneinstitusjoner" 0.51, "finansieringsforetak" 0.49); 68 keeps its "eiendom-" compounds
+("boligforhandlende" 0.47, "eiendomssalgsagent" 0.46, "eiendomsmegler" 0.32; their relatedness to 64 ≤ 0.02). The 68 and
+64 descriptions share only four non-stopwords ("egen", "fast", "drift", "andre"): the attraction never came from shared
+description words but from words of one class that belong to another. Classes whose descriptions shift most (lowest mean
+W of their own words): 74 (other professional activities), 46 (wholesale), 95, 47 (retail), 81, 77 — broad classes whose
+keywords mostly belong elsewhere; the least: 12 (tobacco), 07, 05, 36, 39 — narrow classes with their own vocabulary.
+
+**Embedding cache and reproducibility (35 calls, 188,305 tokens by the API).** Words: 14,354 new, 29 calls, 67,533 tokens
+(estimate 61k at 3 characters per token). Re-fetch of the 2,803 rounded entries at full precision: 6 calls, 120,772 tokens;
+only 594 of 2,803 lie within 1e-4 of the rounded vectors (median max |diff| 1.4e-4, p99 4.1e-3, max 0.030). Measured
+cleanly on the 87 class-concept vectors stored unrounded in `embeddings` v1: 24 of 87 identical within 1e-4, median max
+|diff| 1.3e-4, max 5.7e-3; cosine(original, re-fetch) min 0.99816, median 0.999999. **OpenAI's embeddings are not
+bit-reproducible** (differences up to 3 % of a component on short texts); stored versions, not rebuilds, are the anchor.

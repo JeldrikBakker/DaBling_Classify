@@ -141,3 +141,6 @@ paths:
   processed: "data/processed"
   cache_llm: "cache/llm"
   runs: "runs"
+enrich:                                   # task 11: screen 2 settings
+  embeddings:
+    model_id: "openai:text-embedding-3-small"   # the cached word/class embeddings the relatedness weights read (part C2)

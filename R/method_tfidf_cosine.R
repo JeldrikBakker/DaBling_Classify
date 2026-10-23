@@ -171,7 +171,7 @@ for (.id in names(RUNGS_B)) register_layer_method(.id, RUNGS_B_LABELS[[.id]], RU
 RUNGS_C2_LABELS <- c(M1_notes_incl_excl10_maxcode = "+ notes, excludes as positive text (weight 0.10)", M1_notes_incl_excl25_maxcode = "+ notes, excludes as positive text (weight 0.25)",
                      M1_notes_incl_excl50_maxcode = "+ notes, excludes as positive text (weight 0.50)", M1_notes_incl_cidf_maxcode = "+ notes (includes), class-level IDF (1/sqrt k)",
                      M2a_kw_cidf_sqrt_maxcode = "+ LLM keywords, class-level IDF (1/sqrt k)", M2a_kw_cidf_k_maxcode = "+ LLM keywords, class-level IDF (1/k)",
-                     M2a_full_cidf_sqrt_maxcode = "LLM full, class-level IDF (1/sqrt k)", M2a_kw_rel_maxcode = "+ LLM keywords, graded relatedness weights",
+                     M2a_full_cidf_sqrt_maxcode = "LLM full, class-level IDF (1/sqrt k)", M2a_kw_rel_maxcode = "+ LLM keywords, graded relatedness weights", M1_notes_incl_rel_maxcode = "+ notes (includes), graded relatedness weights",
                      M2a_full_rel_maxcode = "LLM full, graded relatedness weights")
 for (.id in names(RUNGS_C2)) register_layer_method(.id, RUNGS_C2_LABELS[[.id]], RUNGS_C2[[.id]])
 RUNGS_C_LABELS <- c(M2a_kw_drop_maxcode = "+ LLM keywords, shared words dropped", M2a_kw_down_maxcode = "+ LLM keywords, shared words down-weighted (1/classes)")

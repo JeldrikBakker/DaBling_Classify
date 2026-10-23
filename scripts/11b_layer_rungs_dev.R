@@ -44,6 +44,9 @@ meta <- dev[, .(doc_id = orgnr, weight = 1, seen_in_train = nk(text) %in% unique
 variants <- c(setNames(as.list(unique(c(baselines, rungs))), unique(c(baselines, rungs))))
 for (w in negw) for (r in rungs) if (!is.null(get_method(r)$rung$neg)) { sp2 <- get_method(r)$rung; sp2$neg$weight <- w
   id <- sprintf("%s@w%s", r, w); register_layer_method(id, id, sp2); variants[[id]] <- id }
+# temperature sweep (--temperatures 0.02,0.05): every relatedness rung once per T (a dev-only parameter study)
+for (tt in as.numeric(strsplit(flag("temperatures", ""), ",")[[1]])) for (r in rungs) if (identical(get_method(r)$rung$weighting$kind, "relatedness")) {
+  sp2 <- get_method(r)$rung; sp2$weighting$temperature <- tt; id <- sprintf("%s@T%s", r, tt); register_layer_method(id, id, sp2); variants[[id]] <- id }
 dd <- list(); res <- list()
 for (id in names(variants)) { t <- proc.time()[["elapsed"]]; m <- get_method(variants[[id]])
   mod <- m$fit(core[, .(doc_id = orgnr, text)], core$div2, ct$class_text, cfg)
