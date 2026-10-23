@@ -35,13 +35,19 @@ embed_cached <- function(texts, embed_fn, model_id, cache_dir = "cache/llm/embed
   miss <- which(vapply(vec, is.null, TRUE)); calls <- 0L; tokens <- 0; t0 <- Sys.time()
   for (b in split(miss, ceiling(seq_along(miss) / batch))) {
     r <- embed_fn(u[b]); calls <- calls + 1L; tokens <- tokens + (as.numeric(r$metrics$prompt_tokens %||% NA))
-    for (j in seq_along(b)) { vec[[b[j]]] <- r$embeddings[j, ]; cache_put(cache_dir, key[b[j]], list(model = model_id, text = u[b[j]], embedding = r$embeddings[j, ])) }
+    for (j in seq_along(b)) { .embed_put(cache_dir, key[b[j]], list(model = model_id, text = u[b[j]], embedding = r$embeddings[j, ]))
+      vec[[b[j]]] <- unlist(cache_get(cache_dir, key[b[j]])$embedding) }        # the stored values: a fresh run equals a cached rerun
   }
   M <- do.call(rbind, vec)[match(texts, u), , drop = FALSE]
   list(M = M, cost = list(calls = calls, tokens = tokens, seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")),
                           cache_share = if (length(u)) 1 - length(miss) / length(u) else NA_real_, failures = 0L, inputs = length(u)))
 }
 
+# embeddings are stored at full precision (jsonlite's default would keep 4 decimals; part C2 found this)
+.embed_put <- function(cache_dir, key, obj) {
+  dir.create(cache_dir, showWarnings = FALSE, recursive = TRUE); p <- file.path(cache_dir, paste0(key, ".json")); tmp <- paste0(p, ".tmp")
+  jsonlite::write_json(obj, tmp, auto_unbox = TRUE, null = "null", digits = NA); file.rename(tmp, p); invisible(p)
+}
 .l2 <- function(M) M / pmax(sqrt(rowSums(M^2)), 1e-12)
 
 # the class concept text: the class's seen positive descriptions (titles; includes notes when present and seen)

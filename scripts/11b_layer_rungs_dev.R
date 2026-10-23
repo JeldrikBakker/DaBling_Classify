@@ -15,12 +15,12 @@ suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); loa
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
 root <- getwd(); cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
-baseline <- flag("baseline", "M1_notes_incl_maxcode"); rungs <- strsplit(flag("rungs", ""), ",")[[1]]
+baselines <- strsplit(flag("baseline", "M1_notes_incl_maxcode"), ",")[[1]]; baseline <- baselines[1]; rungs <- strsplit(flag("rungs", ""), ",")[[1]]
 negw <- as.numeric(strsplit(flag("neg-weights", ""), ",")[[1]]); sample_n <- as.integer(flag("sample", "10000")); B <- as.integer(flag("B", "1000"))
 full <- identical(flag("sample", ""), "full") || identical(flag("full", ""), "true") || "--full" %in% args
 if (full) sample_n <- NA_integer_
 
-run <- start_run(cfg, method = paste(c(baseline, rungs), collapse = "+"), mode = if (full) "full" else "sample", label = "dev")
+run <- start_run(cfg, method = paste(c(baselines, rungs), collapse = "+"), mode = if (full) "full" else "sample", label = "dev")
 dir <- file.path(root, "runs", "dev", run$id); dir.create(dirname(dir), showWarnings = FALSE); file.rename(run$dir, dir); run$dir <- dir   # dev runs apart from the benchmark runs
 t <- proc.time()[["elapsed"]]
 splits_dir <- file.path(root, cfg$paths$splits %||% "splits"); v <- cfg$setup$splits_version
@@ -41,7 +41,7 @@ docs <- dev[, .(doc_id = orgnr, text)]; truth <- dev[, .(doc_id = orgnr, true_co
 # seen = the dev record's text (D-C3 normalised) occurs in the train core: the stratum where label-derived layers can memorise
 nk <- function(x) txt_lower(trimws(gsub("\\s+", " ", x)), proj_text_locale(cfg))
 meta <- dev[, .(doc_id = orgnr, weight = 1, seen_in_train = nk(text) %in% unique(nk(core$text)))]
-variants <- c(setNames(as.list(c(baseline, rungs)), c(baseline, rungs)))
+variants <- c(setNames(as.list(unique(c(baselines, rungs))), unique(c(baselines, rungs))))
 for (w in negw) for (r in rungs) if (!is.null(get_method(r)$rung$neg)) { sp2 <- get_method(r)$rung; sp2$neg$weight <- w
   id <- sprintf("%s@w%s", r, w); register_layer_method(id, id, sp2); variants[[id]] <- id }
 dd <- list(); res <- list()
@@ -58,9 +58,10 @@ attract <- lapply(dd, function(d) { d <- d[true %in% valid_div]
   pr <- CJ(true = watch, pred = watch)[true != pred][, n := mapply(function(a, b) d[true == a & pred1 %in% b, .N], true, pred)]
   top <- d[!is.na(pred1) & pred1 != true, .N, by = .(true, pred = pred1)][order(-N, true, pred, method = "radix")][1:5]
   list(shares = sh, pairs = pr, top_confusions = top) })
-pairs <- lapply(setdiff(names(variants), baseline), function(id) {
-  x <- lapply(c("accuracy", "macro_f1"), function(mt) paired_bootstrap(dd[[id]], dd[[baseline]], mt, valid_div, B = B, seed = cfg$bootstrap$seed %||% 1L))
-  data.table(rung = id, vs = baseline, metric = c("accuracy", "macro_f1"), diff = sapply(x, `[[`, "estimate"), lo = sapply(x, `[[`, "ci_lo"), hi = sapply(x, `[[`, "ci_hi")) })
+# every rung against every baseline (--baseline a,b: e.g. includes-only and the full notes)
+pairs <- unlist(lapply(baselines, function(bl) lapply(setdiff(names(variants), bl), function(id) {
+  x <- lapply(c("accuracy", "macro_f1"), function(mt) paired_bootstrap(dd[[id]], dd[[bl]], mt, valid_div, B = B, seed = cfg$bootstrap$seed %||% 1L))
+  data.table(rung = id, vs = bl, metric = c("accuracy", "macro_f1"), diff = sapply(x, `[[`, "estimate"), lo = sapply(x, `[[`, "ci_lo"), hi = sapply(x, `[[`, "ci_hi")) })), recursive = FALSE)
 pairs <- rbindlist(pairs)
 jsonlite::write_json(list(n_dev = nrow(dev), n_core = nrow(core), sample = sample_n, metrics = res, watch = if (length(watch)) attract, layers = lapply(cfg$.layers, function(x) list(version = x$version %||% NA, seen = isTRUE(x$seen)))),
                      file.path(run$dir, "dev_metrics.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
@@ -69,7 +70,7 @@ finish_run(run, list(scope = "dev", n_dev = nrow(dev)))
 cat(sprintf("dev n=%d (core n=%d)%s\n", nrow(dev), nrow(core), if (full) "" else sprintf(" [sample %d]", sample_n)))
 cat(sprintf("seen share (dev text in the train core): %.4f\n", mean(meta$seen_in_train)))
 for (id in names(res)) cat(sprintf("%-40s acc %.4f  top5 %.4f  macroF1 %.4f  abstain %.4f  acc seen %.4f  unseen %.4f\n", id, res[[id]]$accuracy, res[[id]]$top5, res[[id]]$macro_f1, res[[id]]$abstain, res[[id]]$acc_seen, res[[id]]$acc_unseen))
-print(pairs[, .(rung, metric, diff = round(diff, 4), lo = round(lo, 4), hi = round(hi, 4))])
+print(pairs[, .(rung, vs, metric, diff = round(diff, 4), lo = round(lo, 4), hi = round(hi, 4))], nrows = 200)
 if (length(watch)) for (id in names(attract)) { a <- attract[[id]]
   cat(sprintf("%-40s %s | %s | top: %s\n", id, paste(sprintf("%s true %.4f pred %.4f rec %.3f", a$shares$class, a$shares$true_share, a$shares$pred_share, a$shares$recall), collapse = "; "),
               paste(sprintf("%s>%s %d", a$pairs$true, a$pairs$pred, a$pairs$n), collapse = " "), paste(sprintf("%s>%s %d", a$top_confusions$true, a$top_confusions$pred, a$top_confusions$N), collapse = ", "))) }

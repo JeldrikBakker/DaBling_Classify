@@ -26,7 +26,8 @@ LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded", "human_excluded")   # nega
 LAYER_LEGACY   <- c("notes_full_legacy")
 LAYER_LABEL_DERIVED <- c("data_terms", "embeddings")          # derived from train labels: a rung using them is supervised                     # only to reproduce M1_notes_maxcode; not selectable in designs
 # fixed composition order (title first), as in the historical builders
-LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "llm_keywords", "llm_typical", "data_terms", "embeddings", "human", "synthetic")
+LAYER_ORDER    <- c("titles", "notes_full_legacy", "notes_includes", "notes_excludes", "llm_keywords", "llm_typical", "llm_excluded", "data_terms",
+                    "embeddings", "human", "synthetic")      # excludes: only as a low-weight positive layer (part C2)
 
 # ---- the task-05 ladder as rungs (method ids stay) ---------------------------------------------------------------
 # key: "default" = the project's default title variant; "second" = the second configured variant (M1_en)
@@ -50,18 +51,32 @@ RUNGS_B <- list(
   M1_dt_maxcode             = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "data_terms")),
   M1_notes_incl_dt_maxcode  = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "data_terms")),
   M1_notes_incl_neg_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes"),
-                                   neg = list(layers = "notes_excludes", weight = NEG_WEIGHT)),
+                                   neg = list(layers = "notes_excludes", weight = NEG_WEIGHT), selectable = FALSE),
   M2a_full_neg_maxcode      = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "notes_includes", "llm_keywords", "llm_typical"),
-                                   neg = list(layers = c("notes_excludes", "llm_excluded"), weight = NEG_WEIGHT)),
+                                   neg = list(layers = c("notes_excludes", "llm_excluded"), weight = NEG_WEIGHT), selectable = FALSE),
   M1_emb_maxcode            = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "embeddings")),
-  M1_nb_hier_equal          = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "equal"),
-  M1_nb_hier_123            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "1-2-3"),
-  M1_nb_hier_248            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "2-4-8"))
+  M1_nb_hier_equal          = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "equal", selectable = FALSE),
+  M1_nb_hier_123            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "1-2-3", selectable = FALSE),
+  M1_nb_hier_248            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "2-4-8", selectable = FALSE))
 
 # part C: the Norwegian overlap experiment -- llm_keywords with its shared words dropped / down-weighted (1/n_classes)
 RUNGS_C <- list(
   M2a_kw_drop_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords"), resolve = list(llm_keywords = "drop_shared")),
   M2a_kw_down_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords"), resolve = list(llm_keywords = "downweight_shared")))
+
+# part C2: graded weights (class-level IDF, relatedness) and the excludes as a low-weight positive layer
+.kw  <- c("titles", "llm_keywords"); .full <- c("titles", "notes_includes", "llm_keywords", "llm_typical"); .incl <- c("titles", "notes_includes")
+RUNGS_C2 <- list(
+  M1_notes_incl_excl10_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c(.incl, "notes_excludes"), layer_weights = list(notes_excludes = 0.10)),
+  M1_notes_incl_excl25_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c(.incl, "notes_excludes"), layer_weights = list(notes_excludes = 0.25)),
+  M1_notes_incl_excl50_maxcode = list(rep = "max_over_codes", tok = "stem", key = "default", layers = c(.incl, "notes_excludes"), layer_weights = list(notes_excludes = 0.50)),
+  M1_notes_incl_cidf_maxcode   = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .incl, weighting = list(kind = "class_idf", f = "sqrt")),
+  M2a_kw_cidf_sqrt_maxcode     = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "class_idf", f = "sqrt")),
+  M2a_kw_cidf_k_maxcode        = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "class_idf", f = "k")),
+  M2a_full_cidf_sqrt_maxcode   = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .full, weighting = list(kind = "class_idf", f = "sqrt")),
+  M2a_kw_rel_maxcode           = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .kw,   weighting = list(kind = "relatedness", temperature = 0.05)),
+  M2a_full_rel_maxcode         = list(rep = "max_over_codes", tok = "stem", key = "default", layers = .full, weighting = list(kind = "relatedness", temperature = 0.05)))
+rm(.kw, .full, .incl)
 
 # hierarchy weight presets, from the top level down (a run parameter: the rung names it, layers_used.json records it)
 HIER_PRESETS <- list(equal = function(L) rep(1, L), `1-2-3` = function(L) as.numeric(seq_len(L)), `2-4-8` = function(L) 2^seq_len(L))
@@ -155,7 +170,8 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
     if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
     if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id,
                                       L$version_label %||% "not stored"), call. = FALSE)
-    if (L$kind %in% LAYER_NEGATIVE) stop("LAYER: negative evidence '", id, "' is never positive text", call. = FALSE)
+    if (L$kind %in% LAYER_NEGATIVE && !(as.numeric(spec$layer_weights[[id]] %||% 1) < 1))
+      stop("LAYER: negative evidence '", id, "' is never positive text (only with an explicit layer weight < 1)", call. = FALSE)
   }
   rs <- .rung_resolutions(cfg, spec, layers)              # part C: overlap resolutions (drop / llm_assign on the text)
   for (id in names(rs)) layers[[id]]$content <- .resolution_apply_text(layers[[id]]$content, rs[[id]]$table)
@@ -177,6 +193,11 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
   }
   out <- data.table(code = base$code, div = base$div); out[[col]] <- txt
   tf <- .resolution_term_factor(rs); if (length(tf)) setattr(out, "term_factor", tf)
+  # part C2: the per-layer parts of every code text, for a weighted composition (only when the rung weights)
+  if (!is.null(spec$weighting) || !is.null(spec$layer_weights)) {
+    parts <- c(setNames(list(ifelse(is.na(base$text), "", base$text)), ids[1]),
+               setNames(lapply(extra, function(i) { x <- layers[[i]]$content; v <- x$text[match(base$code, x$code)]; v[is.na(v)] <- ""; v }), extra))
+    setattr(out, "parts", parts) }
   out[]
 }
 
@@ -343,16 +364,18 @@ register_layer_method <- function(id, label, spec) {
       lv <- layer_levels(cfg, spec); w <- hier_weights(spec$hier, length(lv), cfg$enrich$hierarchy_custom)
       return(.cosine_hier_fit(train_docs, lv, w, cfg, key))
     }
-    tab <- layer_compose(cfg, spec); tf <- attr(tab, "term_factor")
+    tab <- layer_compose(cfg, spec); tf <- attr(tab, "term_factor"); parts <- attr(tab, "parts")
+    weigh <- if (!is.null(parts)) .weighting_counts(cfg, spec, parts, tab$div, cfg$.layers) else NULL
     if (!is.null(spec$neg)) tab$neg_text <- layer_compose_neg(cfg, spec, pos = tab)[[paste0("text_", key)]]
     if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
-    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab, term_factor = tf)
+    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab, term_factor = tf, weigh = weigh)
       if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
   }
   # data terms are learned from train LABELS (and the embedding layer selects among them): such a rung is supervised
   register_method(id, label, fit, if (identical(spec$rep, "one_vector")) .cosine_predict else .cosine_maxcode_predict,
                   needs_labels = any(c(spec$layers, spec$neg$layers) %in% LAYER_LABEL_DERIVED), needs_llm = FALSE)
-  m <- get_method(id); m$rung <- spec; assign(id, m, envir = method_registry); invisible(id)
+  m <- get_method(id); m$rung <- spec; m$selectable <- !identical(spec$selectable, FALSE)   # measured negative results: not selectable in designs
+  assign(id, m, envir = method_registry); invisible(id)
 }
 
 # the background job behind "Apply layers"

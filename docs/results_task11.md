@@ -110,3 +110,50 @@ too, while 64's distinctive words (holding, investering, aksjer) are unique and 
 "uninformative for the class that owns the word". The principled resolution is assignment — keep the word in its best
 class and drop it elsewhere — which is the LLM option of the spec (one call per word: 1,506 calls here) or a label-free
 rule (e.g. keep a word in the classes whose title contains it); neither is run in this task.
+
+## Part C2 — graded weights in the composition (full dev, n = 39,957)
+
+Paired, class-stratified bootstrap B = 1000; Δ = rung − baseline [95 % CI]. Runs `runs/dev/20261023_114927_2f180b` (notes)
+and `…_b565ce` (keywords). The relatedness weights (a) are built and tested offline but **not run on Norway**: they need
+the word embeddings (permission pending, see the status report).
+
+### (d) The excludes as a low-weight positive layer
+
+| rung | λ | accuracy | top-5 | macro-F1 | Δ acc vs includes-only | Δ macro-F1 vs includes-only | Δ acc vs full notes | Δ macro-F1 vs full notes |
+|---|---|---|---|---|---|---|---|---|
+| M1_notes_incl_maxcode (includes only) | 0 | 0.3215 | 0.5687 | 0.1968 | — | — | +0.0218 [+0.0184, +0.0250] | +0.0192 [+0.0138, +0.0240] |
+| M1_notes_incl_excl10_maxcode | 0.10 | 0.3245 | 0.5730 | 0.1996 | +0.0030 [+0.0016, +0.0045] | +0.0028 [+0.0013, +0.0045] | +0.0248 [+0.0214, +0.0277] | +0.0220 [+0.0168, +0.0267] |
+| M1_notes_incl_excl25_maxcode | 0.25 | 0.3242 | 0.5764 | 0.2010 | +0.0026 [+0.0007, +0.0045] | +0.0042 [+0.0014, +0.0074] | +0.0244 [+0.0214, +0.0273] | +0.0235 [+0.0193, +0.0275] |
+| M1_notes_incl_excl50_maxcode | 0.50 | 0.3133 | 0.5772 | 0.1890 | −0.0082 [−0.0108, −0.0057] | −0.0077 [−0.0115, −0.0035] | +0.0136 [+0.0111, +0.0158] | +0.0115 [+0.0083, +0.0150] |
+| M1_notes_maxcode (full notes = excludes at weight 1, legacy text) | ≈1 | 0.2997 | 0.5677 | 0.1775 | −0.0218 [−0.0250, −0.0184] | −0.0192 [−0.0240, −0.0138] | — | — |
+
+A small positive weight (0.10–0.25) on the excludes adds +0.3 pp accuracy and +0.3–0.4 pp macro-F1 over includes-only
+(CIs above 0, small); from 0.5 upwards they cost, up to −2.2 pp at full weight. The excludes carry some positive
+vocabulary of the class (what it is *near*), but at full weight their words pull documents to the wrong class.
+
+### (b) Class-level IDF (a word in k class descriptions counts with 1/f(k))
+
+| rung | accuracy | top-5 | macro-F1 | Δ accuracy [CI] | Δ macro-F1 [CI] | baseline |
+|---|---|---|---|---|---|---|
+| M1_notes_incl_cidf_maxcode (1/√k) | 0.3453 | 0.5991 | 0.1990 | +0.0237 [+0.0207, +0.0270] | +0.0022 [−0.0024, +0.0076] | M1_notes_incl_maxcode |
+| M2a_kw_cidf_sqrt_maxcode (1/√k) | 0.3554 | 0.6440 | 0.2127 | +0.0156 [+0.0129, +0.0182] | +0.0089 [+0.0052, +0.0129] | M2a_kw_maxcode (0.3398) |
+| M2a_kw_cidf_k_maxcode (1/k) | 0.3383 | 0.6411 | 0.2136 | −0.0015 [−0.0049, +0.0020] | +0.0098 [+0.0047, +0.0148] | M2a_kw_maxcode |
+| M2a_full_cidf_sqrt_maxcode (1/√k) | 0.3691 | 0.6611 | 0.2287 | +0.0035 [+0.0002, +0.0066] | +0.0050 [−0.0009, +0.0110] | M2a_full_maxcode (0.3657) |
+
+### The 68↔64 block (dev records)
+
+| rung | 64 predicted (true 0.0313) | 64 recall | 68 predicted (true 0.2031) | 68 recall | 68→64 | 64→68 |
+|---|---|---|---|---|---|---|
+| M1_notes_incl_maxcode | 0.0433 | 0.264 | 0.1361 | 0.496 | 379 | 233 |
+| M1_notes_maxcode | 0.0432 | 0.267 | 0.1388 | 0.481 | 363 | 272 |
+| excludes λ 0.10 / 0.25 / 0.50 | 0.0444 / 0.0437 / 0.0432 | 0.279 / 0.273 / 0.263 | 0.1383 / 0.1385 / 0.1407 | 0.493 / 0.494 / 0.499 | 387 / 375 / 370 | 253 / 254 / 269 |
+| M1_notes_incl_cidf_maxcode | 0.0748 | 0.431 | 0.1410 | 0.523 | **839** | 176 |
+| M2a_kw_maxcode | 0.0687 | 0.428 | 0.1389 | 0.487 | 902 | 169 |
+| M2a_kw_cidf_sqrt / _k | 0.0981 / 0.1259 | 0.580 / 0.675 | 0.1363 / 0.0952 | 0.509 / 0.390 | **1,321 / 1,868** | 102 / 44 |
+| M2a_full_maxcode | 0.0691 | 0.452 | 0.1497 | 0.536 | 821 | 203 |
+| M2a_full_cidf_sqrt | 0.1157 | 0.642 | 0.1141 | 0.452 | **1,646** | 61 |
+
+Class-level IDF gains accuracy overall but, like the hard resolutions of part C, **strengthens 68→64**: a weight that is
+the same for a word in every class also weakens the words that identify 68 (they are shared). Only a weight that
+differs **per class** — the relatedness weight (a) — can keep "eiendom" strong in 68 while weakening it elsewhere; that
+is the measurement still open.
