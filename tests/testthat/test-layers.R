@@ -101,3 +101,16 @@ test_that("the stored ESCO llm layers v0.2 are discarded after review: unseen, a
   m <- jsonlite::read_json(f, simplifyVector = FALSE); m$inspection$discarded <- TRUE; jsonlite::write_json(m, f, auto_unbox = TRUE, null = "null")
   expect_error(layer_mark_seen(p$cfg, p$root, "titles.nb", 1L, by = "tester"), "discarded after review")
 })
+
+test_that("the Classes tab only reads stored layers (no build at display time: part D)", {
+  p <- fixture_project(); pth <- intake_save_config(c(p$cfg, list()), "fx", root = p$root)
+  ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
+  orig <- get("layers_build", envir = globalenv()); on.exit(assign("layers_build", orig, envir = globalenv()))
+  assign("layers_build", function(...) stop("the tab must not build layers"), envir = globalenv())
+  shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
+    session$flushReact(); session$flushReact(); h <- paste(output$page$html, collapse = "")
+    expect_match(h, "Layers of class descriptions"); expect_false(grepl("must not build", h))
+  })
+  e <- tempfile("empty"); dir.create(file.path(e, "data", "processed"), recursive = TRUE); cfg0 <- p$cfg; cfg0$.root <- e
+  expect_length(layers_load_project(cfg0, e), 0L)
+})

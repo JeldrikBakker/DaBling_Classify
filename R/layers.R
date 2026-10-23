@@ -21,7 +21,7 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 LAYER_KINDS    <- c("titles", "titles_top", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
-                    "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic")
+                    "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic", "text_enrichment")
 LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded", "human_excluded")   # negative evidence: never positive text (part B)
 LAYER_LEGACY   <- c("notes_full_legacy")
 LAYER_LABEL_DERIVED <- c("data_terms", "embeddings")          # derived from train labels: a rung using them is supervised                     # only to reproduce M1_notes_maxcode; not selectable in designs
@@ -58,6 +58,9 @@ RUNGS_B <- list(
   M1_nb_hier_equal          = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "equal", selectable = FALSE),
   M1_nb_hier_123            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "1-2-3", selectable = FALSE),
   M1_nb_hier_248            = list(rep = "one_vector", tok = "word", key = "default", layers = c("titles_top", "titles"), hier = "2-4-8", selectable = FALSE))
+
+# part D: compound splitting before stemming (the splitter is fitted on the train core in the rung's fit)
+RUNGS_D <- list(M1_stem_split_maxcode = list(rep = "max_over_codes", tok = "stem_split", key = "default", layers = "titles"))
 
 # part C: the Norwegian overlap experiment -- llm_keywords with its shared words dropped / down-weighted (1/n_classes)
 RUNGS_C <- list(
@@ -171,6 +174,7 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
     if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
     if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id,
                                       L$version_label %||% "not stored"), call. = FALSE)
+    if (identical(L$kind, "synthetic")) stop("SYNTHETIC: layer '", id, "' is unusable until coder review (task 12); synthetic examples are training documents, never class text", call. = FALSE)
     if (L$kind %in% LAYER_NEGATIVE && !(as.numeric(spec$layer_weights[[id]] %||% 1) < 1))
       stop("LAYER: negative evidence '", id, "' is never positive text (only with an explicit layer weight < 1)", call. = FALSE)
   }
@@ -243,6 +247,18 @@ layer_levels <- function(cfg, spec, layers = cfg$.layers) {
 }
 
 # ---- stored versions: manifests (tracked) + content (gitignored) ------------------------------------------------
+# every stored class-side layer of a project at its latest version, with its stored inspection (the Classes tab reads
+# only this: no build at display time; Apply layers builds, inspects and stores). Document-side text layers are skipped.
+layers_load_project <- function(cfg, root) {
+  d <- list.dirs(layers_dir(cfg, root), recursive = FALSE); ids <- unique(sub("_v[0-9]+$", "", basename(d[grepl("_v[0-9]+$", basename(d))])))
+  out <- list()
+  for (id in ids) { vs <- layer_versions(cfg, root, id); if (!length(vs)) next; m <- vs[[length(vs)]]
+    if (identical(m$kind, "text_enrichment")) next
+    x <- tryCatch(layer_load_stored(cfg, root, id), error = function(e) NULL); if (is.null(x)) next
+    x$version <- m$version; x$version_label <- sprintf("%s_v%s", id, m$version); x$inspection <- m$inspection; x$seen <- isTRUE(m$inspection$seen)
+    x$review <- m$review; out[[id]] <- x }
+  out
+}
 layers_dir <- function(cfg, root = cfg$.root) file.path(dirname(units_project_dir(cfg, root)), "layers")
 layer_versions <- function(cfg, root, id) {
   d <- list.dirs(layers_dir(cfg, root), recursive = FALSE); d <- d[startsWith(basename(d), paste0(id, "_v"))]
@@ -288,7 +304,7 @@ layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) in
     if (!is.null(x$selection)) arrow::write_parquet(x$selection, file.path(d, "selection.parquet"))
     m <- list(id = id, kind = x$kind, key = x$key, version = v, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source = x$source,
               cost = x$cost, weight = x$weight, declares = x$declares, content_sha256 = x$content_sha256, n_codes = nrow(x$content),
-              legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE,
+              legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE, review = x$review,
               inspection = c(layer_inspect(cfg, x, L), list(seen = FALSE, seen_by = NULL, seen_at = NULL, seen_basis = NULL)))
     jsonlite::write_json(m, file.path(d, "manifest.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
     out[[id]] <- m }
@@ -369,7 +385,10 @@ register_layer_method <- function(id, label, spec) {
     weigh <- if (!is.null(parts)) .weighting_counts(cfg, spec, parts, tab$div, cfg$.layers) else NULL
     if (!is.null(spec$neg)) tab$neg_text <- layer_compose_neg(cfg, spec, pos = tab)[[paste0("text_", key)]]
     if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
-    else { m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg)), codes = tab, term_factor = tf, weigh = weigh)
+    else { tok <- switch(spec$tok %||% "word", stem = .stem_tok(cfg),
+                         stem_split = .stem_split_tok(cfg, compound_fit(cfg, train_docs$text)),   # part D: the splitter learns from THIS train core
+                         txt_tokenizer(proj_text_locale(cfg)))
+      m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = tok, codes = tab, term_factor = tf, weigh = weigh)
       if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
   }
   # data terms are learned from train LABELS (and the embedding layer selects among them): such a rung is supervised

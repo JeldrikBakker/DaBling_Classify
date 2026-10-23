@@ -47,18 +47,13 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L, class = NULL, examples = list())
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
-    # the build takes ~40 s on Norway until part D stores the inspection views: show a progress message first,
-    # start the build only after that message has reached the browser
+    # the tab reads stored layers only (part D); the progress message stays for the first read of a large project
     ready <- shiny::reactiveVal(FALSE)
     built <- shiny::reactive({ c <- cfg(); st$tick; if (!is.null(job)) job$tick
       if (!ready()) return(NULL)
       if (is.null(c) || proj_classification_source(c) == "none") return(NULL)
-      tryCatch({ ct <- build_class_text(c, train_path = proj_path(root, c$paths$train), out_path = tempfile(fileext = ".parquet"))
-                 L <- layers_attach(c, root, layers_build(c, root, ct))
-                 # layers built by an explicit step (data terms from the train core, embeddings, ...) are shown from their stored version
-                 ids <- unique(sub("_v[0-9]+$", "", basename(list.dirs(layers_dir(c, root), recursive = FALSE))))
-                 for (id in setdiff(ids, names(L))) { x <- layer_load_stored(c, root, id); if (!is.null(x)) { x$stored_only <- TRUE; L[[id]] <- layers_attach(c, root, setNames(list(x), id))[[id]] } }
-                 L }, error = function(e) e) })
+      # read only (reviewer, part D): the stored versions with their stored inspection; Apply layers builds and stores
+      tryCatch(layers_load_project(c, root), error = function(e) e) })
 
     output$page <- shiny::renderUI({
       c <- cfg(); l <- L(); b <- built()
@@ -70,6 +65,8 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       if (proj_classification_source(c) == "none") return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("enrich.no_classification", lang = l))))
       if (inherits(b, "error")) return(shiny::tagList(head, shiny::p(class = "flag", conditionMessage(b))))
+      if (!length(b)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("enrich.no_stored", lang = l)),
+        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary", i18n("enrich.apply_layers", lang = l)))))
       ov <- classes_overview(c, root, b); rows <- classes_layer_rows(c, root, b)
       show <- if (isTRUE(st$show_all) || is.null(ov)) ov else utils::head(ov, 6L)
       cls_tbl <- if (!is.null(show)) shiny::tags$table(class = "wb-table",

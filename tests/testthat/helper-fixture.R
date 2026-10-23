@@ -9,13 +9,14 @@ fixture_project <- function() {
     run = list(seed = 1L, dev_fraction = 0.1, subsample_target = 2000L),
     eval = list(valid_divisions = NULL, exclude_divisions = "00", topk = c(1L, 5L)),
     bootstrap = list(B = 20L, seed = 1L), calibrate = list(method = "isotonic", n_bins = 5L),
-    llm = list(model = "none", api_base = "http://localhost:11434"), m1 = list(max_terms = 5000L),
+    llm = list(model = "none", api_base = "http://localhost:11434", external_allowed = TRUE, external_reason = "synthetic test fixture, no real data"),
+    m1 = list(max_terms = 5000L),
     data = list(id_col = "orgnr", label_col = "nace_21_code",
                 text_roles = list(primary = "company_activity", secondary = "company_purpose", name = "company_name")),
     labels = list(labelled = TRUE, target_rule = list(kind = "truncate", n_chars = 2), exclude_codes = list("00")),
     classification = list(source = "from_data", from_data = list(code_col = "nace_21_code",
       title_variants = list(list(key = "nb", title_col = "nace_21_name_nb"), list(key = "en", title_col = "nace_21_name_en")))),
-    language = list(code = "nb", stemmer = list(snowball = "norwegian"), stopwords = "no", stopwords_by_variant = list(nb = "no", en = "en")),
+    language = list(code = "nb", prompt_language = "Norwegian Bokmål", stemmer = list(snowball = "norwegian"), stopwords = "no", stopwords_by_variant = list(nb = "no", en = "en")),
     text = list(variants = list(activity = list("primary"), activity_purpose = list("primary", "secondary")), default_variant = "activity_purpose"))
   sp <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
   make_eval_subsample(cfg, sp$test[div2 %in% setdiff(txt_sort(unique(sp$test$div2)), "00")], out_dir = file.path(tmp, "splits"))

@@ -174,6 +174,7 @@ RUNGS_C2_LABELS <- c(M1_notes_incl_excl10_maxcode = "+ notes, excludes as positi
                      M2a_full_cidf_sqrt_maxcode = "LLM full, class-level IDF (1/sqrt k)", M2a_kw_rel_maxcode = "+ LLM keywords, graded relatedness weights", M1_notes_incl_rel_maxcode = "+ notes (includes), graded relatedness weights",
                      M2a_full_rel_maxcode = "LLM full, graded relatedness weights")
 for (.id in names(RUNGS_C2)) register_layer_method(.id, RUNGS_C2_LABELS[[.id]], RUNGS_C2[[.id]])
+register_layer_method("M1_stem_split_maxcode", "+ stemming, compounds split (corpus-based, from train)", RUNGS_D$M1_stem_split_maxcode)
 RUNGS_C_LABELS <- c(M2a_kw_drop_maxcode = "+ LLM keywords, shared words dropped", M2a_kw_down_maxcode = "+ LLM keywords, shared words down-weighted (1/classes)")
 for (.id in names(RUNGS_C)) register_layer_method(.id, RUNGS_C_LABELS[[.id]], RUNGS_C[[.id]])
 rm(.id)
@@ -187,3 +188,4 @@ declare_methods("M1_emb_maxcode", files = c("layers.R", "data_terms.R", "layers_
                 packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest"))
 declare_methods(names(RUNGS_C), files = c("layers.R", "overlap.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest", "jsonlite"))
 declare_methods(names(RUNGS_C2), files = c("layers.R", "weighting.R", "layers_embed.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi", "digest"))
+declare_methods("M1_stem_split_maxcode", files = c("layers.R", "preprocess.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix", "stopwords", "SnowballC", "stringi"))

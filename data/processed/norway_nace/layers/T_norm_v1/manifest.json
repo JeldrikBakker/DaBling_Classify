@@ -1,0 +1,171 @@
+{
+  "id": "T_norm",
+  "kind": "text_enrichment",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-10-23 16:22:17",
+  "source": {
+    "type": "llm text enrichment",
+    "file": "data/processed/doc_enrich_v0.3_subsample.parquet",
+    "sha256": "f8f37eee56ffa916b6317d25c25e526a00c0adecc3cd0cb04c93292c39ba9db5",
+    "prompt": "doc_enrich_v0.3",
+    "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+    "set": "evaluation subsample (test); no labels shown",
+    "fields": "norm"
+  },
+  "cost": {
+    "calls": 10000,
+    "tokens": null,
+    "seconds": null,
+    "cache_share": null,
+    "failures": 1
+  },
+  "weight": 1,
+  "declares": {
+    "files": ["text_layers.R", "text_enrich.R"],
+    "packages": ["data.table", "arrow"]
+  },
+  "content_sha256": "722057f42037b16cfa1cbe9d2474b8e57c50c60fee09a55813ad9693cf88a7c2",
+  "n_docs": 10000,
+  "inspection": {
+    "checks": {
+      "docs": 10000,
+      "empty": 0,
+      "fallback_raw": 1,
+      "ancillary_in_text": 1816,
+      "codes_in_text": 4,
+      "terms_per_doc": [
+        2,
+        16,
+        31,
+        345
+      ]
+    },
+    "examples": [
+      {
+        "doc_id": "912209784",
+        "set": "test (evaluation subsample)",
+        "before": "Fotterapi.",
+        "after": "Virksomheten utfører fotterapi."
+      },
+      {
+        "doc_id": "985781192",
+        "set": "test (evaluation subsample)",
+        "before": "Beitebruk. Utnytte fjellet og utmarkas ressursar.\nSamle beitebrukere innen området for i fellesskap å legge forholdene til rette for en best muligutnytting av utmarksbeite, redusere tap av dyr og sikre dyrenes velferd gjennom organisert tilsyn, organisert sanking og andre målrettede fellestiltak.",
+        "after": "Virksomheten dreier seg om beitebruk og utnytting av fjell- og utmarkressurser. Målet er å samle beitebrukere innenfor området for å legge forholdene til rette for en best mulig utnytting av utmarksbeite, redusere tap av dyr og sikre dyrenes velferd gjennom organisert tilsyn, organisert sanking og andre målrettede fellestiltak."
+      },
+      {
+        "doc_id": "930555274",
+        "set": "test (evaluation subsample)",
+        "before": "Guidede bærekraftige opplevelser i fjord-Norge.",
+        "after": "Virksomheten tilbyr guideopplevelser som er bærekraftige i fjord-Norge."
+      },
+      {
+        "doc_id": "997857410",
+        "set": "test (evaluation subsample)",
+        "before": "Rådgivning innen regnskap, økonomi og adminstative tjenester.\nRådgivning innen regnskap, økonomi og adminitrative tjenester.",
+        "after": "Virksomheten tilbyr rådgivning innen regnskap, økonomi og administrative tjenester."
+      },
+      {
+        "doc_id": "989127713",
+        "set": "test (evaluation subsample)",
+        "before": "Investering i andre selskaper og utlån.\nSelskapets formål skal være investering i andre selskaper og utlån.",
+        "after": "Selskapets formål er investering i andre selskaper og utlån."
+      },
+      {
+        "doc_id": "927455498",
+        "set": "test (evaluation subsample)",
+        "before": "Verdipapirmegling.\nYte konsesjonspliktige investeringstjenester samt tilknyttede tjenester iht. tillatelse fra Finanstilsynet.",
+        "after": "Virksomheten utfører konsesjonspliktige investeringstjenester samt tilknyttede tjenester etter tillatelse fra Finanstilsynet."
+      },
+      {
+        "doc_id": "990689725",
+        "set": "test (evaluation subsample)",
+        "before": "Eiendomsselskap. Utleie av fast eiendom.\nUtleie av fast eiendom. Selskapet kan selv eller i samarbeid med andre, engasjere seg i virksomhet som står i sammenheng med dette.",
+        "after": "Selskapet driver med utleie av fast eiendom. Det kan selv eller i samarbeid med andre engasjere seg i virksomhet som står i sammenheng med dette."
+      },
+      {
+        "doc_id": "914043050",
+        "set": "test (evaluation subsample)",
+        "before": "Bygg og anlegg. Levering av bygginnredningssystemer og finish arbeid.",
+        "after": "Virksomheten driver med bygg og anlegg, og leverer bygginnredningssystemer samt utfører finish-arbeid."
+      },
+      {
+        "doc_id": "989208802",
+        "set": "test (evaluation subsample)",
+        "before": "Investerings- og forvaltningsvirksomhet, herunder investering i aksjer, andeler og andre finansielle plasseringer, samt investering i eiendom og annen forretningsmessig virksomhet.",
+        "after": "Virksomheten driver investerings- og forvaltningsvirksomhet, som inkluderer investeringer i aksjer, andeler og andre finansielle plasseringer, samt investeringer i eiendom og annen forretningsmessig virksomhet."
+      },
+      {
+        "doc_id": "916793014",
+        "set": "test (evaluation subsample)",
+        "before": "Engroshandel interiør/eksteriør, kjøp fra utland og innland.\nKjøp og salg av varer og andre produkter/tjenester som naturlig hører sammen med dette.",
+        "after": "Virksomheten driver engroshandel av interiør- og eksteriørprodukter, og kjøper varer og andre produkter eller tjenester som naturlig hører sammen med dette fra både utlandet og innlandet."
+      },
+      {
+        "doc_id": "999229670",
+        "set": "test (evaluation subsample)",
+        "before": "Produsere og distribuere tjenester og teknologi for hestevelferd, ridesport, omsetning av fôr, importør av fôrvare og relaterte næringer.\nUtvikle, produsere og distribuere tjenester og teknologi for hestevelferd, ridesport, omsetning av fôr, importør av fôrvare og relaterte næringer, samt annen virksomhet naturlig tilknyttet dette.",
+        "after": "Virksomheten produserer og distribuerer tjenester og teknologi for hestevelferd, ridesport og omsetning av fôr, samt importerer fôrvare og relaterte næringer. Virksomheten utvikler også tjenester og teknologi innen disse områdene, samt andre virksomheter som er naturlig tilknyttet dette."
+      },
+      {
+        "doc_id": "987929170",
+        "set": "test (evaluation subsample)",
+        "before": "Butikkhandel med bad- og kjøkkeninnredninger, samt varer som naturlig faller sammen med dette.\nSalg av bad- og kjøkkeninnredninger, samt andre produkter som naturlig faller sammen med dette.",
+        "after": "Virksomheten driver butikkhandel med bad- og kjøkkeninnredninger samt varer som naturlig faller sammen med dette."
+      },
+      {
+        "doc_id": "912902234",
+        "set": "test (evaluation subsample)",
+        "before": "Produksjon og salg av saft, leskedrikker, samt hva som hermed kan settes i forbindelse.",
+        "after": "Virksomheten produserer og selger saft og leskedrikker, samt andre produkter som kan være forbundet med dette."
+      },
+      {
+        "doc_id": "991507299",
+        "set": "test (evaluation subsample)",
+        "before": "Drive utleie, kjøp og forvaltning av fast eigedom, samt utvikling av næring, og alt hva dermed er forbundet.\nDrive utleie, kjøp, salg og forvaltning av fast eiendom, samt utvikling av næring, og alt hva dermed er forbundet.",
+        "after": "Virksomheten driver utleie, kjøp, salg og forvaltning av fast eiendom, samt utvikling av næring, og alt hva dermed er forbundet."
+      },
+      {
+        "doc_id": "910299484",
+        "set": "test (evaluation subsample)",
+        "before": "Transport.",
+        "after": "Virksomheten driver med transport."
+      },
+      {
+        "doc_id": "989997548",
+        "set": "test (evaluation subsample)",
+        "before": "Investering i fast eiendom og aksjer, samt det som naturlig hører inn under dette.",
+        "after": "Virksomheten driver investering i fast eiendom og aksjer, samt aktiviteter som naturlig hører sammen med dette."
+      },
+      {
+        "doc_id": "984321570",
+        "set": "test (evaluation subsample)",
+        "before": "Drosjenæring. Hytteutleige. Maskinarbeid med eigne maskiner. Skog/jordbruk",
+        "after": "Virksomheten driver drosjenæring, hytteutleie og utfører maskinarbeid med eigne maskiner. De driver også skogbruk og jordbruk."
+      },
+      {
+        "doc_id": "935182719",
+        "set": "test (evaluation subsample)",
+        "before": "Butikkhandel med brukte klær og sko. Drift av restaurant/kafe.\nSelge varer og tjenester innen bruke klær og sko - og annet som naturlig sammenfaller med dette - samt deltakelse i andre selskaper, investeringer og nærliggende virksomhet.",
+        "after": "Virksomheten driver butikkhandel med brukte klær og sko og drift av restaurant/kafe. De selger varer og tjenester innen brukte klær og sko samt andre aktiviteter som naturlig sammenfaller med dette, og de deltar i andre selskaper, investeringer og nærliggende virksomhet."
+      },
+      {
+        "doc_id": "951094986",
+        "set": "test (evaluation subsample)",
+        "before": "Transport.",
+        "after": "Virksomheten driver med transport."
+      },
+      {
+        "doc_id": "931802232",
+        "set": "test (evaluation subsample)",
+        "before": "Sauehold.",
+        "after": "Virksomheten driver sauehold."
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}
