@@ -29,3 +29,5 @@ data/processed/*/units/
 data/processed/*/descriptions/
 data/processed/*/health/
 data/processed/*/layers/*/*.parquet
+data/processed/*/prep/*.parquet
+data/processed/*/prep/*.rds

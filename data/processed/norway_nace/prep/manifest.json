@@ -1,0 +1,23 @@
+{
+  "steps": ["lowercase", "compound_split", "stem"],
+  "created": "2026-10-23 19:07:32",
+  "compound": {
+    "file": "compound_model.rds",
+    "words": 25678,
+    "docs": 359557,
+    "splits_version": "v1",
+    "sha256": "7ea598d67ffcdfafd8e1adfa22f1ba22ae852cd85e25ce6c29d1bdac266711c8",
+    "model_hash": "687eeed8b0bbaf7e0a9a51d65296618a895b530e44a091ae77dd0e0653f7da36"
+  },
+  "split_vocab": {
+    "file": "split_vocab.parquet",
+    "words": 158613,
+    "split": 88981,
+    "model_hash": "687eeed8b0bbaf7e0a9a51d65296618a895b530e44a091ae77dd0e0653f7da36",
+    "sha256": "7868ffcc63a93ca0580bf7604b3dfd2c0b7b4485215b4f9cdc5cf57340a25f65",
+    "declares": {
+      "files": "preprocess.R",
+      "packages": ["data.table", "stringi", "arrow", "digest"]
+    }
+  }
+}

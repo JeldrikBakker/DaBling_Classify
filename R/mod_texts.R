@@ -24,7 +24,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       # cleaning
       avail <- vapply(names(PREP_STEPS), function(s) isTRUE(PREP_STEPS[[s]]$available(c)), TRUE)
-      man <- tryCatch(jsonlite::read_json(file.path(prep_dir(c, root), "manifest.json")), error = function(e) NULL)
+      mf <- file.path(prep_dir(c, root), "manifest.json"); man <- if (file.exists(mf)) tryCatch(jsonlite::read_json(mf), error = function(e) NULL) else NULL
       steps_ui <- lapply(names(PREP_STEPS), function(s) shiny::tags$label(class = "wb-check",
         shiny::tags$input(type = "checkbox", checked = if (s %in% st$steps) NA else NULL, disabled = if (!avail[[s]]) NA else NULL,
           onchange = sprintf("Shiny.setInputValue('%s', {s: '%s', v: this.checked, n: Math.random()}, {priority: 'event'})", ns("step"), s)),

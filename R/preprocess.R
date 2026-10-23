@@ -21,7 +21,7 @@ PREP_STEPS <- list(
                         available = function(cfg) !is.null(proj_stemmer(cfg))),
   lemmatise      = list(label = "Lemmatisation (udpipe)", learns = FALSE, declares = list(files = "preprocess.R", packages = "udpipe"),
                         available = function(cfg) requireNamespace("udpipe", quietly = TRUE)),
-  compound_split = list(label = "Split compounds", learns = TRUE, declares = list(files = "preprocess.R", packages = c("data.table", "stringi")),
+  compound_split = list(label = "Split compounds", learns = TRUE, declares = list(files = "preprocess.R", packages = c("data.table", "stringi", "arrow", "digest")),
                         available = function(cfg) (cfg$language$code %||% "") %in% c("nb", "nn", "no", "nl", "de", "da", "sv")),
   ngram          = list(label = "Word bigrams", learns = FALSE, declares = list(files = "preprocess.R", packages = "text2vec"), available = function(cfg) TRUE))
 COMPOUND_LINKS <- c("", "s", "e")
@@ -86,11 +86,15 @@ compound_coverage <- function(cfg, m, texts) {
 # the stem + split tokenizer of a rung (tok = "stem_split"): lower-case -> words -> split compounds -> stem each part
 .stem_split_tok <- function(cfg, m) {
   loc <- proj_text_locale(cfg); tk <- txt_tokenizer(loc); s <- proj_stemmer(cfg)
-  function(x) { tt <- tk(txt_lower(x, loc)); u <- unique(unlist(tt))       # split + stem once per distinct word of the batch
+  function(x) { tt <- tk(txt_lower(x, loc)); all_w <- unlist(tt, use.names = FALSE); u <- unique(all_w)   # split + stem once per distinct word
     ok <- grepl("^\\p{L}+$", u, perl = TRUE); sp <- as.list(u)
     if (any(ok)) sp[ok] <- strsplit(unname(compound_split_vec(m, u[ok])), " ", fixed = TRUE)
-    if (!is.null(s)) { flat <- unlist(sp); st <- SnowballC::wordStem(flat, language = s); sp <- split(st, rep(seq_along(sp), lengths(sp))) }
-    lapply(tt, function(w) unlist(sp[match(w, u)], use.names = FALSE)) }
+    flat <- unlist(sp, use.names = FALSE); if (!is.null(s)) flat <- SnowballC::wordStem(flat, language = s)
+    # reassemble per document in one vectorised pass (a per-document unlist took 98 % of the time: part D follow-up)
+    len <- lengths(sp); start <- cumsum(c(1L, utils::head(len, -1L))); idx <- match(all_w, u); n <- len[idx]
+    tokens <- flat[rep(start[idx], n) + sequence(n) - 1L]
+    doc <- rep(rep(seq_along(tt), lengths(tt)), n)
+    unname(split(tokens, factor(doc, levels = seq_along(tt)))) }
 }
 # a preview pipeline: the chosen steps applied to texts, as the tokens a vectorizer would see (joined by spaces)
 prep_apply <- function(cfg, steps, texts, model = NULL) {
@@ -109,18 +113,47 @@ prep_preview <- function(cfg, steps, texts, model = NULL) data.table(before = te
 
 # ---- Apply cleaning: the project's steps and the compound model fitted on the train core, stored ----------------------
 prep_dir <- function(cfg, root = cfg$.root) file.path(dirname(units_project_dir(cfg, root)), "prep")
+# the identity of a compound model: its train frequencies and parameters (a stored split table is used only for the same model)
+compound_model_hash <- function(m) digest::digest(list(freq = m$freq[order(names(m$freq), method = "radix")], min_part = m$min_part, min_freq = m$min_freq), algo = "sha256")
+# the distinct letter-words of the project's texts: train and test file (default document text) and the stored class-side
+# layers -- what any rung tokenizes. Splitting them applies the train-fitted model (a fixed transformation, like stemming).
+.prep_vocabulary <- function(cfg, root) {
+  loc <- proj_text_locale(cfg); tk <- txt_tokenizer(loc)
+  tx <- unlist(lapply(c(cfg$paths$train, cfg$paths$test), function(p) { rec <- proj_read_records(cfg, proj_path(root, p), label = FALSE)
+    units_record_text(cfg, units_build(cfg, rec, label_col = NULL), proj_default_text_variant(cfg), rec)$text }))
+  tx <- c(tx, unlist(lapply(layers_load_project(cfg, root), function(x) x$content$text)))
+  w <- unique(unlist(tk(txt_lower(tx[!is.na(tx)], loc)), use.names = FALSE)); w[grepl("^\\p{L}+$", w, perl = TRUE)]
+}
 prep_apply_project <- function(cfg, root, steps, progress = function(m) invisible()) {
   dir.create(prep_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list(steps = steps, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"))
   if ("compound_split" %in% steps) { progress("train core"); tc <- layer_train_core(cfg, root); progress("compound model")
     m <- compound_fit(cfg, tc$docs$text); f <- file.path(prep_dir(cfg, root), "compound_model.rds")
     saveRDS(list(freq = m$freq, min_part = m$min_part, min_freq = m$min_freq, n_docs = m$n_docs, splits_version = tc$splits_version), f)
     out$compound <- list(file = basename(f), words = length(m$freq), docs = m$n_docs, splits_version = tc$splits_version,
-                         sha256 = digest::digest(file = f, algo = "sha256")) }
+                         sha256 = digest::digest(file = f, algo = "sha256"), model_hash = compound_model_hash(m))
+    # the split vocabulary, once (part D follow-up): every distinct word of the project's texts -> its split
+    progress("split vocabulary"); v <- .prep_vocabulary(cfg, root); sv <- compound_split_vec(m, v)
+    g <- file.path(prep_dir(cfg, root), "split_vocab.parquet")
+    arrow::write_parquet(data.table(word = names(sv), split = unname(sv)), g)
+    out$split_vocab <- list(file = basename(g), words = length(sv), split = sum(grepl(" ", sv, fixed = TRUE)), model_hash = compound_model_hash(m),
+                            sha256 = digest::digest(file = g, algo = "sha256"), declares = PREP_STEPS$compound_split$declares) }
   jsonlite::write_json(out, file.path(prep_dir(cfg, root), "manifest.json"), auto_unbox = TRUE, pretty = TRUE); invisible(out)
 }
 prep_load_compound <- function(cfg, root) {
   f <- file.path(prep_dir(cfg, root), "compound_model.rds"); if (!file.exists(f)) return(NULL)
-  x <- readRDS(f); m <- new.env(parent = emptyenv()); for (k in names(x)) m[[k]] <- x[[k]]; m$cache <- character(); class(m) <- "compound_model"; m
+  x <- readRDS(f); m <- new.env(parent = emptyenv()); for (k in names(x)) m[[k]] <- x[[k]]; m$cache <- character(); class(m) <- "compound_model"
+  g <- file.path(prep_dir(cfg, root), "split_vocab.parquet")
+  if (file.exists(g)) { sv <- as.data.table(arrow::read_parquet(g)); m$cache <- setNames(sv$split, sv$word) }
+  m
+}
+# the compound model a rung uses: fitted on the rung's train documents; the stored split table is used when the stored
+# model is the same model (equal hash), otherwise the splits are computed (same result, slower) -- never a silent swap
+compound_model_for <- function(cfg, root, train_texts) {
+  m <- compound_fit(cfg, train_texts)
+  st <- if (!is.null(root)) tryCatch(prep_load_compound(cfg, root), error = function(e) NULL) else NULL
+  if (!is.null(st) && length(st$cache) && identical(compound_model_hash(st), compound_model_hash(m))) { m$cache <- st$cache; m$split_table <- "stored" }
+  else m$split_table <- if (is.null(st)) "computed (none stored)" else "computed (stored model differs)"
+  m
 }
 prep_job <- function(root, cfg_path, steps) {
   setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)

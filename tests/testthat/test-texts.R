@@ -113,3 +113,24 @@ test_that("the default text variant comes from the project config (no dataset li
   p <- fixture_project(); v4 <- prompt_read(root, "doc_enrich_v0.4"); expect_true(prompt_check_agnostic(p$cfg, v4)$ok)
   expect_match(v4, "do not repeat those here", fixed = TRUE)
 })
+
+test_that("split vocabulary: the vectorised tokenizer equals the per-document version; the stored table is used only for the same model and gives the same result", {
+  p <- fixture_project(); cfg <- p$cfg; cfg$.root <- p$root
+  tc <- layer_train_core(cfg, p$root); m <- compound_fit(cfg, tc$docs$text, min_freq = 1L)
+  loc <- proj_text_locale(cfg); tk <- txt_tokenizer(loc); s <- proj_stemmer(cfg)
+  old <- function(x) lapply(tk(txt_lower(x, loc)), function(w) { p2 <- compound_split_tokens(m, w); SnowballC::wordStem(p2, language = s) })
+  x <- c(tc$docs$text[1:50], "", "Utviklingav programvareutvikling 2024", NA_character_)
+  expect_identical(.stem_split_tok(cfg, m)(x[!is.na(x)]), old(x[!is.na(x)]))
+  # Apply cleaning stores model + split vocabulary; the rung's model uses it when the hash matches
+  r <- prep_apply_project(cfg, p$root, c("lowercase", "compound_split", "stem"))
+  expect_true(file.exists(file.path(prep_dir(cfg, p$root), "split_vocab.parquet"))); expect_gt(r$split_vocab$words, 0L)
+  expect_identical(r$split_vocab$model_hash, r$compound$model_hash); expect_true(all(c("preprocess.R") %in% r$split_vocab$declares$files))
+  a <- compound_model_for(cfg, p$root, tc$docs$text); expect_identical(a$split_table, "stored")
+  b <- compound_model_for(cfg, p$root, tc$docs$text[-1]); expect_match(b$split_table, "stored model differs")
+  w <- unique(unlist(tk(txt_lower(tc$docs$text, loc)))); w <- w[grepl("^\\p{L}+$", w, perl = TRUE)]
+  fresh <- compound_fit(cfg, tc$docs$text); expect_identical(unname(compound_split_vec(fresh, w)), unname(a$cache[w]))
+  r1 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, regression = TRUE)
+  unlink(file.path(prep_dir(cfg, p$root), "split_vocab.parquet"))
+  r2 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, regression = TRUE)
+  expect_identical(arrow::read_parquet(file.path(r1$run_dir, "predictions_full.parquet")), arrow::read_parquet(file.path(r2$run_dir, "predictions_full.parquet")))
+})

@@ -386,7 +386,8 @@ register_layer_method <- function(id, label, spec) {
     if (!is.null(spec$neg)) tab$neg_text <- layer_compose_neg(cfg, spec, pos = tab)[[paste0("text_", key)]]
     if (identical(spec$rep, "one_vector")) .cosine_fit(train_docs, tab, cfg, key)
     else { tok <- switch(spec$tok %||% "word", stem = .stem_tok(cfg),
-                         stem_split = .stem_split_tok(cfg, compound_fit(cfg, train_docs$text)),   # part D: the splitter learns from THIS train core
+                         stem_split = { cm <- compound_model_for(cfg, cfg$.root, train_docs$text)   # learns from THIS train core; stored split table if the same model
+                                        cat(sprintf("compound splitter: %d train words, split table %s\n", length(cm$freq), cm$split_table)); .stem_split_tok(cfg, cm) },
                          txt_tokenizer(proj_text_locale(cfg)))
       m <- .cosine_maxcode_fit(train_docs, class_text, cfg, key, tok = tok, codes = tab, term_factor = tf, weigh = weigh)
       if (!is.null(spec$neg)) m$neg_w <- as.numeric(spec$neg$weight); m }
