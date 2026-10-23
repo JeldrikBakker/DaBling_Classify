@@ -90,8 +90,11 @@ test_that("the Classes tab: class table, layer table, inspection; a layer is mar
   })
 })
 
-test_that("the stored ESCO llm layers stay unseen until the reviewer has judged their 20 examples (M2a blocked)", {
+test_that("the stored ESCO llm layers v0.2 are discarded after review: unseen, and they cannot be marked seen (M2a blocked)", {
   d <- file.path(root, "data", "processed", "esco_isco", "layers"); skip_if_not(dir.exists(d), "ESCO layers not stored")
   for (id in c("llm_keywords", "llm_typical")) { m <- jsonlite::read_json(file.path(d, paste0(id, "_v1"), "manifest.json"))
-    expect_false(isTRUE(m$inspection$seen)); expect_match(m$inspection$review, "20 examples") }
+    expect_false(isTRUE(m$inspection$seen)); expect_true(isTRUE(m$inspection$discarded)); expect_match(m$inspection$review, "discarded after review") }
+  p <- fixture_project(); f <- file.path(layers_dir(p$cfg, p$root), "titles.nb_v1", "manifest.json")
+  m <- jsonlite::read_json(f, simplifyVector = FALSE); m$inspection$discarded <- TRUE; jsonlite::write_json(m, f, auto_unbox = TRUE, null = "null")
+  expect_error(layer_mark_seen(p$cfg, p$root, "titles.nb", 1L, by = "tester"), "discarded after review")
 })

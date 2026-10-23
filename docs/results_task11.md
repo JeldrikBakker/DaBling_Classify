@@ -31,7 +31,8 @@ Run `runs/dev/20261022_220228_7eee83`, baseline `M1_stem_maxcode`:
 | M1_notes_incl_maxcode | 0.3222 | 0.5684 | 0.1942 | 0.0500 | −0.0194 [−0.0281, −0.0112] | −0.0157 [−0.0262, −0.0013] |
 | M2a_full_maxcode | 0.3734 | 0.6477 | 0.2280 | 0.0431 | +0.0318 [+0.0215, +0.0412] | +0.0181 [+0.0065, +0.0341] |
 
-For comparison, the test-set references (`tests/reference`, evaluation subsample): M1_stem 0.3064, M1_notes_incl 0.3087,
-M2a_full 0.3476. The M2a_full gain has the same sign and size on dev; the includes notes are **+0.2 pp on test but
-−1.9 pp on dev** (CI excludes 0) while top-5 gains +5.6 pp. Not explained yet (different populations: dev is the natural
-distribution, the test subsample is the sealed evaluation sample); reported, not acted on.
+For comparison, the weighted test figures of task 05 (`docs/results_task05.md`): M1_stem 0.3327, M1_notes_incl 0.3205
+(incl − stem = −0.0122), M2a_full above both. **Dev and test agree in sign**: the includes notes cost accuracy (−1.9 pp on
+dev, −1.2 pp on test) while top-5 rises (+5.6 pp on dev). *Correction (reviewer, 2026-10-23):* the part-B report first
+quoted 0.3087 vs 0.3064 (+0.2 pp) — the **unweighted** accuracy of the evaluation subsample (`overall/unweighted`)
+instead of the reported, inclusion-weighted figure (`overall/weighted`); the claimed sign difference does not exist.

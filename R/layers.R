@@ -249,6 +249,7 @@ layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) in
 layer_mark_seen <- function(cfg, root, id, version, by, basis = "inspected on the Enrich screen") {
   f <- file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, version), "manifest.json")
   m <- jsonlite::read_json(f, simplifyVector = FALSE)
+  if (isTRUE(m$inspection$discarded)) stop(sprintf("LAYER: %s v%s was discarded after review (%s); it cannot be marked seen", id, version, m$inspection$review %||% ""), call. = FALSE)
   m$inspection$seen <- TRUE; m$inspection$seen_by <- by; m$inspection$seen_at <- format(Sys.time(), "%Y-%m-%d %H:%M:%S"); m$inspection$seen_basis <- basis
   jsonlite::write_json(m, f, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA); invisible(m)
 }

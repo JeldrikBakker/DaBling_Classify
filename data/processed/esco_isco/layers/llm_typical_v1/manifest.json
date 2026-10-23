@@ -173,6 +173,7 @@
       }
     ],
     "seen": false,
-    "review": "reviewer (task 11 part A): not seen until the 20 examples are reviewed; ESCO M2a rungs blocked meanwhile"
+    "review": "discarded after review: language, padding, neighbour terms (reviewer, 2026-10-23); to be regenerated as v0.3 after part C",
+    "discarded": true
   }
 }
