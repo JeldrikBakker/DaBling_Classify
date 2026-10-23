@@ -204,3 +204,28 @@ only 594 of 2,803 lie within 1e-4 of the rounded vectors (median max |diff| 1.4e
 cleanly on the 87 class-concept vectors stored unrounded in `embeddings` v1: 24 of 87 identical within 1e-4, median max
 |diff| 1.3e-4, max 5.7e-3; cosine(original, re-fetch) min 0.99816, median 0.999999. **OpenAI's embeddings are not
 bit-reproducible** (differences up to 3 % of a component on short texts); stored versions, not rebuilds, are the anchor.
+
+## Part D — compound splitting (full dev, n = 39,957)
+
+`M1_stem_maxcode` (lower-case + Snowball stemming) against `M1_stem_split_maxcode` (lower-case + compound splitting +
+stemming; the splitter is learned from the train core inside the rung's fit). Paired bootstrap B = 1000. Run
+`runs/dev/20261023_155400_5d01a7`.
+
+| rung | accuracy | top-5 | macro-F1 | abstain | acc seen | acc unseen | Δ accuracy [CI] | Δ macro-F1 [CI] | fit + predict time |
+|---|---|---|---|---|---|---|---|---|---|
+| M1_stem_maxcode | 0.3338 | 0.5106 | 0.2065 | 0.0774 | 0.4456 | 0.3063 | — | — | 31 s |
+| M1_stem_split_maxcode | 0.3632 | 0.6011 | 0.2281 | 0.0372 | 0.4643 | 0.3383 | **+0.0294 [+0.0258, +0.0332]** | **+0.0216 [+0.0136, +0.0302]** | 2,873 s |
+
+**Measured: compound splitting is a real, free (no labels, no LLM) gain after stemming** — +2.9 pp accuracy, +9.1 pp top-5,
+the abstention rate halved (texts whose words matched no class word now match through their parts), and +3.2 pp on
+dev texts that do not occur in train. Coverage of the splitter (learned from 25,678 train words with frequency ≥ 5):
+8.8 % of the dev word tokens and 54 % of the dev word types are split; 58 % of the 15,979 dev word types unknown to
+train split into known parts. Cost: the split rung takes ≈ 90× the time of the plain stem rung (the full train core is
+split twice, for the vocabulary and the matrix); storing the split vocabulary once is an obvious optimisation.
+
+## Part D — text layers and synthetic examples (no evaluation in this task)
+
+Text layers from the stored enrichment (0 calls): T_kw / T_norm / T_all, 10,000 documents each, 1 fallback to the raw
+text; ancillary field never in a text; ancillary **content** restated in 1,816 T_norm and 42 T_kw texts (see DECISIONS).
+Synthetic examples on the fixture (8 calls, 2,624 tokens, gpt-4.1-nano): 80 generated, 0 leakage, 80 kept; unusable
+until coder review (task 12).
