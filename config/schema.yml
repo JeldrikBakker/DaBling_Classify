@@ -214,3 +214,8 @@ files:                   # list, one entry per source
     period: str          # (required for role reference) e.g. 2019-2024
     code_version: str    # (required for role reference) classification version of its codes
 # At most one train and one test file; they must equal paths.train / paths.test (what the harness reads).
+
+# task 12 (labelling):
+#   labels.coders: [coder_01, ...]     pseudonymous coder ids (real names only in the local user setting coder_names)
+#   labels.codebook_version: str        optional; default = a hash of the classification skeleton
+#   paths.labels: str                   optional; default labels/<project name> (batches, labels: tracked in git)

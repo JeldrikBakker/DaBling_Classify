@@ -4,6 +4,8 @@ Twee gebruikers, twee gezichten. De **beheerder** maakt batches, kent toe en bew
 
 Kernregel die alles ordent: **elke batch heeft een doel**, en het doel bepaalt de trekking en het toegestane gebruik van de labels.
 
+> **Besluit reviewer (taak 12, 2026-10-24): `eval` is samengevoegd met `audit`.** Er zijn vier doelen: `audit`, `train`, `gold`, `synthetic-review`. Een `audit` wordt getrokken uit de populatie waarop het model wordt toegepast, of uit de testsplit als alles gelabeld is; de rij `eval` hieronder geldt daarmee voor `audit`.
+
 | Doel | Trekking | Gebruik van de labels | Suggesties zichtbaar? |
 |---|---|---|---|
 | `train` | vrij: onzekerheid, nabij drempel, onenigheid tussen modellen, zeldzame klassen | model verbeteren; referentielijst | mag (geregistreerd) |

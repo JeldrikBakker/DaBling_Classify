@@ -63,6 +63,7 @@ docs/              methodological notes, DECISIONS.md
 - The official train/test split is sacred. Test is used only for final measurement.
 - A `dev` split is carved from train (stratified on 2-digit class, fixed seed). Tuning, thresholds, calibration, prompt selection and hyper-parameter search happen on **dev only**.
 - Anything derived from data (vocabulary, IDF, seed terms, class centroids) is derived from **train only** (plus class texts, which contain no labels of documents).
+- **Scores on training data are out-of-fold.** A model that scores its own training data gives no honest uncertainty. Wherever scores on training units drive a choice (targeted train batches: uncertainty, disagreement), they come from a cross-fitted run (`scripts/12a_crossfit.R`: folds by unit, so identical texts never straddle folds).
 - Evaluation always uses the natural (imbalanced) class distribution. Per-class balanced sampling is allowed for training only, never for evaluation.
 - Duplicates across splits are detected and reported, never silently ignored.
 

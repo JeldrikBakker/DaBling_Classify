@@ -26,6 +26,7 @@ labels:
     kind: truncate                   # div2 = first 2 characters of nace_21_code (2-digit division)
     n_chars: 2
   exclude_codes: ["00"]              # D-B7: "Uoppgitt" is not a class
+  coders: [coder_01, coder_02, coder_03]   # task 12: pseudonymous coder ids (real names only in a local user setting)
   hierarchy: null
 
 classification:

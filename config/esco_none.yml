@@ -15,6 +15,7 @@ labels:
     kind: truncate
     n_chars: 2
   exclude_codes: []
+  coders: [coder_01, coder_02, coder_03]   # task 12: pseudonymous coder ids (real names only in a local user setting)
 classification:
   source: none
 language:
