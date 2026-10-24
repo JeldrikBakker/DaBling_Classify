@@ -10,10 +10,11 @@
 #               PROPORTIONAL TO SIZE (pi_u = min(1, c_h * n_records_u), Poisson sampling, exact pi; default) -- units
 #               range from 1 to well over a thousand records, and equal-probability sampling of such units has a design
 #               effect of about 7 on Norway -- or simple random sampling (pi_u = n_h / N_h, `pps = FALSE`);
-#             * threshold-weighted: pi_u = 1 below the routing threshold t; above it the remaining budget is spread in
-#               proportion to n_records * g(s), g falling linearly from 1 at t to g_min at score 1 (pi = min(1, c * g), c chosen so that
-#               sum(pi) equals the target size); Poisson sampling, so every pi is exact and the realised size varies (it
-#               is reported, never forced). If the target is smaller than the units below t, all of them are scaled.
+#             * threshold-weighted (on the auto-coded part, scores >= the routing threshold t): pi proportional to
+#               n_records x g(s), g highest just above t and falling linearly to g_min at score 1; Poisson sampling, so
+#               every pi is exact and the realised size varies (it is reported, never forced).
+#             When the project routes, the audit population is the auto-coded part (audit_population); the routed units
+#             below t are coded by hand (purpose `coding`) and never audited.
 #   train  -- targeted, no weights (never evaluated): uncertainty (smallest margin top-1 minus top-2, or closest to a
 #             threshold), disagreement between two score sources, rare predicted classes, random; combinable by shares,
 #             filled in that order without replacement. Scores on training units must be OUT-OF-FOLD (cross-fitted):
@@ -76,22 +77,34 @@ design_audit_stratified <- function(frame, n, min_per_class = 5L, seed = 1L, pps
                      min_per_class = as.integer(min_per_class), seed = as.integer(seed), planned = as.integer(n), expected = sum(sp$pi), realised = nrow(s)))
 }
 
-# pi for the threshold design: 1 below t; the remaining budget (n - #below) spread over the units above t in proportion to
-# g (falling linearly from 1 at t to g_min at score 1), capped at 1. When n < #below every unit is scaled down (reported).
+# the audit population when the project routes: the AUTO-CODED part, units with a top-1 score >= the routing threshold t
+# (reviewer, part A: routed records below t are coded by hand -- purpose `coding` -- and are not audited). Without a
+# threshold the whole population is auto-coded.
+audit_population <- function(frame, threshold = NULL) { f <- as.data.table(frame); if (is.null(threshold) || is.na(threshold)) f else f[score1 >= threshold] }
+
+# pi for the threshold-weighted design on the auto-coded part: proportional to n_records x g(s), g highest just above t
+# (1 at t) and falling linearly to g_min at score 1, capped at 1, sum(pi) = n
 .threshold_pi <- function(score, n, t, g_min, size = rep(1, length(score))) {
-  below <- score < t; g <- pmax(g_min, 1 - (1 - g_min) * (score - t) / max(1 - t, 1e-9)); g[below] <- 1
-  if (n >= length(score)) return(list(pi = rep(1, length(score)), scale = Inf))
-  if (n < sum(below)) { pi <- .pps_pi(size * g, n); return(list(pi = pi, scale = NA_real_)) }     # too small: one scale for all units (pi > 0 everywhere)
-  pi <- rep(1, length(score)); pi[!below] <- .pps_pi(size[!below] * g[!below], n - sum(below)); list(pi = pi, scale = NA_real_)
+  if (any(score < t)) stop("SAMPLING: the threshold design is drawn on the auto-coded part only (scores >= t)", call. = FALSE)
+  g <- pmax(g_min, 1 - (1 - g_min) * (score - t) / max(1 - t, 1e-9)); list(pi = .pps_pi(size * g, n))
 }
 design_audit_threshold <- function(frame, n, threshold, g_min = 0.05, seed = 1L) {
-  f <- as.data.table(frame); t <- as.numeric(threshold)
-  tp <- .threshold_pi(f$score1, n, t, g_min, f$n); pi <- tp$pi
+  f <- audit_population(frame, threshold); t <- as.numeric(threshold)
+  pi <- .threshold_pi(f$score1, n, t, g_min, f$n)$pi
   set.seed(seed); take <- stats::runif(nrow(f)) < pi
   s <- f[take][, `:=`(pi = pi[take], stratum = pred1)]
   list(units = s[, .(unit_id, n, pi, stratum, pred1, score1)],
-       design = list(kind = "threshold", threshold = t, g_min = g_min, scale = tp$scale, seed = as.integer(seed), planned = as.integer(n),
-                     expected = sum(pi), realised = sum(take), pi_one_below_threshold = all(pi[f$score1 < t] >= 1 - 1e-12)))
+       design = list(kind = "threshold", threshold = t, g_min = g_min, seed = as.integer(seed), planned = as.integer(n),
+                     population = "auto-coded part (score >= threshold)", population_units = nrow(f), expected = sum(pi), realised = sum(take)))
+}
+
+# ---- coding of routed records (purpose `coding`): no probability sample, never a quality figure -----------------------
+# the routed units (score < t): all of them, or the n covering the most records (largest first)
+design_coding <- function(frame, threshold, n = NULL, exclude = character()) {
+  f <- as.data.table(frame)[score1 < threshold & !unit_id %in% exclude][order(-n, unit_id, method = "radix")]
+  if (!is.null(n)) f <- utils::head(f, n)
+  list(units = f[, .(unit_id, n, pi = NA_real_, stratum = NA_character_, pred1, score1)],
+       design = list(kind = "routed", threshold = as.numeric(threshold), order = "records, largest first", planned = if (is.null(n)) nrow(f) else as.integer(n), realised = nrow(f)))
 }
 
 # ---- train designs (no weights) ------------------------------------------------------------------------------------------
@@ -136,6 +149,6 @@ size_advice <- function(pi, n_records, classes = NULL, p = 0.5, z = 1.96, min_ex
 # functions the draw uses
 planned_pi <- function(frame, n, design = c("stratified", "threshold"), min_per_class = 5L, threshold = NULL, g_min = 0.05, pps = TRUE) {
   design <- match.arg(design); f <- as.data.table(frame); f[is.na(pred1), pred1 := "(none)"]
-  if (design == "threshold") return(.threshold_pi(f$score1, n, threshold, g_min, f$n)$pi)
+  if (design == "threshold") return(.threshold_pi(f$score1, n, threshold, g_min, f$n)$pi)       # f = the auto-coded part
   .stratified_pi(f, n, min_per_class, pps)$pi
 }

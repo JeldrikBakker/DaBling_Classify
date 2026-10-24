@@ -4,11 +4,15 @@
 #   purpose           design                         mode                   use of the labels
 #   audit             probability sample, pi stored  blind (forced)         quality and threshold; the gold pool; never training
 #   train             targeted                       any of the three       training and the reference set; never a quality figure
+#   coding            the routed units (score < t),  any of the three       the reference set and the train pool; never a quality
+#                     no probability sample                                 figure (manual coding of what the model routes)
 #   gold              hand-picked or a finished      blind (forced)         reference for coders and the anchoring effect
 #                     audit (pi kept)
 #   synthetic-review  all texts of a synthetic       blind (forced; the     accept / reject / edit; only accepted texts go to train
 #                     layer version                  class is given)
-# ("eval" of the spec is folded into audit: drawn from the population, or the test split when everything is labelled.)
+# ("eval" of the spec is folded into audit: drawn from the population, or the test split when everything is labelled.
+# When the project routes, the audit population is the AUTO-CODED part, units with score >= t; routed units are coded
+# by hand in `coding` batches.)
 #
 # A batch is stored under labels/<project>/batches/<id>/ (tracked: provenance, not regenerable): manifest.json,
 # units.parquet (unit, pi, stratum, n records, ...), assignments.parquet (unit x coder, overlap / gold flags, queue
@@ -19,10 +23,10 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
-LABEL_PURPOSES <- c("audit", "train", "gold", "synthetic-review")
+LABEL_PURPOSES <- c("audit", "train", "coding", "gold", "synthetic-review")
 LABEL_MODES    <- c("blind", "decide-first", "suggestions-first")
 LABEL_BLIND_PURPOSES <- c("audit", "gold", "synthetic-review")
-LABEL_USES <- list(audit = c("quality", "threshold", "gold-pool"), train = c("training", "reference-set"),
+LABEL_USES <- list(audit = c("quality", "threshold", "gold-pool"), train = c("training", "reference-set"), coding = c("reference-set", "training"),
                    gold = c("coder-check", "anchoring", "gold-pool"), `synthetic-review` = c("accept-reject", "training-if-accepted"))
 
 labels_dir <- function(cfg, root = cfg$.root) file.path(root, cfg$paths$labels %||% file.path("labels", project_name(cfg) %||% "project"))
@@ -66,7 +70,7 @@ batch_create <- function(cfg, root, purpose, design, sel, coders = label_coders(
   has_pi <- "pi" %in% names(sel) && all(!is.na(sel$pi))
   if (purpose == "audit" && !has_pi) stop("BATCH: an audit batch needs an inclusion probability for every unit", call. = FALSE)
   if (purpose == "audit" && any(sel$pi <= 0 | sel$pi > 1)) stop("BATCH: inclusion probabilities lie in (0, 1]", call. = FALSE)
-  if (purpose == "train") sel[, pi := NA_real_]                                   # targeted: never weights
+  if (purpose %in% c("train", "coding")) sel[, pi := NA_real_]                    # targeted / routed: never weights
   if (anyDuplicated(sel$unit_id)) stop("BATCH: a unit occurs twice in the selection", call. = FALSE)
   if (!nrow(sel)) stop("BATCH: the selection is empty", call. = FALSE)
   gold_units <- if (gold_share > 0) gold_pool_units(cfg, root) else character()
@@ -185,12 +189,15 @@ batch_from_spec <- function(cfg, root, spec) {
   purpose <- s("purpose"); seed <- as.integer(s("seed", 1L)); src <- list()
   sel <- switch(purpose,
     audit = { fr <- audit_frame(cfg, root, s("source"), "test"); fr <- fr[!unit_id %in% labelled_units(cfg, root, c("audit", "gold"))]   # every audit is fresh
-              src <- list(run = basename(s("source")), role = "test")
+              fr <- audit_population(fr, s("threshold"))                                                      # the auto-coded part when the project routes
+              src <- list(run = basename(s("source")), role = "test", population = if (is.null(s("threshold"))) "all" else sprintf("score >= %s", s("threshold")))
               if (identical(s("design"), "threshold")) design_audit_threshold(fr, as.integer(s("size")), as.numeric(s("threshold")), as.numeric(s("g_min", 0.05)), seed)
-              else design_audit_stratified(fr, as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed) },
+              else design_audit_stratified(fr, as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed, pps = !isFALSE(s("pps", TRUE))) },
     train = { fr <- audit_frame(cfg, root, s("source"), "train"); fr2 <- if (!is.null(s("source2"))) audit_frame(cfg, root, s("source2"), "train") else NULL
               src <- list(run = basename(s("source")), role = "train (out-of-fold)", run2 = if (!is.null(s("source2"))) basename(s("source2")))
               design_train(fr, as.integer(s("size")), s("components"), fr2, s("threshold"), exclude = labelled_units(cfg, root), seed = seed) },
+    coding = { fr <- audit_frame(cfg, root, s("source"), "test"); src <- list(run = basename(s("source")), role = "test", population = sprintf("score < %s (routed)", s("threshold")))
+               design_coding(fr, as.numeric(s("threshold")), if (is.null(s("size"))) NULL else as.integer(s("size")), exclude = labelled_units(cfg, root)) },
     gold = if (!is.null(s("audit_id"))) gold_from_audit(cfg, root, s("audit_id")) else gold_from_ids(audit_frame(cfg, root, s("source"), "test"), s("ids")),
     `synthetic-review` = { x <- synthetic_review_selection(cfg, root, s("layer", "synthetic"), s("version")); src <- x$source; x },
     stop("BATCH: unknown purpose '", purpose, "'", call. = FALSE))

@@ -24,6 +24,7 @@ ui <- function(request) {
     shinyjs::hidden(shiny::tags$div(id = "wb_classes", classes_ui("classes"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_texts", texts_ui("texts"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_batches", batches_ui("batches"))),
+    shinyjs::hidden(shiny::tags$div(id = "wb_coding", coding_ui("coding"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
@@ -98,9 +99,10 @@ server <- function(input, output, session) {
   shiny::observe(shinyjs::toggle("wb_classes", condition = identical(nav$screen, "enrich") && identical(cur_sub(), "classes")))
   shiny::observe(shinyjs::toggle("wb_texts", condition = identical(nav$screen, "enrich") && identical(cur_sub(), "texts")))
   shiny::observe(shinyjs::toggle("wb_batches", condition = identical(nav$screen, "label") && identical(cur_sub(), "batches")))
+  shiny::observe(shinyjs::toggle("wb_coding", condition = identical(nav$screen, "label") && identical(cur_sub(), "coding")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
-    if (identical(scr, "data") || identical(scr, "enrich") || (identical(scr, "label") && identical(cur_sub(), "batches"))) NULL     # static containers above
+    if (identical(scr, "data") || identical(scr, "enrich") || identical(scr, "label")) NULL     # static containers above
     else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
     else NULL    # settings and legacy: static containers above
   })
@@ -109,6 +111,7 @@ server <- function(input, output, session) {
   classes_server("classes", root = root, job = job, active_cfg = active_cfg, lang = lang)
   texts_server("texts", root = root, job = job, active_cfg = active_cfg, lang = lang)
   batches_server("batches", root = root, job = job, active_cfg = active_cfg, lang = lang)
+  coding_server("coding", root = root, active_cfg = active_cfg, lang = lang)
   setup_server("setup", root = root, job = job, active_cfg = active_cfg, lang = lang,
                next_trigger = shiny::reactive(input$wb_setup_next), goto = function(scr) nav$screen <- scr)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)

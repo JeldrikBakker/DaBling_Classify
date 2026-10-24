@@ -32,15 +32,24 @@ test_that("stratified audit, proportional to size (default): pi per stratum sums
   expect_lt(pps$design_effect, srs$design_effect)                    # size-proportional: smaller design effect with unequal unit sizes
 })
 
-test_that("threshold-weighted audit: pi = 1 below the threshold (when the size allows), falling above; sum(pi) = planned size; Poisson", {
-  f <- .frame(); below <- sum(f$score1 < 0.3)
-  s <- design_audit_threshold(f, below + 40L, threshold = 0.3, g_min = 0.05, seed = 2L)
-  pa <- s$units[score1 >= 0.3]; expect_true(cor(pa$pi, pa$n * pmax(0.05, 1 - 0.95 * (pa$score1 - 0.3) / 0.7)) > 0.95)   # proportional to records x g
-  expect_equal(s$design$expected, below + 40L, tolerance = 1e-6); expect_true(s$design$pi_one_below_threshold)
-  expect_true(all(s$units[score1 < 0.3]$pi == 1)); expect_true(all(s$units[score1 >= 0.3]$pi < 1))
-  expect_true(all(f[score1 < 0.3]$unit_id %in% s$units$unit_id))                     # pi = 1 means always drawn
-  pp <- planned_pi(f, below + 40L, "threshold", threshold = 0.3); expect_equal(sum(pp), below + 40L, tolerance = 1e-6)
-  s2 <- design_audit_threshold(f, 30L, threshold = 0.3, seed = 2L); expect_false(s2$design$pi_one_below_threshold)   # too small: reported, not forced
+test_that("threshold-weighted audit on the auto-coded part: pi proportional to records x g, highest just above t; routed units never in the frame", {
+  f <- .frame(); t <- 0.3
+  s <- design_audit_threshold(f, 40L, threshold = t, g_min = 0.05, seed = 2L)
+  expect_true(all(s$units$score1 >= t)); expect_equal(s$design$population_units, sum(f$score1 >= t)); expect_equal(s$design$expected, 40, tolerance = 1e-6)
+  pa <- s$units; expect_true(cor(pa$pi, pa$n * pmax(0.05, 1 - 0.95 * (pa$score1 - t) / (1 - t))) > 0.95)
+  pp <- planned_pi(audit_population(f, t), 40L, "threshold", threshold = t); expect_equal(sum(pp), 40, tolerance = 1e-6)
+  g <- audit_population(f, t)[n == 1L]; pg <- planned_pi(audit_population(f, t), 40L, "threshold", threshold = t)[audit_population(f, t)$n == 1L]
+  expect_true(all(diff(pg[order(g$score1)]) <= 1e-12))                         # equal size: the probability falls with the score
+  expect_error(.threshold_pi(f$score1, 40L, t, 0.05, f$n), "auto-coded part only")
+})
+
+test_that("purpose coding: the routed units (score < t), no probability sample, never weights, mode free", {
+  p <- .lab_project(); cfg <- p$cfg; f <- .frame(); s <- design_coding(f, 0.3, n = 25L)
+  expect_true(all(s$units$score1 < 0.3)); expect_equal(nrow(s$units), 25L); expect_true(all(is.na(s$units$pi)))
+  expect_true(all(diff(s$units$n) <= 0))                                        # largest units first
+  b <- batch_create(cfg, p$root, "coding", s$design, s$units, mode = "decide-first")
+  expect_identical(b$manifest$mode, "decide-first"); expect_false("weight" %in% names(b$units)); expect_setequal(b$manifest$uses, c("reference-set", "training"))
+  expect_equal(nrow(design_coding(f, 0.3)$units), sum(f$score1 < 0.3))
 })
 
 test_that("train designs: targeted, combinable by shares, no weights; uncertainty takes the smallest margin; exclusions respected", {
@@ -129,8 +138,9 @@ test_that("the Batches tab: the table, New batch with the four purpose cards, au
     for (k in c("Measure quality \\(audit\\)", "Improve the model \\(train\\)", "Build a gold set", "Check synthetic texts")) expect_match(f, k)
     session$setInputs(purpose = list(p = "audit", n = 1)); session$flushReact(); f <- paste(output$form$html, collapse = "")
     expect_match(f, "stratified by predicted class"); expect_match(f, "coded blind")
-    session$setInputs(design = "stratified", source = r$run_dir, size = 40, min_per_class = 2, threshold = 0.8, coders = c("coder_01", "coder_02"), overlap = "0.2", gold_share = "0")
-    session$flushReact(); expect_match(paste(output$advice$html, collapse = ""), "Size advice")
+    session$setInputs(design = "stratified", source = r$run_dir, size = 40, min_per_class = 2, threshold = NA, pps = TRUE, coders = c("coder_01", "coder_02"), overlap = "0.2", gold_share = "0")
+    session$flushReact(); adv <- paste(output$advice$html, collapse = ""); expect_match(adv, "Size advice"); expect_match(adv, "without the minimum per class")
+    expect_match(paste(output$form$html, collapse = ""), "Code routed records")
     session$setInputs(create = 1); session$flushReact()
     expect_match(paste(output$page$html, collapse = ""), "measure quality")
   })

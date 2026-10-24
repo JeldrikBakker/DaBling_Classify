@@ -45,10 +45,16 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         audit = { s <- src[kind == "test"]
           shiny::tagList(shiny::radioButtons(ns("design"), i18n("batches.design", lang = l), stats::setNames(c("stratified", "threshold"), c(i18n("batches.design_stratified", lang = l), i18n("batches.design_threshold", lang = l))), inline = TRUE),
             shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
+            shiny::checkboxInput(ns("pps"), i18n("batches.pps", lang = l), value = TRUE),
             shiny::div(class = "wb-two", shiny::numericInput(ns("size"), i18n("batches.size", lang = l), 1200, min = 10, step = 100),
               shiny::numericInput(ns("min_per_class"), i18n("batches.min_per_class", lang = l), 5, min = 0),
-              shiny::numericInput(ns("threshold"), i18n("batches.threshold", lang = l), 0.8, min = 0, max = 1, step = 0.05)),
+              shiny::numericInput(ns("threshold"), i18n("batches.threshold_optional", lang = l), NA, min = 0, max = 1, step = 0.05)),
             shiny::uiOutput(ns("advice"))) },
+        coding = { s <- src[kind == "test"]
+          shiny::tagList(shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
+            shiny::div(class = "wb-two", shiny::numericInput(ns("threshold"), i18n("batches.threshold_required", lang = l), 0.8, min = 0, max = 1, step = 0.05),
+              shiny::numericInput(ns("size"), i18n("batches.size_routed", lang = l), NA, min = 1, step = 100)),
+            shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = "suggestions-first")) },
         train = { s <- src[kind == "train"]
           shiny::tagList(shiny::selectInput(ns("source"), i18n("batches.source_train", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
             shiny::selectInput(ns("source2"), i18n("batches.source2", lang = l), c(stats::setNames("", i18n("batches.none_option", lang = l)), stats::setNames(s$dir, paste(s$method, s$id)))),
@@ -75,12 +81,15 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     })
 
     output$advice <- shiny::renderUI({ l <- L(); shiny::req(input$source, input$size)
-      a <- tryCatch({ fr <- frame(input$source, "test")
-        pp <- planned_pi(fr, as.integer(input$size), input$design %||% "stratified", as.integer(input$min_per_class %||% 5L), as.numeric(input$threshold %||% 0.8))
-        size_advice(pp, fr$n, fr$pred1) }, error = function(e) NULL)
+      thr <- if (is.null(input$threshold) || is.na(input$threshold)) NULL else as.numeric(input$threshold)
+      a <- tryCatch({ fr <- audit_population(frame(input$source, "test"), thr); d <- input$design %||% "stratified"; pps <- !isFALSE(input$pps)
+        if (identical(d, "threshold") && is.null(thr)) stop("threshold design needs a threshold")
+        mk <- function(mn) size_advice(planned_pi(fr, as.integer(input$size), d, as.integer(mn), thr, pps = pps), fr$n, fr$pred1)
+        list(with = mk(input$min_per_class %||% 5L), without = mk(0L), units = nrow(fr)) }, error = function(e) NULL)
       if (is.null(a)) return(NULL)
-      shiny::p(class = "small", i18n("batches.advice", sprintf("%.1f", 100 * a$half_width), sprintf("%.0f", a$expected_units), sprintf("%.2f", a$design_effect),
-                                     sprintf("%.0f", 100 * a$worst_class_half_width), lang = l)) })
+      shiny::tagList(if (!is.null(thr)) shiny::p(class = "small muted", i18n("batches.auto_part", .data_fmt(a$units), thr, lang = l)),
+        shiny::p(class = "small", i18n("batches.advice2", sprintf("%.1f", 100 * a$with$half_width), sprintf("%.2f", a$with$design_effect), sprintf("%.1f", 100 * a$without$half_width),
+                                       sprintf("%.2f", a$without$design_effect), if (is.na(a$with$worst_class_half_width)) "—" else sprintf("%.0f", 100 * a$with$worst_class_half_width), lang = l))) })
 
     shiny::observeEvent(input$new, { st$new <- TRUE; st$purpose <- NULL })
     shiny::observeEvent(input$cancel, { st$new <- FALSE; st$purpose <- NULL })
@@ -88,7 +97,9 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$create, { c <- cfg(); pu <- st$purpose; if (is.null(c$.path) || is.null(pu)) return()
       spec <- list(purpose = pu, coders = input$coders, overlap = as.numeric(input$overlap %||% 0), gold_share = as.numeric(input$gold_share %||% 0), by = user())
       spec <- c(spec, switch(pu,
-        audit = list(design = input$design, source = input$source, size = input$size, min_per_class = input$min_per_class, threshold = input$threshold),
+        audit = list(design = input$design, source = input$source, size = input$size, min_per_class = input$min_per_class, pps = !isFALSE(input$pps),
+                     threshold = if (is.null(input$threshold) || is.na(input$threshold)) NULL else input$threshold),
+        coding = list(source = input$source, threshold = input$threshold, size = if (is.null(input$size) || is.na(input$size)) NULL else input$size, mode = input$mode),
         train = list(source = input$source, source2 = if (nzchar(input$source2 %||% "")) input$source2 else NULL, size = input$size, mode = input$mode,
                      components = Filter(function(x) x$share > 0, lapply(c("uncertainty", "disagreement", "rare", "random"), function(k) list(kind = k, share = as.numeric(input[[paste0("share_", k)]] %||% 0))))),
         gold = list(audit_id = input$audit_id), `synthetic-review` = list(version = input$version)))
