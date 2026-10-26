@@ -17,7 +17,7 @@ load_engine <- function(root = NULL) {
     # --- base / helpers (define functions only; no register_method() at source time) ---
     "config", "project", "sources", "doc_text", "splits", "units", "classification", "health", "setup", "class_text", "contract", "registry", "runs", "proc_guard", "jobs", "i18n", "project_state",
     "metrics", "bootstrap", "calibrate", "coverage", "cost", "klass_notes", "text_enrich",
-    "llm_ollama", "llm_provider", "hardware", "class_enrich", "layers", "overlap", "weighting", "preprocess", "text_layers", "synthetic", "data_terms", "layers_human", "layers_embed", "report_views", "run_benchmark", "sampling", "labelling", "label_store", "crossfit",
+    "llm_ollama", "llm_provider", "hardware", "class_enrich", "layers", "overlap", "weighting", "preprocess", "text_layers", "synthetic", "data_terms", "layers_human", "layers_embed", "report_views", "run_benchmark", "sampling", "labelling", "label_store", "agreement", "llm_rater", "crossfit",
     # --- methods (register_method() runs at source time -> registry must already be loaded) ---
     "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext",
     # --- GUI action layer + modules (last) ---

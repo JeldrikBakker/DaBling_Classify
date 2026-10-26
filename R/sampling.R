@@ -18,7 +18,8 @@
 #   train  -- targeted, no weights (never evaluated): uncertainty (smallest margin top-1 minus top-2, or closest to a
 #             threshold), disagreement between two score sources, rare predicted classes, random; combinable by shares,
 #             filled in that order without replacement. Scores on training units must be OUT-OF-FOLD (cross-fitted):
-#             a model that scores its own training data gives no honest uncertainty.
+#             a model that scores its own training data gives no honest uncertainty. Part C adds llm_disagreement:
+#             units whose top-2 predicted classes form a class pair on which the LLM rater and a blind coder disagreed.
 #   gold   -- hand-picked units (no pi), or the units of a finished audit batch (pi kept).
 #   synthetic-review -- all texts of one synthetic layer version (the class is given).
 # Sample-size advice: the expected CI half-width on accuracy, overall (Kish effective size of the planned design) and
@@ -110,8 +111,9 @@ design_coding <- function(frame, threshold, n = NULL, exclude = character()) {
 # ---- train designs (no weights) ------------------------------------------------------------------------------------------
 # components: list(list(kind = "uncertainty" | "disagreement" | "rare" | "random", share = ...), ...); frame2 (optional) =
 # a second score source for disagreement; exclude = unit ids already labelled or assigned
-design_train <- function(frame, n, components, frame2 = NULL, threshold = NULL, exclude = character(), rare_classes = 10L, seed = 1L) {
+design_train <- function(frame, n, components, frame2 = NULL, threshold = NULL, exclude = character(), rare_classes = 10L, seed = 1L, pairs = NULL) {
   f <- as.data.table(frame)[!unit_id %in% exclude]; set.seed(seed)
+  if (!is.null(pairs)) { tg <- attr(pairs, "target") %||% identity; f[, `:=`(pred1_t = tg(pred1), pred2_t = tg(pred2))] }
   sh <- vapply(components, function(x) as.numeric(x$share %||% 1), 0); sh <- sh / sum(sh)
   quota <- floor(n * sh); quota[1] <- quota[1] + (n - sum(quota)); taken <- character(); parts <- list()
   for (i in seq_along(components)) { k <- components[[i]]$kind; q <- quota[i]; cand <- f[!unit_id %in% taken]
@@ -123,6 +125,10 @@ design_train <- function(frame, n, components, frame2 = NULL, threshold = NULL, 
       rare = { cl <- cand[, .N, by = pred1][order(N, pred1, method = "radix")]; rc <- utils::head(cl$pred1, rare_classes)
                r <- cand[pred1 %in% rc]; r <- r[sample(.N)][order(match(pred1, rc))]; r[, i := seq_len(.N), by = pred1]; utils::head(r[order(i, match(pred1, rc))]$unit_id, q) },
       random = { if (nrow(cand) > q) cand[sample(.N, q)]$unit_id else cand$unit_id },
+      llm_disagreement = { if (is.null(pairs) || !nrow(pairs)) stop("SAMPLING: no LLM-coder disagreements yet (run the LLM rater on an overlap batch)", call. = FALSE)
+                           key <- function(a, b) ifelse(a < b, paste(a, b, sep = "|"), paste(b, a, sep = "|"))
+                           pk <- unique(key(pairs$human, pairs$llm)); c2 <- cand[!is.na(pred2) & key(pred1_t, pred2_t) %in% pk]
+                           utils::head(c2[order(score1 - score2, unit_id, method = "radix")]$unit_id, q) },
       stop("SAMPLING: unknown train design '", k, "'", call. = FALSE))
     taken <- c(taken, pick); parts[[i]] <- data.table(unit_id = pick, reason = rep(k, length(pick))) }
   sel <- merge(rbindlist(parts), f[, .(unit_id, n, pred1, score1)], by = "unit_id", sort = FALSE)

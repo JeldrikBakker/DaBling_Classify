@@ -17,7 +17,9 @@ coding_server <- function(id, root = getwd(), active_cfg = NULL, lang = function
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
     ix <- shiny::reactive({ c <- cfg(); if (is.null(c)) NULL else tryCatch(class_search_index(c, root), error = function(e) NULL) })
-    rix <- shiny::reactive({ c <- cfg(); if (is.null(c) || !proj_labelled(c)) NULL else tryCatch(reference_index(c, root), error = function(e) NULL) })
+    rload <- shiny::reactive({ c <- cfg(); if (is.null(c) || !proj_labelled(c)) list(ix = NULL, status = "unlabelled") else tryCatch(reference_index_load(c, root), error = function(e) list(ix = NULL, status = "error")) })
+    rix <- shiny::reactive(rload()$ix)                                         # the stored artefact; the card never builds it
+    rval <- shiny::reactive({ c <- cfg(); st$tick; if (is.null(c)) NULL else tryCatch(reference_validated(c, root), error = function(e) NULL) })
     skel <- shiny::reactive({ c <- cfg(); if (is.null(c)) NULL else tryCatch(skeleton_build(c, root), error = function(e) NULL) })
     default_coder <- function(c) { co <- label_coders(c); nm <- tryCatch(user_setting_get("coder_names", list()), error = function(e) list())
       hit <- names(nm)[vapply(nm, function(x) identical(x, user()), TRUE)]; if (length(hit) && hit[1] %in% co) hit[1] else if (length(co)) co[1] else NULL }
@@ -66,14 +68,17 @@ coding_server <- function(id, root = getwd(), active_cfg = NULL, lang = function
           shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(sg)), function(k) hit_row(sg$code[k], sprintf("%.2f", sg$score[k]), "suggestion", sg$rank[k], l)))) } else NULL
       lex <- if (nzchar(input$q %||% "")) class_search_lexical(ix(), input$q) else data.table()
       sem <- if (nzchar(input$q %||% "") && isTRUE(input$semantic)) class_search_semantic(c, root, input$q) else NULL
-      ref <- if (nzchar(input$q %||% "") && !is.null(rix())) reference_search(rix(), input$q) else data.table()
+      ref <- if (nzchar(input$q %||% "") && !is.null(rix())) reference_search(rix(), input$q, validated = rval()) else data.table()
+      rnote <- if (!rload()$status %in% c("ok", "unlabelled")) shiny::p(class = "small muted", i18n(paste0("coding.refindex_", rload()$status), lang = l))
       s1 <- skel(); lv1 <- if (!is.null(s1)) s1$codes[level == 1L] else NULL
       search <- shiny::div(shiny::h3(i18n("coding.find", lang = l)), shiny::textInput(ns("q"), NULL, value = input$q %||% "", placeholder = i18n("coding.search_placeholder", lang = l)),
         shiny::checkboxInput(ns("semantic"), i18n("coding.semantic", lang = l), value = isTRUE(input$semantic)),
-        if (nrow(lex)) shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(lex)), function(k) hit_row(lex$code[k], i18n("coding.lexical", lang = l), "search_lexical", -1L, l))),
-        if (!is.null(sem)) shiny::tagList(shiny::p(class = "small muted", sem$note), if (nrow(sem$hits)) shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(sem$hits)), function(k) hit_row(sem$hits$code[k], i18n("coding.semantic_hit", lang = l), "search_semantic", -1L, l)))),
+        if (nrow(lex)) shiny::tagList(shiny::h4(i18n("coding.lexical_head", lang = l)), shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(lex)), function(k) hit_row(lex$code[k], i18n("coding.lexical", lang = l), "search_lexical", -1L, l)))),
+        if (!is.null(sem)) shiny::tagList(shiny::h4(i18n("coding.semantic_head", lang = l)), shiny::p(class = "small muted", sem$note), if (nrow(sem$hits)) shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(sem$hits)), function(k) hit_row(sem$hits$code[k], i18n("coding.semantic_hit", lang = l), "search_semantic", -1L, l)))),
+        rnote,
         if (nrow(ref)) shiny::tagList(shiny::h3(i18n("coding.reference", lang = l)), shiny::tags$table(class = "wb-table", lapply(seq_len(nrow(ref)), function(k)
-          shiny::tags$tr(shiny::tags$td(.data_short(ref$text[k], 60L)), shiny::tags$td(shiny::tags$b(ref$code[k])), shiny::tags$td(class = "small muted", i18n("data.th_records", lang = l), " ", ref$records[k]),
+          shiny::tags$tr(shiny::tags$td(.data_short(ref$text[k], 60L)), shiny::tags$td(shiny::tags$b(ref$code[k])), shiny::tags$td(class = "small muted", i18n("data.th_records", lang = l), " ", ref$records[k],
+                                                                                                    if (identical(ref$source[k], "label")) shiny::span(" · ", i18n("coding.ref_label", ref$purpose[k], lang = l))),
                          shiny::tags$td(shiny::tags$a(href = "#", onclick = paste0(choose_js(ref$code[k], "reference"), "; return false;"), i18n("coding.choose", lang = l))))))),
         if (!is.null(lv1)) shiny::selectInput(ns("drill1"), i18n("coding.drilldown", lang = l), c(stats::setNames("", "—"), stats::setNames(lv1$code, paste(lv1$code, lv1[[paste0("title_", proj_default_variant_key(c))]]))), selected = input$drill1 %||% ""),
         if (!is.null(s1) && nzchar(input$drill1 %||% "")) { ch <- s1$codes[parent == input$drill1 | (level == 2L & proj_target(c, code) == input$drill1 & is.na(parent))]

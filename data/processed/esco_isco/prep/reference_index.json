@@ -1,0 +1,18 @@
+{
+  "version": "reference_index_v2",
+  "hash": "92121fb187675557c12c9af2466f29c6734dfab75f3ba288f8eaa90c8b22fd98",
+  "from": "stored unit table (units_train / labels_train)",
+  "units": 2270,
+  "vocabulary": 3004,
+  "roles": [
+    "primary",
+    "secondary"
+  ],
+  "built_at": "2026-10-26 20:51:26",
+  "seconds": 1,
+  "sha256": "9aa5129bd0fe7a070afa41f8ee5400448222bcbf32811aae2681ab41e060895a",
+  "declares": {
+    "files": ["label_store.R", "units.R", "method_tfidf_cosine.R", "text_locale.R", "project.R", "preprocess.R"],
+    "packages": ["data.table", "arrow", "text2vec", "Matrix", "digest", "SnowballC"]
+  }
+}

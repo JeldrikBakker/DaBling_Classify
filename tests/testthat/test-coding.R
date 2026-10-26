@@ -46,9 +46,11 @@ test_that("queues: progress per coder; 'later' moves a unit to the end; pools", 
   label_write(cfg, p$root, b, q2$todo$unit_id[1], "coder_01", "coded", label = "62.01"); expect_equal(coder_queue(cfg, p$root, b, "coder_01")$done, 1L)
   bt <- .mk_batch(p, "coding", mode = "suggestions-first", size = 5L); u <- bt$assignments$unit_id[1]; cd <- bt$assignments$coder[1]
   label_write(cfg, p$root, bt, u, cd, "coded", label = "47.11", via = "suggestion", suggestions_shown = c("47.11:1:0.8"), chosen_rank = 1L)
-  expect_equal(nrow(gold_pool(cfg, p$root)), 1L); expect_true(all(train_pool(cfg, p$root)$purpose == "coding"))
-  expect_true(train_pool(cfg, p$root)$prior_knowledge)
-  expect_warning(tp <- train_pool(cfg, p$root, reuse_audit = TRUE), "can no longer serve"); expect_equal(nrow(tp), 2L)
+  expect_equal(nrow(gold_pool(cfg, p$root)), 1L); expect_true(labels_read(cfg, p$root, batch = bt$manifest$id)$prior_knowledge)
+  # part C: both batches were drawn from the TEST split (the fixture's population), so neither label may enter the train pool
+  expect_warning(tp0 <- train_pool(cfg, p$root), "test-split units left out"); expect_equal(nrow(tp0), 0L); expect_equal(attr(tp0, "test_split_excluded"), 1L)
+  tp <- withCallingHandlers(train_pool(cfg, p$root, reuse_audit = TRUE), warning = function(w) { expect_match(conditionMessage(w), "can no longer serve|test-split units"); invokeRestart("muffleWarning") })
+  expect_equal(nrow(tp), 0L); expect_equal(attr(tp, "test_split_excluded"), 2L)
 })
 
 test_that("the card: blind has NO suggestion block in the HTML; decide-first records the own choice first; suggestions-first shows them", {

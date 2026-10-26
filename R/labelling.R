@@ -195,7 +195,10 @@ batch_from_spec <- function(cfg, root, spec) {
               else design_audit_stratified(fr, as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed, pps = !isFALSE(s("pps", TRUE))) },
     train = { fr <- audit_frame(cfg, root, s("source"), "train"); fr2 <- if (!is.null(s("source2"))) audit_frame(cfg, root, s("source2"), "train") else NULL
               src <- list(run = basename(s("source")), role = "train (out-of-fold)", run2 = if (!is.null(s("source2"))) basename(s("source2")))
-              design_train(fr, as.integer(s("size")), s("components"), fr2, s("threshold"), exclude = labelled_units(cfg, root), seed = seed) },
+              pairs <- if (any(vapply(s("components"), function(x) identical(x$kind, "llm_disagreement"), TRUE))) { p <- llm_disagreement_pairs(cfg, root, s("llm_batches"))
+                if (!is.null(p) && nrow(p)) attr(p, "target") <- function(x) proj_target(cfg, x); p } else NULL
+              if (!is.null(pairs)) src$llm_pairs <- nrow(pairs)
+              design_train(fr, as.integer(s("size")), s("components"), fr2, s("threshold"), exclude = labelled_units(cfg, root), seed = seed, pairs = pairs) },
     coding = { fr <- audit_frame(cfg, root, s("source"), "test"); src <- list(run = basename(s("source")), role = "test", population = sprintf("score < %s (routed)", s("threshold")))
                design_coding(fr, as.numeric(s("threshold")), if (is.null(s("size"))) NULL else as.integer(s("size")), exclude = labelled_units(cfg, root)) },
     gold = if (!is.null(s("audit_id"))) gold_from_audit(cfg, root, s("audit_id")) else gold_from_ids(audit_frame(cfg, root, s("source"), "test"), s("ids")),
