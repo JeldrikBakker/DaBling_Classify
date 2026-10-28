@@ -47,11 +47,15 @@ rep <- llm_rater_report(cfg, p$root, b$manifest$id)
 l <- labels_read(cfg, p$root, batch = b$manifest$id, coder = llm_rater_id(pc))[, .(unit_id, llm = .outcome(status, label_target))]
 vs_reg <- merge(l, reg[, .(unit_id, register = proj_target(cfg, code))], by = "unit_id")
 k <- res$cost
+if (!is.na(k$aborted)) cat(sprintf("ABORTED after %d call(s): %s; %d units not rated\n", k$calls, k$aborted, k$not_rated_aborted))
 cat(sprintf("calls %d, cache hits %d, labels %d, invalid %d, not rated (budget) %d, tokens %d + %d, %.1f s\n", k$calls, k$cache_hits, k$labels_written, k$invalid, k$not_rated_budget,
             as.integer(k$prompt_tokens), as.integer(k$completion_tokens), k$seconds))
 cat(sprintf("LLM vs register label: %d of %d agree (%.1f%%); 'none': %d\n", sum(vs_reg$llm == vs_reg$register), nrow(vs_reg), 100 * mean(vs_reg$llm == vs_reg$register), sum(vs_reg$llm == "<cannot_code>")))
-print(rep$coders); print(rep$coder_coder$pairs)
+hum <- labels_read(cfg, p$root, batch = b$manifest$id)[!startsWith(coder, "llm:")][, .(unit_id, coder, human = .outcome(status, label_target))]
+cr <- merge(hum, reg[, .(unit_id, register = proj_target(cfg, code))], by = "unit_id")[, .(units = .N, agree = mean(human == register)), by = coder]
+cat("coders vs register label (coder_01 IS the register label by construction):\n"); print(cr)
+cat("LLM vs coders (blind):\n"); print(rep$coders); cat("coder vs coder:\n"); print(rep$coder_coder$pairs)
 jsonlite::write_json(list(cost = k, invalid = res$invalid, llm_vs_register = list(units = nrow(vs_reg), agree = sum(vs_reg$llm == vs_reg$register)),
-                          llm_vs_coders = rep$coders, coder_coder = rep$coder_coder$pairs, alpha = rep$coder_coder$alpha, note = "coders simulated (see script header)"),
+                          llm_vs_coders = rep$coders, coder_coder = rep$coder_coder$pairs, coders_vs_register = cr, alpha = rep$coder_coder$alpha, note = "coders simulated (see script header)"),
                      file.path(out, "result.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
 fwrite(merge(vs_reg, plan[, .(unit_id, text)], by = "unit_id"), file.path(out, "llm_vs_register.csv"))

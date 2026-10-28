@@ -764,6 +764,7 @@
     "q_agreement": "Agreement between coders",
     "q_no_overlap": "No overlap units coded by two coders yet.",
     "q_alpha": "Krippendorff's α %s on %s overlap units; all coders agree on %s.",
+    "coding_no_population": "No unlabelled population; coding labels are not added to pools.",
     "q_alpha_cell": "α %s (%s)",
     "q_llm_final": "%s against %s final labels: %s (%s)",
     "q_anchor_cell": "%s: %s (%s)",

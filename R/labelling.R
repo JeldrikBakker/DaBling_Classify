@@ -23,6 +23,10 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
+# a coding batch on a fully labelled population (the test split is the population): the labels cannot enter a pool
+# without evaluation leakage -- accepted with this notice (reviewer, task 12 part C); an unlabelled fixture population
+# follows in task 15
+CODING_NO_POPULATION <- "no unlabelled population; coding labels are not added to pools"
 LABEL_PURPOSES <- c("audit", "train", "coding", "gold", "synthetic-review")
 LABEL_MODES    <- c("blind", "decide-first", "suggestions-first")
 LABEL_BLIND_PURPOSES <- c("audit", "gold", "synthetic-review")
@@ -200,6 +204,7 @@ batch_from_spec <- function(cfg, root, spec) {
               if (!is.null(pairs)) src$llm_pairs <- nrow(pairs)
               design_train(fr, as.integer(s("size")), s("components"), fr2, s("threshold"), exclude = labelled_units(cfg, root), seed = seed, pairs = pairs) },
     coding = { fr <- audit_frame(cfg, root, s("source"), "test"); src <- list(run = basename(s("source")), role = "test", population = sprintf("score < %s (routed)", s("threshold")))
+               if (proj_labelled(cfg)) { src$pools <- "none"; src$notice <- CODING_NO_POPULATION; message("BATCH: ", CODING_NO_POPULATION) }  # reviewer, part C
                design_coding(fr, as.numeric(s("threshold")), if (is.null(s("size"))) NULL else as.integer(s("size")), exclude = labelled_units(cfg, root)) },
     gold = if (!is.null(s("audit_id"))) gold_from_audit(cfg, root, s("audit_id")) else gold_from_ids(audit_frame(cfg, root, s("source"), "test"), s("ids")),
     `synthetic-review` = { x <- synthetic_review_selection(cfg, root, s("layer", "synthetic"), s("version")); src <- x$source; x },

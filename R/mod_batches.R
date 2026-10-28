@@ -125,7 +125,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
               shiny::numericInput(ns("threshold"), i18n("batches.threshold_optional", lang = l), NA, min = 0, max = 1, step = 0.05)),
             shiny::uiOutput(ns("advice"))) },
         coding = { s <- src[kind == "test"]
-          shiny::tagList(shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
+          shiny::tagList(if (proj_labelled(c)) shiny::p(class = "wb-notice small", i18n("batches.coding_no_population", lang = l)),shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
             shiny::div(class = "wb-two", shiny::numericInput(ns("threshold"), i18n("batches.threshold_required", lang = l), 0.8, min = 0, max = 1, step = 0.05),
               shiny::numericInput(ns("size"), i18n("batches.size_routed", lang = l), NA, min = 1, step = 100)),
             shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = "suggestions-first")) },

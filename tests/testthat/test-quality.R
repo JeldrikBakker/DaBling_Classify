@@ -141,3 +141,23 @@ test_that("the Batches tab: agreement column, the quality panel, the LLM estimat
   })
   expect_equal(nrow(adjudications_read(cfg, p$root)), 1L)
 })
+
+test_that("RAG rule: a retrieved example is never identical to the text being coded; coding batches on a labelled population say so", {
+  p <- .q_project(); cfg <- p$cfg
+  ex <- data.table(text = c("Utleie av fast eiendom.", "utleie  av FAST eiendom", "Utleie av fast eiendom. Formaal: utleie", "Kjop og salg av eiendom."), code = "68")
+  expect_identical(rag_drop_identical(cfg, ex, "Utleie av fast eiendom")$text, c("Utleie av fast eiendom. Formaal: utleie", "Kjop og salg av eiendom."))
+  expect_message(bc <- .audit(p, overlap = 0, size = 4L, purpose = "coding"), "no unlabelled population")
+  expect_identical(bc$manifest$source$pools, "none")
+  b <- .audit(p, overlap = 1, size = 40L); pc <- llm_resolve(cfg); pc$model <- "fake-1"
+  plan <- llm_rater_plan(cfg, p$root, b, pc, cache_dir = tempfile("cache"))
+  own <- vapply(seq_len(nrow(plan)), function(i) grepl(sprintf("- \"%s\" ->", plan$text[i]), plan$user[i], fixed = TRUE), TRUE)
+  expect_false(any(own)); expect_true(any(grepl("-> ", plan$user, fixed = TRUE)))             # examples remain, only identical ones go
+})
+
+test_that("the LLM rater stops at the first HTTP error (fail fast) and records why", {
+  p <- .q_project(); cfg <- p$cfg; b <- .audit(p, overlap = 1, size = 10L); pc <- llm_resolve(cfg); pc$model <- "gone-1"; n <- 0L
+  err <- function(s, u, sc) { n <<- n + 1L; list(status = 404L, content = "", metrics = list(error = "The model has been deprecated", prompt_tokens = NA, completion_tokens = NA, duration_s = 0.1)) }
+  r <- llm_rater_run(cfg, p$root, b, max_calls = 50L, pcfg = pc, chat = err, cache_dir = tempfile("cache"))
+  expect_equal(n, 1L); expect_equal(r$cost$calls, 1L); expect_equal(r$cost$invalid, 1L); expect_match(r$cost$aborted, "HTTP 404: The model has been deprecated")
+  expect_equal(r$cost$not_rated_aborted, length(unique(b$assignments[is_overlap == TRUE]$unit_id)) - 1L); expect_equal(r$cost$labels_written, 0L)
+})

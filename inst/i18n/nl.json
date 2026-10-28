@@ -660,6 +660,7 @@
     "q_agreement": "Overeenstemming tussen codeurs",
     "q_no_overlap": "Nog geen overlap-units door twee codeurs gecodeerd.",
     "q_alpha": "Krippendorffs α %s op %s overlap-units; alle codeurs eens bij %s.",
+    "coding_no_population": "Geen ongelabelde populatie; codeerlabels worden niet aan pools toegevoegd.",
     "q_alpha_cell": "α %s (%s)",
     "q_llm_final": "%s tegen %s eindlabels: %s (%s)",
     "q_anchor_cell": "%s: %s (%s)",

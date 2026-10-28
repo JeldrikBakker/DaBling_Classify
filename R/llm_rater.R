@@ -23,11 +23,19 @@ llm_rater_id <- function(pcfg) paste0("llm:", pcfg$model)
 # fewer than three are found. desc: synth_class_descriptions() (class, title, includes, excludes)
 .rater_candidates <- function(cfg, ix, rix, desc, text, k_classes = 8L, k_examples = 3L) {
   lx <- class_search_lexical(ix, text, 30L); c1 <- if (nrow(lx)) unique(proj_target(cfg, lx$div)) else character()
-  ex <- if (!is.null(rix)) reference_search(rix, text, k_examples) else data.table()
+  ex <- if (!is.null(rix)) utils::head(rag_drop_identical(cfg, reference_search(rix, text, k_examples + 20L), text), k_examples) else data.table()
   c2 <- if (nrow(ex)) unique(proj_target(cfg, ex$code)) else character()
   cands <- unique(c(utils::head(c1, k_classes), c2)); cands <- cands[cands %in% desc$class]
   if (length(cands) < 3L) cands <- desc$class
   list(cands = txt_sort(cands), examples = if (nrow(ex)) ex[, .(text, code = proj_target(cfg, code))] else data.table(text = character(), code = character()))
+}
+# RAG rule (reviewer, task 12 part C; CLAUDE.md, for every RAG prompt): a retrieved example is NEVER identical to the
+# text being coded -- compared after the project's text normalisation (Unicode NFC, case, whitespace, trailing punctuation:
+# proj_normalise_text). An identical example turns classification into a lookup of its label.
+rag_drop_identical <- function(cfg, examples, text) {
+  if (is.null(examples) || !nrow(examples)) return(examples)
+  loc <- proj_text_locale(cfg); q <- proj_normalise_text(text, loc)               # outside [ ]: inside, `text` is the column
+  examples[which(proj_normalise_text(examples$text, loc) != q)]
 }
 .rater_render <- function(pr, cfg, desc, cand, text) {
   d <- desc[match(cand$cands, class)]; sh <- function(x, n = 240L) ifelse(nchar(x) > n, paste0(substr(x, 1, n - 3L), "..."), x)
@@ -65,9 +73,10 @@ llm_rater_run <- function(cfg, root, batch, max_calls = 50L, pcfg = llm_resolve(
   llm_assert_allowed(cfg, pcfg); plan <- plan %||% llm_rater_plan(cfg, root, batch, pcfg, cache_dir = cache_dir)
   chat <- chat %||% function(s, u, sc) llm_chat(cfg, s, u, sc, "classification", pcfg)
   rater <- llm_rater_id(pcfg); cdir <- cache_dir; calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; bad <- list(); written <- 0L; skipped <- character(); fp <- character()
+  aborted <- NA_character_
   for (i in seq_len(nrow(plan))) { p <- plan[i]; cands <- p$cands[[1]]; rec <- cache_get(cdir, p$ckey)
     if (is.null(rec)) {
-      if (calls >= max_calls) { skipped <- c(skipped, p$unit_id); next }
+      if (calls >= max_calls || !is.na(aborted)) { skipped <- c(skipped, p$unit_id); next }
       r <- chat(p$system, p$user, .rater_schema(cands)); calls <- calls + 1L
       tin <- tin + sum(c(r$metrics$prompt_tokens, r$metrics$prompt_eval_count), na.rm = TRUE); tout <- tout + sum(c(r$metrics$completion_tokens, r$metrics$eval_count), na.rm = TRUE)
       secs <- secs + as.numeric(r$metrics$duration_s %||% 0); fp <- c(fp, as.character(r$metrics$fingerprint %||% NA))
@@ -76,13 +85,16 @@ llm_rater_run <- function(cfg, root, batch, max_calls = 50L, pcfg = llm_resolve(
       rec <- list(ok = ok, code = if (ok) parsed$code else NA, reason = as.character(parsed$reason %||% ""), status = r$status, error = r$metrics$error %||% NA,
                   model_id = r$metrics$model_id %||% pcfg$model, raw = substr(r$content %||% "", 1, 500), duration_s = as.numeric(r$metrics$duration_s %||% 0))
       if (ok) cache_put(cdir, p$ckey, rec)
+      # fail fast: an HTTP or transport error (not an invalid answer) stops further calls -- the same error would
+      # repeat on every call (wrong model, key, quota); the remaining units stay unrated and the reason is recorded
+      if (!isTRUE(r$status == 200L)) aborted <- sprintf("HTTP %s: %s", r$status, substr(as.character(r$metrics$error %||% ""), 1, 200))
     } else hits <- hits + 1L
     if (!isTRUE(rec$ok)) { bad[[length(bad) + 1L]] <- data.table(unit_id = p$unit_id, status = as.character(rec$status), error = as.character(rec$error %||% NA), raw = as.character(rec$raw)); next }
     label_write(cfg, root, batch, p$unit_id, rater, if (identical(rec$code, "none")) "cannot_code" else "coded", label = if (identical(rec$code, "none")) NA_TEXT else rec$code,
                 comment = substr(rec$reason %||% "", 1, 300), via = "llm", suggestion_source = RATER_PROMPT, duration_s = as.numeric(rec$duration_s %||% 0))
     written <- written + 1L }
   cost <- list(batch = batch$manifest$id, rater = rater, provider = pcfg$provider, model = pcfg$model, prompt = RATER_PROMPT, at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), by = by,
-               units = nrow(plan), calls = calls, cache_hits = hits, labels_written = written, invalid = length(bad), not_rated_budget = length(skipped),
+               units = nrow(plan), calls = calls, cache_hits = hits, labels_written = written, invalid = length(bad), not_rated_budget = if (is.na(aborted)) length(skipped) else 0L, not_rated_aborted = if (is.na(aborted)) 0L else length(skipped), aborted = aborted,
                prompt_tokens = tin, completion_tokens = tout, seconds = round(secs, 2), fingerprints = as.list(unique(stats::na.omit(fp))), max_calls = max_calls)
   d <- file.path(labels_dir(cfg, root), "raters"); dir.create(d, recursive = TRUE, showWarnings = FALSE)
   jsonlite::write_json(cost, file.path(d, sprintf("%s__%s__%s.json", batch$manifest$id, .coder_file(rater), format(Sys.time(), "%Y%m%d_%H%M%S"))), auto_unbox = TRUE, pretty = TRUE)

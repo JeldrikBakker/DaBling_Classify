@@ -664,6 +664,7 @@
     "q_agreement": "Übereinstimmung zwischen Codierern",
     "q_no_overlap": "Noch keine Overlap-Einheiten von zwei Codierern codiert.",
     "q_alpha": "Krippendorffs α %s auf %s Overlap-Einheiten; alle Codierer einig bei %s.",
+    "coding_no_population": "Keine ungelabelte Population; Codierlabels werden keinen Pools hinzugefügt.",
     "q_alpha_cell": "α %s (%s)",
     "q_llm_final": "%s gegen %s Endlabels: %s (%s)",
     "q_anchor_cell": "%s: %s (%s)",

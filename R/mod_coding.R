@@ -49,7 +49,8 @@ coding_server <- function(id, root = getwd(), active_cfg = NULL, lang = function
       m <- b$manifest
       status <- shiny::p(class = "small", i18n("coding.status", i18n(paste0("batches.purpose_", sub("-", "_", m$purpose)), lang = l), q$done, q$total,
                                                i18n(paste0("batches.mode_", sub("-", "_", m$mode)), lang = l), lang = l),
-                         if (identical(m$mode, "blind")) shiny::span(class = "muted", " — ", i18n("coding.blind_note", lang = l)))
+                         if (identical(m$mode, "blind")) shiny::span(class = "muted", " — ", i18n("coding.blind_note", lang = l)),
+                         if (identical(m$source$pools, "none")) shiny::span(class = "muted", " — ", i18n("batches.coding_no_population", lang = l)))
       if (!nrow(q$todo)) return(shiny::tagList(head, login, status, shiny::div(class = "wb-placeholder", i18n("coding.queue_done", lang = l))))
       u <- st$unit; tx <- texts(); tr <- tx[unit_id == u]; ur <- b$units[which(b$units$unit_id == u)]
       left <- shiny::div(class = "wb-card", shiny::div(class = "text", tr$text),
