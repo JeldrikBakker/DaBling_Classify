@@ -216,6 +216,11 @@ test_that("test connection: reachability, latency, JSON schema and seed; failure
     t3 <- httr2::with_mocked_responses(function(req) if (grepl("/models$", req$url)) ok_mock(req) else httr2::response_json(status_code = 400L, body = list(error = list(message = "response_format json_schema is not supported"))),
                                        llm_test_connection(base_cfg("openai", allowed = TRUE)))
     expect_true(t3$reachable); expect_false(t3$json_schema); expect_false(t3$seed); expect_match(t3$message, "json_schema")
+    # a deprecated model is still in the model list but refused by the chat endpoint (gpt-4.1-nano, task 12 part C):
+    # the test's one minimal chat call shows it as a failure with the provider's message, before any run
+    t5 <- httr2::with_mocked_responses(function(req) if (grepl("/models$", req$url)) ok_mock(req) else httr2::response_json(status_code = 404L, body = list(error = list(message = "The model `gpt-4.1-nano` has been deprecated"))),
+                                       llm_test_connection(base_cfg("openai", allowed = TRUE)))
+    expect_true(t5$model_listed); expect_false(t5$json_schema); expect_match(t5$message, "deprecated")
     t4 <- httr2::with_mocked_responses(no_network, llm_test_connection(base_cfg("openai")))             # project does not allow it
     expect_false(t4$reachable || t4$json_schema); expect_match(t4$message, "refused|failed|request")
   })

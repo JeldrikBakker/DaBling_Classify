@@ -3,7 +3,7 @@
 # calls, with the reviewer's approval after the estimate). Never on real data in task 12.
 #   Rscript scripts/12c_llm_rater_fixture.R                      estimate only: 0 calls
 #   Rscript scripts/12c_llm_rater_fixture.R --run --max-calls 50  the calls (cache first; a rerun is free)
-# Options: --provider openai --model gpt-4.1-nano (default, reviewer's choice) | --sample <units> (the batch size, default 50)
+# Options: --provider openai --model gpt-4o-mini (default; reviewer's choice after gpt-4.1-nano returned 404 deprecated) | --sample <units> (the batch size, default 50)
 # The fixture project is built in a temporary folder (the test helper). The two coders are SIMULATED and say so:
 # coder_01 gives the register label of the unit's records (majority), coder_02 the same with 20 % replaced by another
 # fixture class (seed 12) -- they exist only to exercise agreement and the LLM-coder comparison; the meaningful number
@@ -16,9 +16,11 @@ source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root
 n_units <- as.integer(opt("--sample", 50L)); max_calls <- as.integer(opt("--max-calls", 50L)); do_run <- "--run" %in% args
 if (max_calls > 50L) stop("task 12 budget: at most 50 calls on the fixture", call. = FALSE)
 
+# list prices in USD per million tokens as known when written (not read from the API); NA for any other model
+LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60), `gpt-4.1-mini` = list(input = 0.40, output = 1.60), `gpt-4.1-nano` = list(input = 0.10, output = 0.40))
 p <- fixture_project(); cfg <- p$cfg; cfg$.root <- p$root; cfg$labels$coders <- list("coder_01", "coder_02")
-cfg$llm <- modifyList(cfg$llm, list(provider = opt("--provider", "openai"), model = opt("--model", "gpt-4.1-nano"), max_tokens = 200L, seed = 1L,
-                                    price_per_mtok = list(input = 0.10, output = 0.40)))   # list price of gpt-4.1-nano (USD per million tokens)
+cfg$llm <- modifyList(cfg$llm, list(provider = opt("--provider", "openai"), model = opt("--model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
+                                    price_per_mtok = LIST_PRICE[[opt("--model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
 r <- suppressMessages(run_benchmark(cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE))
 pth <- intake_save_config(cfg, "fx", root = p$root); cfg <- load_config(path = pth, root = p$root); cfg$.root <- p$root
 b <- batch_from_spec(cfg, p$root, list(purpose = "audit", design = "stratified", source = r$run_dir, size = n_units, min_per_class = 1L,
@@ -36,6 +38,11 @@ est$examples_identical <- sum(vapply(seq_len(nrow(plan)), function(i) grepl(spri
 cat(sprintf("fixture batch %s: %d overlap units | estimate: %d in the cache, %d fresh calls (budget %d), ~%d input + %d output tokens with %s/%s, list price $%.4f\n",
             b$manifest$id, est$units, est$cached, est$calls, max_calls, est$tokens_in, est$tokens_out, pc$provider, pc$model, est$cost_usd))
 cat(sprintf("units whose own text is among the retrieved train examples: %d of %d\n", est$examples_identical, nrow(plan)))
+# near-duplicates the rule does not catch: an example that CONTAINS the unit's whole text (after normalisation)
+loc <- proj_text_locale(cfg); nn <- function(x) proj_normalise_text(x, loc)
+est$examples_containing <- sum(vapply(seq_len(nrow(plan)), function(i) { ex <- regmatches(plan$user[i], gregexpr('- "[^"]*" ->', plan$user[i]))[[1]]
+  any(grepl(nn(plan$text[i]), nn(gsub('^- "|" ->$', "", ex)), fixed = TRUE)) }, TRUE))
+cat(sprintf("units with a retrieved example that contains their whole text (near-duplicate): %d of %d\n", est$examples_containing, nrow(plan)))
 out <- file.path(root, "runs", "llm_rater", format(Sys.time(), "%Y%m%d_%H%M%S")); dir.create(out, recursive = TRUE)
 jsonlite::write_json(list(estimate = est, batch = b$manifest$id, units = n_units, prompt = RATER_PROMPT, run = do_run), file.path(out, "estimate.json"), auto_unbox = TRUE, pretty = TRUE)
 writeLines(c(plan$system[1], "----", plan$user[1]), file.path(out, "example_prompt.txt"))
