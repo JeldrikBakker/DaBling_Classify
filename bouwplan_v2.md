@@ -120,3 +120,15 @@ Twee exportvormen: **productie** (één pijplijn, minimaal artefact, `predict_ne
 
 ### Benchmark-methodologie toetsen aan OpenML en de AutoML-benchmark — vóór het plan van taak 13
 Literatuur: Gijsbers (thesis 2022, reproducible benchmarks; AutoML benchmark), Vanschoren (OpenML). Vergelijkingsdocument: wat de workbench al heeft (task/flow/run ≈ projectconfig + gesealde splits / ontwerpregel / run-map met contract), wat we overnemen (vocabulaire, OpenML-compatibele run-export, budgetten en herhaalde folds in het automatisch zoeken, rapporteren van mislukte runs, aggregatie over datasets), en wat we bewust anders doen (lockbox met teller, doelgebonden labels, kostenkolom, aggregaatniveau).
+
+### Beslissingen na de OpenML/AutoML-toets (november)
+- Publiceren op OpenML is nu geen doel; de run-export in OpenML-vorm (taak 14) is de voorbereiding, zodat uploaden later één stap is.
+- OpenML-termen (task, flow, run) alleen als tweede naam in de documentatie en het instructieboek, niet in de interface; UI-keuzes volgen na gebruikerstesten.
+- Aggregatie over meerdere taken: nog open; advies als het zover is: rangordes (CD) én geschaalde prestaties, zoals AMLB.
+- De toevoegingen uit `vergelijking_openml_automl.md` §5 gaan in de plannen van taak 13, 14, 14b en 15.
+
+### Visualisaties in scherm 5 en het rapport — taak 14
+Regel: elk cijfer in de hoofdtabel dat een curve samenvat, wordt ook als curve getoond.
+- **Top-k-curve**: accuracy bij k = 1…10, één lijn per geselecteerde rij (uit de opgeslagen rangordes).
+- **Coverage–accuracy-curve**: x = aandeel automatisch gecodeerd, y = nauwkeurigheid in dat deel, één lijn per rij, met de 95%- en 90%-lijnen en de gekozen drempel als markering; het hoofdbeeld naast de routingschuif. Bron: `coverage_curve.json`.
+- Beide in het rapport bij de hoofdtabel; in de GUI interactief (rijen aan/uit).
