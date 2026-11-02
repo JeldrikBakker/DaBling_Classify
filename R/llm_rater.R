@@ -29,13 +29,16 @@ llm_rater_id <- function(pcfg) paste0("llm:", pcfg$model)
   if (length(cands) < 3L) cands <- desc$class
   list(cands = txt_sort(cands), examples = if (nrow(ex)) ex[, .(text, code = proj_target(cfg, code))] else data.table(text = character(), code = character()))
 }
-# RAG rule (reviewer, task 12 part C; CLAUDE.md, for every RAG prompt): a retrieved example is NEVER identical to the
-# text being coded -- compared after the project's text normalisation (Unicode NFC, case, whitespace, trailing punctuation:
-# proj_normalise_text). An identical example turns classification into a lookup of its label.
+# RAG rule (reviewer, task 12 part C; CLAUDE.md, for every RAG prompt): a retrieved example is dropped when, after the
+# project's text normalisation (Unicode NFC, case, whitespace, trailing punctuation: proj_normalise_text), one text
+# CONTAINS the other -- either direction, identical texts included. Such an example turns classification into a
+# lookup of its label ("Legetjenester." vs "Legetjenester. Formaal: Legetjenester.").
 rag_drop_identical <- function(cfg, examples, text) {
   if (is.null(examples) || !nrow(examples)) return(examples)
   loc <- proj_text_locale(cfg); q <- proj_normalise_text(text, loc)               # outside [ ]: inside, `text` is the column
-  examples[which(proj_normalise_text(examples$text, loc) != q)]
+  e <- proj_normalise_text(examples$text, loc)
+  hit <- vapply(e, function(x) grepl(q, x, fixed = TRUE) || grepl(x, q, fixed = TRUE), TRUE, USE.NAMES = FALSE) & nzchar(q)
+  examples[which(!hit)]
 }
 .rater_render <- function(pr, cfg, desc, cand, text) {
   d <- desc[match(cand$cands, class)]; sh <- function(x, n = 240L) ifelse(nchar(x) > n, paste0(substr(x, 1, n - 3L), "..."), x)
@@ -72,30 +75,36 @@ llm_rater_estimate <- function(cfg, plan, max_calls = 50L, pcfg = llm_resolve(cf
 llm_rater_run <- function(cfg, root, batch, max_calls = 50L, pcfg = llm_resolve(cfg), chat = NULL, plan = NULL, by = "user", cache_dir = .rater_cache_dir()) {
   llm_assert_allowed(cfg, pcfg); plan <- plan %||% llm_rater_plan(cfg, root, batch, pcfg, cache_dir = cache_dir)
   chat <- chat %||% function(s, u, sc) llm_chat(cfg, s, u, sc, "classification", pcfg)
-  rater <- llm_rater_id(pcfg); cdir <- cache_dir; calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; bad <- list(); written <- 0L; skipped <- character(); fp <- character()
+  rater <- llm_rater_id(pcfg); cdir <- cache_dir; calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; bad <- list(); written <- 0L; skipped <- character()
   aborted <- NA_character_
-  for (i in seq_len(nrow(plan))) { p <- plan[i]; cands <- p$cands[[1]]; rec <- cache_get(cdir, p$ckey)
-    if (is.null(rec)) {
-      if (calls >= max_calls || !is.na(aborted)) { skipped <- c(skipped, p$unit_id); next }
+  clog <- list()                                                          # per call / answer: fingerprint, model, status
+  for (i in seq_len(nrow(plan))) { p <- plan[i]; cands <- p$cands[[1]]; rec <- cache_get(cdir, p$ckey); fresh_now <- FALSE
+    if (is.null(rec)) { fresh_now <- TRUE
+      if (calls >= max_calls || !is.na(aborted)) { skipped <- c(skipped, p$unit_id); next }   # not called: no log row
       r <- chat(p$system, p$user, .rater_schema(cands)); calls <- calls + 1L
       tin <- tin + sum(c(r$metrics$prompt_tokens, r$metrics$prompt_eval_count), na.rm = TRUE); tout <- tout + sum(c(r$metrics$completion_tokens, r$metrics$eval_count), na.rm = TRUE)
-      secs <- secs + as.numeric(r$metrics$duration_s %||% 0); fp <- c(fp, as.character(r$metrics$fingerprint %||% NA))
+      secs <- secs + as.numeric(r$metrics$duration_s %||% 0)
       parsed <- tryCatch(jsonlite::fromJSON(r$content %||% ""), error = function(e) NULL)
       ok <- isTRUE(r$status == 200L) && !is.null(parsed$code) && length(parsed$code) == 1L && parsed$code %in% c(cands, "none")
       rec <- list(ok = ok, code = if (ok) parsed$code else NA, reason = as.character(parsed$reason %||% ""), status = r$status, error = r$metrics$error %||% NA,
-                  model_id = r$metrics$model_id %||% pcfg$model, raw = substr(r$content %||% "", 1, 500), duration_s = as.numeric(r$metrics$duration_s %||% 0))
+                  model_id = r$metrics$model_id %||% pcfg$model, fingerprint = as.character(r$metrics$fingerprint %||% NA), prompt_tokens = r$metrics$prompt_tokens %||% NA,
+                  completion_tokens = r$metrics$completion_tokens %||% NA, raw = substr(r$content %||% "", 1, 500), duration_s = as.numeric(r$metrics$duration_s %||% 0))
       if (ok) cache_put(cdir, p$ckey, rec)
       # fail fast: an HTTP or transport error (not an invalid answer) stops further calls -- the same error would
       # repeat on every call (wrong model, key, quota); the remaining units stay unrated and the reason is recorded
       if (!isTRUE(r$status == 200L)) aborted <- sprintf("HTTP %s: %s", r$status, substr(as.character(r$metrics$error %||% ""), 1, 200))
     } else hits <- hits + 1L
+    clog[[length(clog) + 1L]] <- data.table(unit_id = p$unit_id, from_cache = !fresh_now, fingerprint = as.character(rec$fingerprint %||% NA),
+                                            model_id = as.character(rec$model_id %||% NA), status = as.character(rec$status %||% NA))
     if (!isTRUE(rec$ok)) { bad[[length(bad) + 1L]] <- data.table(unit_id = p$unit_id, status = as.character(rec$status), error = as.character(rec$error %||% NA), raw = as.character(rec$raw)); next }
     label_write(cfg, root, batch, p$unit_id, rater, if (identical(rec$code, "none")) "cannot_code" else "coded", label = if (identical(rec$code, "none")) NA_TEXT else rec$code,
                 comment = substr(rec$reason %||% "", 1, 300), via = "llm", suggestion_source = RATER_PROMPT, duration_s = as.numeric(rec$duration_s %||% 0))
     written <- written + 1L }
   cost <- list(batch = batch$manifest$id, rater = rater, provider = pcfg$provider, model = pcfg$model, prompt = RATER_PROMPT, at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), by = by,
                units = nrow(plan), calls = calls, cache_hits = hits, labels_written = written, invalid = length(bad), not_rated_budget = if (is.na(aborted)) length(skipped) else 0L, not_rated_aborted = if (is.na(aborted)) 0L else length(skipped), aborted = aborted,
-               prompt_tokens = tin, completion_tokens = tout, seconds = round(secs, 2), fingerprints = as.list(unique(stats::na.omit(fp))), max_calls = max_calls)
+               prompt_tokens = tin, completion_tokens = tout, seconds = round(secs, 2), max_calls = max_calls)
+  cl <- rbindlist(clog); cost$fingerprints <- fingerprint_summary(cl$fingerprint); cost$fingerprints_fresh <- fingerprint_summary(cl[from_cache == FALSE]$fingerprint)
+  cost$per_call <- cl
   d <- file.path(labels_dir(cfg, root), "raters"); dir.create(d, recursive = TRUE, showWarnings = FALSE)
   jsonlite::write_json(cost, file.path(d, sprintf("%s__%s__%s.json", batch$manifest$id, .coder_file(rater), format(Sys.time(), "%Y%m%d_%H%M%S"))), auto_unbox = TRUE, pretty = TRUE)
   list(cost = cost, invalid = rbindlist(bad), skipped = skipped)
@@ -118,13 +127,22 @@ llm_rater_job <- function(root, cfg_path, batch_id, max_calls = 50L) {
 llm_rater_report <- function(cfg, root, batch_id) {
   l <- labels_read(cfg, root, batch = batch_id); r <- l[startsWith(coder, "llm:")]
   if (!nrow(r)) return(list(raters = character(), coders = data.table(), final = data.table(), coder_coder = batch_agreement(cfg, root, batch_id)))
-  r[, outcome := .outcome(status, label_target)]; h <- .blind_outcomes(cfg, root, batch_id); f <- final_labels(cfg, root, batch_id)[basis %in% c("agreed", "adjudicated")]
+  r[, outcome := .outcome(status, label_target)]; h <- .blind_outcomes(cfg, root, batch_id); f <- final_labels(cfg, root, batch_id); f <- if (nrow(f)) f[basis %in% c("agreed", "adjudicated")] else data.table(unit_id = character(), final = character(), basis = character())
   vs <- rbindlist(lapply(unique(r$coder), function(rt) { x <- merge(r[coder == rt, .(unit_id, llm = outcome)], h[, .(unit_id, coder, human = outcome)], by = "unit_id")
     if (!nrow(x)) return(NULL); x[, .(rater = rt, units = .N, agree = mean(llm == human), kappa = kappa_cohen(llm, human)), by = coder] }))
   fin <- rbindlist(lapply(unique(r$coder), function(rt) { x <- merge(r[coder == rt, .(unit_id, llm = outcome)], f[, .(unit_id, final, basis)], by = "unit_id")
     if (!nrow(x)) return(NULL); x[, .(rater = rt, units = .N, agree = mean(llm == final)), by = basis] }))
-  list(raters = unique(r$coder), coders = vs, final = fin, coder_coder = batch_agreement(cfg, root, batch_id),
+  list(raters = unique(r$coder), coders = vs, final = fin, coder_coder = batch_agreement(cfg, root, batch_id), runs = llm_rater_runs(cfg, root, batch_id),
        note = "LLM-coder agreement uses blind human labels only (blind batches; the first choice in decide-first)")
+}
+# the rater's runs on a batch with their cost and the number of distinct provider fingerprints of the answers used
+llm_rater_runs <- function(cfg, root, batch_id) {
+  f <- list.files(file.path(labels_dir(cfg, root), "raters"), pattern = paste0("^", batch_id, "__.*\\.json$"), full.names = TRUE)
+  rbindlist(lapply(f, function(x) { k <- jsonlite::read_json(x)
+    data.table(at = k$at, rater = k$rater, calls = k$calls, cache_hits = k$cache_hits, labels = k$labels_written, invalid = k$invalid,
+               prompt_tokens = k$prompt_tokens, completion_tokens = k$completion_tokens,
+               fingerprints = if (is.list(k$fingerprints) && !is.null(k$fingerprints$distinct)) k$fingerprints$distinct else length(k$fingerprints %||% list()),
+               without_fingerprint = k$fingerprints$without %||% NA_integer_) }), fill = TRUE)
 }
 # LLM-coder disagreements as a selection signal: the unordered class pairs (human code, LLM code) where they differ
 llm_disagreement_pairs <- function(cfg, root, batches = NULL) {

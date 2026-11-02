@@ -77,7 +77,8 @@ docs/              methodological notes, DECISIONS.md
 - Every call is cached in `cache/llm/` keyed by hash(prompt template version + model + parameters + input) — reuse the base's digest pattern. Reruns must be free.
 - Prompt templates live in `prompts/`, are versioned, and the exact text is included in reports.
 - **Enrichment prompts are classification-agnostic**: they never mention NACE, codes, categories, or any classification system, and never include the class list. Enrichment normalises/expands text; it does not classify. Output language = language of the input (configurable target language for an explicit translation variant).
-- **RAG prompts never show the text itself as an example**: a retrieved example (reference set, earlier labels) is never identical to the text being coded, compared after the project's text normalisation (`rag_drop_identical()`). Applies to every RAG-style prompt (the LLM rater, task 13 pipelines).
+- **RAG prompts never show the text itself as an example**: a retrieved example (reference set, earlier labels) is dropped when, after the project's text normalisation, one text contains the other — in either direction, identical texts included (`rag_drop_identical()`). Applies to every RAG-style prompt (the LLM rater, task 13 pipelines).
+- **Provider fingerprints are stored per call** (cache record and the run's per-call table); every report of an LLM run shows how many distinct fingerprints its answers carry.
 - Log per call: model name + digest, `prompt_eval_count`, `eval_count`, `total_duration`, `eval_duration`, success/failure.
 
 **Every run is reproducible and costed.** A run folder contains: the config, seed, git commit, R session info, a hardware fingerprint (CPU, RAM, GPU model/VRAM, OS, Ollama version), wall-clock and CPU time per stage, and for LLM stages the token and call counts. Compute time, token counts and hardware are first-class results — they go in the comparison tables next to accuracy.

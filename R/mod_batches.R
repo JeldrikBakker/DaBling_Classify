@@ -1,6 +1,7 @@
 # R/mod_batches.R -- the Batches tab of screen 3 (task 12 part A; the manager's side): the batch table, New batch with the
 # four purpose cards (plain language, as in the mockup), the design per purpose with size advice, coders / overlap / gold
-# items, Create as a job (batch_from_spec -> batch_create), and the iteration panel (a placeholder until part D).
+# items, Create as a job (batch_from_spec -> batch_create), and the iteration panel (part D: the latest round in the
+# mockup's two lines, the round table = the learning curve, the stop-rule status, Close a round on a complete audit).
 # Part C: the agreement column (Krippendorff's alpha on overlap units) and the quality panel per batch -- coder-coder
 # agreement (kappa per pair, alpha), disagreements with versioned adjudication, the LLM rater (estimate first, then a
 # budgeted run as a job), coders over time with the gold-item score, ambiguity per class, the anchoring effect -- and
@@ -40,8 +41,38 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::div(class = "action", shiny::actionButton(ns("new"), i18n("batches.new", lang = l), class = "primary")),
         if (isTRUE(st$new)) shiny::uiOutput(ns("form")),
         shiny::uiOutput(ns("quality")),
-        shiny::h2(i18n("batches.iteration", lang = l)), shiny::div(class = "wb-placeholder", i18n("batches.iteration_placeholder", lang = l)))
+        shiny::h2(i18n("batches.iteration", lang = l)), shiny::uiOutput(ns("iteration")))
     })
+
+    # ---- part D: the iteration loop ----------------------------------------------------------------------------------
+    output$iteration <- shiny::renderUI({
+      c <- cfg(); l <- L(); st$tick; b <- blist(); if (is.null(c)) return(NULL)
+      t <- tryCatch(rounds_table(c, root), error = function(e) data.table()); rs <- tryCatch(rounds_status(c, root), error = function(e) NULL)
+      p1 <- function(x) ifelse(is.na(x), "—", sprintf("%.1f", 100 * x)); thr <- function(x) ifelse(is.na(x), "—", sprintf("%.2f", x))
+      chk <- function(x) if (is.na(x)) "" else i18n(paste0("batches.it_check_", gsub(" ", "_", x)), lang = l)
+      head <- if (nrow(t)) { r <- t[.N]; pr <- if (nrow(t) >= 2L) t[.N - 1L] else NULL
+        gain <- if (!is.null(pr) && r$labels_spent > pr$labels_spent) 1000 * (r$accuracy - pr$accuracy) / (r$labels_spent - pr$labels_spent) else NA_real_
+        shiny::div(class = "panel", shiny::p(shiny::tags$b(i18n("batches.round", r$round, lang = l)), " — ",
+          i18n("batches.it_line1", thr(r$threshold_used), p1(r$accuracy), p1(r$lo), p1(r$hi), p1(r$coverage), lang = l),
+          if (!is.na(r$previous_check)) paste0(" · ", i18n("batches.it_previous", r$round - 1L, chk(r$previous_check), lang = l)), shiny::tags$br(),
+          i18n("batches.it_line2", .data_fmt(rs$labels_spent), if (is.na(rs$budget)) "—" else .data_fmt(rs$budget), lang = l),
+          if (!is.na(gain)) paste0(" · ", i18n("batches.it_gain", sprintf("%+.1f", 100 * gain), lang = l)),
+          " — ", shiny::tags$b(i18n(paste0("batches.it_state_", gsub("[: ]+", "_", rs$state)), lang = l)))) }
+        else shiny::div(class = "panel", shiny::p(class = "muted", i18n("batches.it_none", lang = l), " ", if (!is.null(rs)) i18n("batches.it_line2", .data_fmt(rs$labels_spent), if (is.na(rs$budget)) "—" else .data_fmt(rs$budget), lang = l)))
+      tbl <- if (nrow(t)) shiny::tags$table(class = "wb-table",
+        shiny::tags$tr(lapply(c("it_th_round", "it_th_run", "it_th_threshold", "it_th_quality", "it_th_coverage", "it_th_chosen", "it_th_check", "it_th_labels"), function(k) shiny::tags$th(i18n(paste0("batches.", k), lang = l)))),
+        lapply(seq_len(nrow(t)), function(k) shiny::tags$tr(shiny::tags$td(t$round[k]), shiny::tags$td(paste(t$method[k], shiny::span(class = "small muted", t$run[k]))),
+          shiny::tags$td(thr(t$threshold_used[k])), shiny::tags$td(i18n("batches.it_cell_quality", p1(t$accuracy[k]), p1(t$lo[k]), p1(t$hi[k]), lang = l)), shiny::tags$td(i18n("batches.it_cell_pct", p1(t$coverage[k]), lang = l)),
+          shiny::tags$td(thr(t$threshold_chosen[k])), shiny::tags$td(chk(t$previous_check[k])), shiny::tags$td(class = "num", .data_fmt(t$labels_spent[k])))))
+      used <- if (nrow(t)) t$audit else character()
+      au <- if (nrow(b)) b[purpose == "audit" & !id %in% used & status != "locked"] else b; src <- sources(); s <- if (nrow(src)) src[kind == "test"] else src
+      form <- if (nrow(au) && nrow(s)) shiny::div(class = "wb-form", shiny::h3(i18n("batches.it_close", lang = l)),
+        shiny::div(class = "wb-two", shiny::selectInput(ns("it_audit"), i18n("batches.it_audit", lang = l), au$id), shiny::selectInput(ns("it_run"), i18n("batches.it_run", lang = l), stats::setNames(s$dir, paste(s$method, s$id)))),
+        shiny::p(class = "small muted", i18n("batches.it_rules", rounds_opts(c)$target_accuracy * 100, lang = l)),
+        shiny::actionButton(ns("it_add"), i18n("batches.it_close", lang = l), class = "primary"))
+      shiny::tagList(head, tbl, form)
+    })
+    shiny::observeEvent(input$it_add, tryCatch({ round_add(cfg(), root, input$it_run, input$it_audit, by = user()); st$tick <- st$tick + 1L }, error = fail))
 
     # ---- part C: quality per batch ----------------------------------------------------------------------------------
     output$quality <- shiny::renderUI({
@@ -72,6 +103,8 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         if (!is.null(rr) && nrow(rr$coders)) shiny::tags$table(class = "wb-table", tr(c(i18n("batches.q_rater", lang = l), i18n("batches.q_coder", lang = l), i18n("batches.q_units", lang = l), i18n("batches.q_agree", lang = l), "κ"), TRUE),
           lapply(seq_len(nrow(rr$coders)), function(k) tr(c(rr$coders$rater[k], coder_display(rr$coders$coder[k]), rr$coders$units[k], pct(rr$coders$agree[k]), num(rr$coders$kappa[k]))))),
         if (!is.null(rr) && nrow(rr$final)) shiny::p(class = "small", paste(vapply(seq_len(nrow(rr$final)), function(k) i18n("batches.q_llm_final", rr$final$rater[k], rr$final$basis[k], pct(rr$final$agree[k]), rr$final$units[k], lang = l), ""), collapse = "; ")),
+        if (!is.null(rr$runs) && nrow(rr$runs)) shiny::p(class = "small", paste(vapply(seq_len(nrow(rr$runs)), function(k) i18n("batches.q_rater_run", rr$runs$at[k], rr$runs$calls[k], rr$runs$cache_hits[k],
+          .data_fmt(rr$runs$prompt_tokens[k] + rr$runs$completion_tokens[k]), rr$runs$fingerprints[k], lang = l), ""), collapse = " · ")),
         if (!is.null(rr$note)) shiny::p(class = "small muted", rr$note),
         if (!is.null(st$estimate)) { e <- st$estimate; shiny::p(class = "small", i18n("batches.q_estimate", e$units, e$cached, e$calls, .data_fmt(e$tokens), e$model, e$provider,
                                                                                      if (is.na(e$cost_usd)) "—" else sprintf("%.4f", e$cost_usd), e$over_budget, lang = l)) },

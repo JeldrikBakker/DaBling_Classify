@@ -49,7 +49,7 @@ synth_generate <- function(cfg, root, desc, n = 10L, cache_dir = file.path(root,
   llm_assert_allowed(cfg, pcfg)
   pr <- load_prompt(.prompt_path("synthetic_v1.0")); lang <- proj_prompt_language(cfg)
   chat <- chat %||% function(s, u) llm_chat(cfg, s, u, SYNTH_SCHEMA, "synthetic_examples", pcfg)
-  calls <- 0L; tokens <- 0; secs <- 0; fails <- 0L; hits <- 0L; ex <- list()
+  calls <- 0L; tokens <- 0; secs <- 0; fails <- 0L; hits <- 0L; ex <- list(); fps <- character()
   for (i in seq_len(nrow(desc))) { s <- .synth_render(pr$system, desc[i], n, lang); u <- .synth_render(pr$user, desc[i], n, lang)
     key <- llm_cache_key(pcfg, pr$version, s, u); rec <- cache_get(cache_dir, key)
     if (is.null(rec)) { r <- chat(s, u); calls <- calls + 1L
@@ -60,9 +60,11 @@ synth_generate <- function(cfg, root, desc, n = 10L, cache_dir = file.path(root,
       if (isTRUE(rec$ok)) cache_put(cache_dir, key, rec)
     } else hits <- hits + 1L
     if (!isTRUE(rec$ok)) fails <- fails + 1L
+    fps <- c(fps, as.character(rec$metrics$fingerprint %||% NA))                      # per call, also for cached answers
     ex[[i]] <- data.table(class = desc$class[i], text = trimws(as.character(unlist(rec$examples)))) }
   ex <- rbindlist(ex)[nzchar(text)]
-  list(examples = ex, cost = list(calls = calls, tokens = tokens, seconds = secs, cache_share = if (nrow(desc)) hits / nrow(desc) else NA_real_, failures = fails),
+  list(examples = ex, cost = list(calls = calls, tokens = tokens, seconds = secs, cache_share = if (nrow(desc)) hits / nrow(desc) else NA_real_, failures = fails,
+                                  fingerprints = fingerprint_summary(fps)),
        prompt = pr$version, model = pcfg$model, provider = pcfg$provider)
 }
 
@@ -87,7 +89,7 @@ synth_layer <- function(cfg, gen, dd) {
   content <- dd$kept[, .(code = class, div = class, text)]
   x <- .layer("synthetic", "synthetic", proj_default_variant_key(cfg), content,
               list(type = "llm synthetic examples", prompt = gen$prompt, model = gen$model, provider = gen$provider, dedup = dd$counts),
-              gen$cost, declares = list(files = c("layers.R", "synthetic.R"), packages = c("data.table", "jsonlite")))
+              gen$cost, declares = list(files = c("layers.R", "synthetic.R", "cost.R"), packages = c("data.table", "jsonlite")))
   x$review <- list(status = "pending", usable = FALSE, purpose = "synthetic-review", note = "training only after coder review (task 12); never evaluation")
   x
 }

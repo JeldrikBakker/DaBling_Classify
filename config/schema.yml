@@ -219,3 +219,7 @@ files:                   # list, one entry per source
 #   labels.coders: [coder_01, ...]     pseudonymous coder ids (real names only in the local user setting coder_names)
 #   labels.codebook_version: str        optional; default = a hash of the classification skeleton
 #   paths.labels: str                   optional; default labels/<project name> (batches, labels: tracked in git)
+#   labels.llm_rater_max_calls: int     optional; call budget of one LLM-rater run from the GUI (default 50)
+#   labels.rounds.target_accuracy: num  optional; the target in the auto-coded part (default 0.95): threshold choice, check, stop rule
+#   labels.rounds.budget: int           optional; human labels the project may spend (stop rule "budget"); unset = no budget
+#   labels.rounds.z: num                optional; normal quantile of the interval (default 1.96)

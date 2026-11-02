@@ -25,8 +25,15 @@ cost_summary <- function(stages, n_docs, llm = NULL, hardware_path = NULL) {
     llm_prompt_tokens = if (!is.null(llm)) (llm$prompt_tokens %||% 0L) else 0L,
     llm_completion_tokens = if (!is.null(llm)) (llm$completion_tokens %||% 0L) else 0L,
     llm_calls_per_doc = if (!is.null(llm) && n_docs > 0) calls / n_docs else 0,
+    llm_fingerprints = if (!is.null(llm$fingerprints)) length(unique(stats::na.omit(as.character(llm$fingerprints)))) else NA_integer_,
     hardware = hw
   )
 }
+
+# the provider's fingerprints of the answers an LLM run used (stored per call in the cache record / the run's per-call
+# table; reviewer, task 12 part C): how many distinct ones, which, and how many answers carry none (older cache
+# records, local models) -- reports show the distinct count per run
+fingerprint_summary <- function(fp) { fp <- as.character(fp); k <- fp[!is.na(fp) & nzchar(fp) & fp != "NA"]
+  list(distinct = length(unique(k)), ids = as.list(sort(unique(k))), answers = length(fp), without = sum(!(fp %in% k))) }
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a

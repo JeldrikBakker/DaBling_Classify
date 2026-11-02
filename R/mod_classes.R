@@ -36,7 +36,7 @@ classes_layer_rows <- function(cfg, root, layers) {
     hit <- Filter(function(m) identical(m$content_sha256, x$content_sha256), vs); m <- if (length(hit)) hit[[length(hit)]] else NULL
     data.table(id = id, kind = x$kind, version = m$version %||% NA_integer_, stored = !is.null(m),
                seen = isTRUE(m$inspection$seen), seen_by = m$inspection$seen_by %||% NA_character_, seen_at = m$inspection$seen_at %||% NA_character_,
-               shared = m$inspection$checks$shared_terms %||% NA_integer_, calls = x$cost$calls %||% 0L, tokens = x$cost$tokens %||% 0L,
+               shared = m$inspection$checks$shared_terms %||% NA_integer_, calls = x$cost$calls %||% 0L, tokens = x$cost$tokens %||% 0L, fingerprints = x$cost$fingerprints$distinct %||% NA_integer_,
                seconds = x$cost$seconds %||% 0, legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE,
                source = x$source$type %||% "", file = basename(x$source$file %||% x$source$from %||% "")) }))
 }
@@ -94,7 +94,8 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
                            if (r$legacy) shiny::span(class = "small muted", " ", i18n("enrich.legacy", lang = l)),
                            if (r$negative) shiny::span(class = "small muted", " ", i18n("enrich.negative", lang = l))),
             shiny::tags$td(paste0(r$file, " · ", if (is.na(r$version)) i18n("enrich.not_applied", lang = l) else paste0("v", r$version))),
-            shiny::tags$td(if (r$calls > 0) i18n("enrich.cost_llm", .data_fmt(r$calls), .data_fmt(r$tokens), round(r$seconds / 60, 1), lang = l) else "—"),
+            shiny::tags$td(if (r$calls > 0) i18n("enrich.cost_llm", .data_fmt(r$calls), .data_fmt(r$tokens), round(r$seconds / 60, 1), lang = l) else "—",
+                           if (!is.na(r$fingerprints)) shiny::span(class = "small muted", " · ", i18n("enrich.fingerprints", r$fingerprints, lang = l))),
             shiny::tags$td(if (is.na(r$shared)) "—" else i18n("enrich.shared_terms", .data_fmt(r$shared), lang = l)),
             shiny::tags$td(if (r$seen) shiny::span(class = "wb-pill", title = paste(r$seen_by, r$seen_at), "✔") else i18n("enrich.not_seen", lang = l))) }))
       # inspection panel

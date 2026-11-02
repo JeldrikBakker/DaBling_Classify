@@ -63,6 +63,7 @@ test_that("the LLM rater offline: overlap units only, budget, invalid answers co
   r <- llm_rater_run(cfg, p$root, b, max_calls = 3L, pcfg = pc, chat = fake, plan = plan, cache_dir = cd)
   expect_equal(r$cost$calls, 3L); expect_equal(r$cost$invalid, 1L); expect_equal(r$cost$labels_written, 2L); expect_equal(r$cost$not_rated_budget, length(ov) - 3L)
   expect_equal(nrow(r$invalid), 1L); expect_equal(r$cost$prompt_tokens, 900)
+  expect_equal(nrow(r$cost$per_call), 3L); expect_equal(r$cost$fingerprints$distinct, 0L); expect_equal(r$cost$fingerprints$without, 3L)
   l <- labels_read(cfg, p$root, batch = b$manifest$id, coder = "llm:fake-1"); expect_equal(nrow(l), 2L); expect_true(all(l$via == "llm")); expect_false(anyNA(l))
   expect_false(any(startsWith(gold_pool(cfg, p$root)$coder, "llm:"))); expect_false(any(startsWith(coder_outcomes(cfg, p$root)$coder, "llm:")))
   expect_error(label_write(cfg, p$root, b, setdiff(b$assignments$unit_id, ov)[1], "llm:fake-1", "coded", label = "62.01"), "overlap units only")
@@ -145,12 +146,15 @@ test_that("the Batches tab: agreement column, the quality panel, the LLM estimat
 test_that("RAG rule: a retrieved example is never identical to the text being coded; coding batches on a labelled population say so", {
   p <- .q_project(); cfg <- p$cfg
   ex <- data.table(text = c("Utleie av fast eiendom.", "utleie  av FAST eiendom", "Utleie av fast eiendom. Formaal: utleie", "Kjop og salg av eiendom."), code = "68")
-  expect_identical(rag_drop_identical(cfg, ex, "Utleie av fast eiendom")$text, c("Utleie av fast eiendom. Formaal: utleie", "Kjop og salg av eiendom."))
+  # part D: containment in either direction drops the example too (the wider rule)
+  expect_identical(rag_drop_identical(cfg, ex, "Utleie av fast eiendom")$text, "Kjop og salg av eiendom.")
+  expect_identical(rag_drop_identical(cfg, data.table(text = c("eiendom", "Legetjenester. Formaal: Legetjenester.", "Tannlege"), code = "x"), "Legetjenester.")$text, c("eiendom", "Tannlege"))
   expect_message(bc <- .audit(p, overlap = 0, size = 4L, purpose = "coding"), "no unlabelled population")
   expect_identical(bc$manifest$source$pools, "none")
   b <- .audit(p, overlap = 1, size = 40L); pc <- llm_resolve(cfg); pc$model <- "fake-1"
   plan <- llm_rater_plan(cfg, p$root, b, pc, cache_dir = tempfile("cache"))
-  own <- vapply(seq_len(nrow(plan)), function(i) grepl(sprintf("- \"%s\" ->", plan$text[i]), plan$user[i], fixed = TRUE), TRUE)
+  own <- vapply(seq_len(nrow(plan)), function(i) { ex <- regmatches(plan$user[i], gregexpr('- "[^"]*" ->', plan$user[i]))[[1]]; ex <- tolower(gsub('^- "|[.]?" ->$', "", ex)); t <- tolower(sub("[.]$", "", plan$text[i]))
+    any(grepl(t, ex, fixed = TRUE) | vapply(ex, function(e) grepl(e, t, fixed = TRUE), TRUE)) }, TRUE)
   expect_false(any(own)); expect_true(any(grepl("-> ", plan$user, fixed = TRUE)))             # examples remain, only identical ones go
 })
 
@@ -160,4 +164,15 @@ test_that("the LLM rater stops at the first HTTP error (fail fast) and records w
   r <- llm_rater_run(cfg, p$root, b, max_calls = 50L, pcfg = pc, chat = err, cache_dir = tempfile("cache"))
   expect_equal(n, 1L); expect_equal(r$cost$calls, 1L); expect_equal(r$cost$invalid, 1L); expect_match(r$cost$aborted, "HTTP 404: The model has been deprecated")
   expect_equal(r$cost$not_rated_aborted, length(unique(b$assignments[is_overlap == TRUE]$unit_id)) - 1L); expect_equal(r$cost$labels_written, 0L)
+})
+
+test_that("fingerprints: stored per call, counted per run; the rater report lists its runs", {
+  p <- .q_project(); cfg <- p$cfg; b <- .audit(p, overlap = 1, size = 6L); pc <- llm_resolve(cfg); pc$model <- "fp-1"; n <- 0L
+  fk <- function(s, u, sc) { n <<- n + 1L; list(status = 200L, content = jsonlite::toJSON(list(code = unlist(sc$properties$code$enum)[1], reason = "r"), auto_unbox = TRUE),
+                                               metrics = list(prompt_tokens = 10L, completion_tokens = 2L, duration_s = 0.1, model_id = "fp-1-2026", fingerprint = c("fp_a", "fp_b")[(n %% 2L) + 1L])) }
+  cd <- tempfile("cache"); r <- llm_rater_run(cfg, p$root, b, 50L, pcfg = pc, chat = fk, cache_dir = cd)
+  expect_equal(r$cost$fingerprints$distinct, min(2L, n)); expect_setequal(unlist(r$cost$fingerprints$ids), unique(c("fp_a", "fp_b")[(seq_len(n) %% 2L) + 1L]))
+  rec <- jsonlite::read_json(list.files(cd, full.names = TRUE)[1]); expect_true(rec$fingerprint %in% c("fp_a", "fp_b"))                  # per call, in the cache
+  runs <- llm_rater_report(cfg, p$root, b$manifest$id)$runs; expect_equal(nrow(runs), 1L); expect_equal(runs$fingerprints, min(2L, n))
+  expect_identical(fingerprint_summary(c("a", NA, "a", "b", ""))[c("distinct", "answers", "without")], list(distinct = 2L, answers = 5L, without = 2L))
 })

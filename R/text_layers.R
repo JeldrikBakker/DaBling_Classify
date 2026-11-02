@@ -49,8 +49,9 @@ text_layers_build <- function(cfg, root, raw_text) {
       source = list(type = "llm text enrichment", file = cfg$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet",
                     sha256 = digest::digest(file = ep, algo = "sha256"), prompt = paste(pv, collapse = ","), model_digest = unique(e$model_digest %||% NA)[1],
                     set = "evaluation subsample (test); no labels shown", fields = TEXT_LAYER_VARIANTS[[id]]),
-      cost = cfg$text$enrich_cost %||% list(calls = nrow(e), tokens = NA, seconds = NA, cache_share = NA, failures = sum(!(e$valid_json %in% TRUE))),
-      weight = 1, declares = list(files = c("text_layers.R", "text_enrich.R"), packages = c("data.table", "arrow")),
+      cost = c(cfg$text$enrich_cost %||% list(calls = nrow(e), tokens = NA, seconds = NA, cache_share = NA, failures = sum(!(e$valid_json %in% TRUE))),
+               list(fingerprints = fingerprint_summary(e$model_digest %||% rep(NA_character_, nrow(e))))),
+      weight = 1, declares = list(files = c("text_layers.R", "text_enrich.R", "cost.R"), packages = c("data.table", "arrow")),
       content_sha256 = .content_hash(content[, .(code = doc_id, div = "", text)]))
   }
   out
