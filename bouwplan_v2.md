@@ -109,3 +109,14 @@ Een benchmark-dashboard is geen productiecomponent. Na promotie van een pijplijn
 
 ### Raakt dit taak 09 of 10?
 Nauwelijks. Taak 09 heeft `load_engine()` als enige laadvolgorde en de registry als enige methode-interface — precies de twee haken die plugins en export nodig hebben. Eén regel komt er nu al bij in CLAUDE.md (v2-regel 8): **elke bouwsteen declareert zijn afhankelijkheden** (bestanden, pakketten). Taak 10 bouwt niets dat daarmee botst, maar nieuwe engine-bestanden volgen de regel vanaf nu, zodat 14b niet hoeft te achterhalen wat waarvan afhangt.
+
+## 7. Toevoegingen november
+
+### Python-methoden als plugin — taak 13, deel A
+Hetzelfde sjabloon als het R-bestand, in Python: `fit(texts, labels, cfg)` en `predict(model, texts, top_k)` die een dataframe in het output-contract teruggeven; een generieke R-wrapper via reticulate; dezelfde validatie op de fixture bij het laden; `declares` met de Python-pakketten (requirements). Een Python-gebruiker schrijft twee functies en nooit een regel R. Pythonomgeving via `uv`/venv in de projectmap; afwezigheid van Python maakt de plugin "niet beschikbaar", geen fout.
+
+### Export van meerdere modellen — taak 14b
+Twee exportvormen: **productie** (één pijplijn, minimaal artefact, `predict_new()`), en **onderzoeksbundel** (een reeks pijplijnen met hun resultaten, het ontwerp letterlijk, prompts, splits-versie en rapport — reproduceerbaar als supplement bij een paper).
+
+### Benchmark-methodologie toetsen aan OpenML en de AutoML-benchmark — vóór het plan van taak 13
+Literatuur: Gijsbers (thesis 2022, reproducible benchmarks; AutoML benchmark), Vanschoren (OpenML). Vergelijkingsdocument: wat de workbench al heeft (task/flow/run ≈ projectconfig + gesealde splits / ontwerpregel / run-map met contract), wat we overnemen (vocabulaire, OpenML-compatibele run-export, budgetten en herhaalde folds in het automatisch zoeken, rapporteren van mislukte runs, aggregatie over datasets), en wat we bewust anders doen (lockbox met teller, doelgebonden labels, kostenkolom, aggregaatniveau).
