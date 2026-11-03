@@ -133,7 +133,7 @@ unit_texts <- function(cfg, root, batch) {
   out
 }
 # a project's non-classes ("00" Uoppgitt): never offered in search or suggestions
-.non_class <- function(cfg, code) { ex <- as.character(unlist(proj_exclude(cfg))); code %in% ex | proj_target(cfg, code) %in% ex }
+.non_class <- function(cfg, code) proj_non_class(cfg, code)
 proj_text_variant_roles <- function(cfg) { v <- cfg$text$variants[[proj_default_text_variant(cfg)]]; r <- as.character(unlist(v)); r[r %in% c("primary", "secondary", "name")] }
 # top-5 suggestions of the batch's score source for a unit (absent for blind batches -- the caller does not ask)
 unit_suggestions <- function(cfg, root, batch, unit_id, k = 5L) {
@@ -173,7 +173,6 @@ class_search_semantic <- function(cfg, root, query, k = 8L) {
   mid <- cfg$enrich$embeddings$model_id; if (is.null(mid)) return(list(hits = data.table(), note = "no embedding model in this project"))
   L <- layers_load_project(cfg, root); con <- tryCatch(embed_concepts(cfg, L), error = function(e) NULL)
   if (is.null(con)) return(list(hits = data.table(), note = "no class concepts"))
-  con <- con[!.non_class(cfg, class)]
   cache <- "cache/llm/embed"; key <- function(s) file.path(cache, paste0(digest::digest(paste("embed", mid, s, sep = "\x1f"), algo = "sha1", serialize = FALSE), ".json"))
   w <- relatedness_words(cfg, query); have <- w[file.exists(vapply(w, key, "", USE.NAMES = FALSE))]
   ck <- vapply(con$text, key, "", USE.NAMES = FALSE); if (!length(have) || !all(file.exists(ck))) return(list(hits = data.table(), note = sprintf("%d of %d query words in the embedding cache", length(have), length(w))))

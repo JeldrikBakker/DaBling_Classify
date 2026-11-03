@@ -86,3 +86,150 @@ enrich_class_code <- function(fields, prompt, cache_dir = "cache/llm",
   if (use_cache && rec$success) cache_put(cache_dir, key, rec)
   rec
 }
+
+# ==== v0.3: provider-generic class enrichment (task 13 part 0) =========================================================
+# One call per unique code through the provider layer (llm_chat: Ollama /api/chat or the OpenAI path, the project's
+# external policy enforced there), prompt class_enrich_v0.3, temperature 0, the provider-generic cache key
+# (llm_cache_key: provider + model + prompt version + params + rendered prompt). Cache first; a rerun makes 0 calls.
+# Fail fast on the first HTTP / transport error (the same error would repeat). An answer that misses a field, has no
+# exclusion or names a code outside the neighbour list is INVALID: counted, listed, its code gets empty texts -- never
+# filled. The output language is checked per code (textcat, the health check's map; counted, never corrected). Every
+# call's provider fingerprint is kept (per-call table + fingerprint_summary in the cost record).
+# The Ollama v0.1/v0.2 path above (enrich_class_code, scripts/03_class_enrich.R) is unchanged: its cache keys stay.
+CLASS_ENRICH_V3 <- "class_enrich_v0.3"
+CLASS_ENRICH_V3_NEIGHBOURS <- list(min_siblings = 3L, max = 30L)
+CLASS_ENRICH_V3_DECLARES <- list(files = c("class_enrich.R", "llm_provider.R", "llm_ollama.R", "cost.R", "class_text.R", "klass_notes.R", "health.R"),
+                                 packages = c("data.table", "jsonlite", "httr2", "digest", "textcat"))
+
+class_enrich_v3_schema <- function(neighbours) list(type = "object",
+  properties = list(keywords = list(type = "array", items = list(type = "string")),
+                    typical_descriptions = list(type = "array", items = list(type = "string")),
+                    excluded = list(type = "array", items = list(type = "object",
+                      properties = list(text = list(type = "string"), code = list(type = "string", enum = as.list(neighbours))),
+                      required = list("text", "code"), additionalProperties = FALSE))),
+  required = list("keywords", "typical_descriptions", "excluded"), additionalProperties = FALSE)
+
+# the codes to enrich (codes that occur in train, as script 03), with title, class, notes when the project has them
+class_enrich_v3_inputs <- function(cfg, root, ct = NULL) {
+  ct <- ct %||% build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
+  key <- proj_default_variant_key(cfg); tcol <- paste0("text_", key)
+  uc <- unique(as.data.table(ct$class_codes)[, .(code, div, code_title = get(tcol))], by = "code")
+  kn <- cfg$paths$klass_notes %||% ""
+  if (nzchar(kn) && file.exists(proj_path(root, kn))) {
+    cn <- build_class_codes_notes(ct$class_codes, proj_path(root, kn), key)[, .SD[1], by = code]
+    uc <- merge(uc, cn[, .(code, notes_incl, notes_excl)], by = "code", all.x = TRUE)
+  } else uc[, `:=`(notes_incl = "", notes_excl = "")]
+  uc[is.na(notes_incl), notes_incl := ""][is.na(notes_excl), notes_excl := ""]
+  uc[!proj_non_class(cfg, code) & !proj_non_class(cfg, div)][txt_order(code)][]
+}
+
+# neighbours of a code: the other codes of its class; when the class has fewer than min_siblings other codes, the other
+# codes that share the class code without its last character (the parent prefix: a generic rule for prefix-coded
+# hierarchies, no dataset knowledge). At most `max`, in code order.
+class_enrich_v3_neighbours <- function(uc, opts = CLASS_ENRICH_V3_NEIGHBOURS) {
+  lapply(seq_len(nrow(uc)), function(i) { c0 <- uc$code[i]; d0 <- uc$div[i]
+    nb <- uc[div == d0 & code != c0]
+    if (nrow(nb) < opts$min_siblings && nchar(d0) > 1L) nb <- uc[startsWith(div, substr(d0, 1L, nchar(d0) - 1L)) & code != c0]
+    utils::head(nb[txt_order(code)], as.integer(opts$max))[, .(code, code_title)] })
+}
+
+.cap_words <- function(s, n) { s <- s %||% ""; if (nchar(s) <= n) s else sub("\\s+\\S*$", "", substr(s, 1, n)) }
+
+# the rendered prompts, cache keys and cache state (0 calls)
+class_enrich_v3_plan <- function(cfg, root, pcfg = llm_resolve(cfg), uc = class_enrich_v3_inputs(cfg, root), cache_dir = file.path(root, "cache/llm")) {
+  pr <- load_prompt(file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), "prompts", paste0(CLASS_ENRICH_V3, ".md"))); nb <- class_enrich_v3_neighbours(uc)
+  g <- list(classification_name = proj_classification_name(cfg), domain = proj_classification_domain(cfg), language = proj_prompt_language(cfg))
+  sys <- render_class_user(pr$system, g)
+  rows <- lapply(seq_len(nrow(uc)), function(i) { r <- uc[i]; n <- nb[[i]]
+    u <- render_class_user(pr$user, c(g, list(code = r$code, code_title = r$code_title, division_code = r$div,
+      notes_or_none = if (nzchar(r$notes_incl)) .cap_words(r$notes_incl, 1500L) else "None",
+      excluded_or_none = if (nzchar(r$notes_excl)) .cap_words(r$notes_excl, 800L) else "None",
+      neighbours = paste(sprintf("- %s: %s", n$code, n$code_title), collapse = "\n"))))
+    k <- llm_cache_key(pcfg, pr$version, sys, u)
+    data.table(code = r$code, div = r$div, code_title = r$code_title, user = u, ckey = k, neighbours = list(n$code),
+               cached = file.exists(file.path(cache_dir, paste0(k, ".json")))) })
+  out <- rbindlist(rows); out[, system := sys][]; setattr(out, "prompt", pr$version); out
+}
+
+# estimate before any call: fresh calls, input tokens from the rendered prompts (~4 characters per token for English;
+# the Norwegian embeddings showed this rule underestimates other languages) and ~250 output tokens per answer
+class_enrich_v3_estimate <- function(plan, pcfg, out_tokens = 250L, chars_per_token = 4) {
+  f <- plan[cached == FALSE]
+  tin <- sum(ceiling((nchar(f$system) + nchar(f$user)) / chars_per_token)); tout <- nrow(f) * as.integer(out_tokens)
+  list(codes = nrow(plan), cached = sum(plan$cached), calls = nrow(f), tokens_in = tin, tokens_out = tout, provider = pcfg$provider, model = pcfg$model,
+       cost_usd = if (is.na(pcfg$price_in)) NA_real_ else (tin * pcfg$price_in + tout * pcfg$price_out) / 1e6,
+       neighbours_median = stats::median(lengths(plan$neighbours)), neighbours_max = max(lengths(plan$neighbours)))
+}
+
+# the exclusions as a table, from a fresh answer (list of objects) or a cached one (read back as a data.frame)
+.ce_excl <- function(ex) {
+  if (is.null(ex) || !length(ex)) return(data.table(text = character(), code = character()))
+  if (is.data.frame(ex)) return(data.table(text = as.character(ex$text %||% NA), code = as.character(ex$code %||% NA)))
+  data.table(text = vapply(ex, function(e) as.character(e$text %||% NA), ""), code = vapply(ex, function(e) as.character(e$code %||% NA), ""))
+}
+.class_enrich_v3_valid <- function(p, nb) {
+  if (!is.list(p)) return("not a JSON object")
+  kw <- as.character(unlist(p$keywords)); td <- as.character(unlist(p$typical_descriptions)); ex <- p$excluded
+  if (!length(kw) || !all(nzchar(trimws(kw)))) return("no keywords")
+  if (!length(td) || !all(nzchar(trimws(td)))) return("no typical descriptions")
+  e <- .ce_excl(ex); if (!nrow(e)) return("no exclusion")
+  if (any(is.na(e$code) | !e$code %in% nb)) return("an exclusion names a code outside the neighbour list")
+  if (any(is.na(e$text) | !nzchar(trimws(e$text)))) return("an exclusion without text")
+  NA_character_
+}
+
+# per code: the detected language of its typical descriptions (sentences) and of its keywords (textcat; the health map)
+class_enrich_v3_language <- function(cfg, res) {
+  want <- HEALTH_TEXTCAT[[cfg$language$code %||% ""]]
+  if (!requireNamespace("textcat", quietly = TRUE) || !length(want)) return(res[, `:=`(lang_typical = NA_character_, lang_keywords = NA_character_, lang_ok = NA)][])
+  det <- function(x) { o <- rep(NA_character_, length(x)); k <- nzchar(x); if (any(k)) o[k] <- as.character(textcat::textcat(x[k])); o }
+  res[, lang_typical := det(gsub(" | ", " ", typical_descriptions_text, fixed = TRUE))][, lang_keywords := det(gsub(";", ",", keywords_text, fixed = TRUE))]
+  res[, lang_ok := fifelse(is.na(lang_typical), NA, lang_typical %in% want)][]
+}
+
+# log_file: every fresh call is appended to it AT ONCE (jsonl: code, status, validity, fingerprint, tokens), so a run
+# that is stopped half-way still leaves the record of the calls it made (task 13 part 0: the first ESCO session did not)
+class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(cfg), chat = NULL, cache_dir = file.path(root, "cache/llm"), log_file = NULL) {
+  llm_assert_allowed(cfg, pcfg)
+  chat <- chat %||% function(s, u, sc) llm_chat(cfg, s, u, sc, "class_enrichment", pcfg)
+  calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; aborted <- NA_character_; out <- list(); clog <- list(); bad <- list()
+  for (i in seq_len(nrow(plan))) { p <- plan[i]; nb <- p$neighbours[[1]]; rec <- cache_get(cache_dir, p$ckey); fresh <- is.null(rec)
+    if (fresh) {
+      if (calls >= max_calls || !is.na(aborted)) { out[[i]] <- data.table(code = p$code, status = if (is.na(aborted)) "not_called_budget" else "not_called_aborted"); next }
+      r <- chat(p$system, p$user, class_enrich_v3_schema(nb)); calls <- calls + 1L
+      tin <- tin + sum(c(r$metrics$prompt_tokens), na.rm = TRUE); tout <- tout + sum(c(r$metrics$completion_tokens), na.rm = TRUE)
+      secs <- secs + as.numeric(r$metrics$duration_s %||% 0)
+      parsed <- tryCatch(jsonlite::fromJSON(r$content %||% "", simplifyVector = FALSE), error = function(e) NULL)
+      why <- if (!isTRUE(r$status == 200L)) sprintf("HTTP %s", r$status) else if (identical(r$metrics$finish_reason, "length")) "truncated (max_tokens)" else .class_enrich_v3_valid(parsed, nb)
+      rec <- list(code = p$code, ok = is.na(why), invalid = why, parsed = if (is.na(why)) parsed else NULL, raw = substr(r$content %||% "", 1, 2000),
+                  status = r$status, error = r$metrics$error %||% NA, model_id = r$metrics$model_id %||% pcfg$model, fingerprint = as.character(r$metrics$fingerprint %||% NA),
+                  prompt_tokens = r$metrics$prompt_tokens %||% NA, completion_tokens = r$metrics$completion_tokens %||% NA, finish_reason = r$metrics$finish_reason %||% NA)
+      if (isTRUE(rec$ok)) cache_put(cache_dir, p$ckey, rec)
+      if (!is.null(log_file)) cat(jsonlite::toJSON(list(at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), code = p$code, status = rec$status, ok = rec$ok, invalid = rec$invalid,
+        fingerprint = rec$fingerprint, model_id = rec$model_id, prompt_tokens = rec$prompt_tokens, completion_tokens = rec$completion_tokens), auto_unbox = TRUE, na = "null"), "\n", file = log_file, append = TRUE, sep = "")
+      if (!isTRUE(r$status == 200L)) aborted <- sprintf("HTTP %s: %s", r$status, substr(as.character(r$metrics$error %||% ""), 1, 200))
+    } else hits <- hits + 1L
+    clog[[length(clog) + 1L]] <- data.table(code = p$code, from_cache = !fresh, fingerprint = as.character(rec$fingerprint %||% NA), model_id = as.character(rec$model_id %||% NA),
+                                            status = as.character(rec$status %||% NA), prompt_tokens = as.numeric(rec$prompt_tokens %||% NA), completion_tokens = as.numeric(rec$completion_tokens %||% NA))
+    if (!isTRUE(rec$ok)) { bad[[length(bad) + 1L]] <- data.table(code = p$code, invalid = as.character(rec$invalid %||% NA), raw = as.character(rec$raw %||% ""))
+      out[[i]] <- data.table(code = p$code, status = "invalid"); next }
+    q <- rec$parsed; ex <- .ce_excl(q$excluded)
+    out[[i]] <- data.table(code = p$code, status = "ok", keywords_text = paste(trimws(unlist(q$keywords)), collapse = "; "),
+      typical_descriptions_text = paste(trimws(unlist(q$typical_descriptions)), collapse = " | "),
+      excluded_text = paste(trimws(ex$text), collapse = "; "), excluded_codes_text = paste(ex$code, collapse = "; "),
+      n_keywords = length(unlist(q$keywords)), n_typicals = length(unlist(q$typical_descriptions)), n_excluded = nrow(ex)) }
+  res <- merge(plan[, .(code, division_code = div, code_title, n_neighbours = lengths(neighbours))], rbindlist(out, fill = TRUE), by = "code", all.x = TRUE, sort = FALSE)
+  for (cl in c("keywords_text", "typical_descriptions_text", "excluded_text", "excluded_codes_text")) { if (!cl %in% names(res)) res[, (cl) := NA_character_]; res[is.na(get(cl)), (cl) := ""] }
+  for (cl in c("n_keywords", "n_typicals", "n_excluded")) { if (!cl %in% names(res)) res[, (cl) := NA_integer_]; res[is.na(get(cl)), (cl) := 0L] }
+  res[, valid_json := status == "ok"]; res <- class_enrich_v3_language(cfg, res)
+  cl <- rbindlist(clog, fill = TRUE)
+  cost <- list(prompt = CLASS_ENRICH_V3, provider = pcfg$provider, model = pcfg$model, codes = nrow(plan), calls = calls, cache_hits = hits,
+               cache_share = if (nrow(plan)) hits / nrow(plan) else NA_real_, failures = length(bad),
+               not_called_budget = sum(res$status == "not_called_budget", na.rm = TRUE), not_called_aborted = sum(res$status == "not_called_aborted", na.rm = TRUE),
+               aborted = aborted, prompt_tokens = tin, completion_tokens = tout, tokens = tin + tout, seconds = round(secs, 1), max_calls = max_calls,
+               tokens_all_answers = list(prompt = sum(cl$prompt_tokens, na.rm = TRUE), completion = sum(cl$completion_tokens, na.rm = TRUE)),
+               fingerprints = fingerprint_summary(cl$fingerprint), fingerprints_fresh = fingerprint_summary(cl[from_cache == FALSE]$fingerprint),
+               language = list(checked = sum(!is.na(res$lang_ok)), match = sum(res$lang_ok %in% TRUE), differs = sum(res$lang_ok %in% FALSE),
+                               detected_typical = as.list(table(res$lang_typical)), detected_keywords = as.list(table(res$lang_keywords))))
+  list(result = res[], cost = cost, invalid = rbindlist(bad, fill = TRUE), per_call = cl)
+}

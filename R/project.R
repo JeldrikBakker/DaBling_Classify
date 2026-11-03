@@ -171,6 +171,9 @@ proj_labelled   <- function(cfg) isTRUE(cfg$labels$labelled)
 proj_split_col  <- function(cfg) { s <- cfg$data$split_col; if (is.null(s) || !nzchar(s)) NULL else s }
 proj_lang_col   <- function(cfg) { s <- cfg$data$language_col; if (is.null(s) || !nzchar(s)) NULL else s }
 proj_exclude    <- function(cfg) cfg$eval$exclude_divisions %||% cfg$labels$exclude_codes %||% character()
+# a code (or its target-level class) that the project excludes ("00" Uoppgitt in Norway): not a class -- no concept
+# vector, no suggestion, no search hit (task 13 part 0; was .non_class in label_store.R)
+proj_non_class  <- function(cfg, code) { ex <- as.character(unlist(proj_exclude(cfg))); code %in% ex | proj_target(cfg, code) %in% ex }
 proj_prompt_language <- function(cfg) cfg$language$prompt_language %||% cfg$language$code
 proj_classification_source <- function(cfg) cfg$classification$source %||% "from_data"
 # human name of the classification and the domain of the units it classifies -- injected into the

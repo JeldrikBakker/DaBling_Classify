@@ -51,13 +51,16 @@ embed_cached <- function(texts, embed_fn, model_id, cache_dir = "cache/llm/embed
 }
 .l2 <- function(M) M / pmax(sqrt(rowSums(M^2)), 1e-12)
 
-# the class concept text: the class's seen positive descriptions (titles; includes notes when present and seen)
+# the class concept text: the class's seen positive descriptions (titles; includes notes when present and seen);
+# the project's non-classes (proj_exclude) are left out: they are no concept, so they are never the "other" class of
+# the contrastive selection, never a relatedness target and never a semantic-search hit
 embed_concepts <- function(cfg, layers) {
   key <- proj_default_variant_key(cfg); ti <- layers[[paste0("titles.", key)]]
   if (is.null(ti) || !isTRUE(ti$seen)) stop("LAYER LOCK: the titles layer must be seen before class concepts are embedded", call. = FALSE)
   d <- copy(ti$content); inc <- layers$notes_includes
   if (!is.null(inc) && isTRUE(inc$seen)) d[, inc := inc$content$text[match(code, inc$content$code)]] else d[, inc := NA_character_]
-  d[, .(text = paste(unique(c(text[!is.na(text) & nzchar(text)], inc[!is.na(inc) & nzchar(inc)])), collapse = ". ")), by = .(class = div)][txt_order(class)]
+  d <- d[, .(text = paste(unique(c(text[!is.na(text) & nzchar(text)], inc[!is.na(inc) & nzchar(inc)])), collapse = ". ")), by = .(class = div)][txt_order(class)]
+  d[!proj_non_class(cfg, class)]                          # task 13 part 0: a non-class ("00") gets no concept vector
 }
 
 # build the layer from the data-terms scores (train core) -- the ONLY place that makes embedding calls

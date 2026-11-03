@@ -139,8 +139,8 @@ layers_build <- function(cfg, root, ct, train = NULL) {
     e <- as.data.table(arrow::read_parquet(ep))
     base <- unique(ct$class_codes[, .(code, div)])
     src <- list(type = "llm class enrichment", file = cfg$paths$class_enrich, sha256 = digest::digest(file = ep, algo = "sha256"),
-                prompt = cfg$llm$prompt_versions$class_enrich %||% sub("^.*(class_enrich_v[0-9.]+)\\.parquet$", "\\1", cfg$paths$class_enrich),
-                model = cfg$llm$model %||% NA_character_)
+                prompt = cfg$classification$enrich_prompt %||% cfg$llm$prompt_versions$class_enrich %||% sub("^.*(class_enrich_v[0-9.]+)\\.parquet$", "\\1", cfg$paths$class_enrich),
+                model = cfg$classification$enrich_model %||% cfg$llm$model %||% NA_character_)
     cost <- cfg$classification$enrich_cost %||% NULL
     pick <- function(col) { d <- merge(base, e[, .(code, v = get(col))], by = "code", all.x = TRUE); d[is.na(v), v := ""]; d[, .(code, div, text = v)] }
     out$llm_keywords <- .layer("llm_keywords", "llm_keywords", key, pick("keywords_text"), src, cost)

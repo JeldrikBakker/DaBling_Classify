@@ -1,0 +1,184 @@
+{
+  "id": "llm_keywords",
+  "kind": "llm_keywords",
+  "key": "en",
+  "version": 2,
+  "created": "2026-11-03 22:25:50",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.3.parquet",
+    "sha256": "704d81e48f92113e747c73f91ad06b7608233d8c9c1d02e825db27046f9c5498",
+    "prompt": "class_enrich_v0.3",
+    "model": "openai:gpt-4o-mini"
+  },
+  "cost": {
+    "calls": 420,
+    "tokens": 335575,
+    "prompt_tokens": 269435,
+    "completion_tokens": 66140,
+    "seconds": null,
+    "cache_share": 0,
+    "failures": 0,
+    "fingerprints": 3,
+    "source": "DECISIONS task 13 part 0 (class_enrich v0.3, openai gpt-4o-mini, 2026-11-03: 420 answers over 420 codes in two sessions, 286 + 134 calls; tokens as the API reported them per answer; seconds not recorded for the first, stopped session (second: 256 s); invalid answers of the first session not recorded, the second had 0)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "4335c3d43787033281462db4e16866d8c2866fa5ff79b946fee30d8b71209e33",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 0.885,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        11,
+        26,
+        31,
+        41
+      ],
+      "codes_repeating_a_term": 417,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 953,
+      "top_shared": [
+        {
+          "term": "management",
+          "n_classes": 31
+        },
+        {
+          "term": "services",
+          "n_classes": 27
+        },
+        {
+          "term": "maintenance",
+          "n_classes": 22
+        },
+        {
+          "term": "support",
+          "n_classes": 22
+        },
+        {
+          "term": "operations",
+          "n_classes": 21
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "woodworkers; basket makers; craftsmen; handcrafted wood items; wooden furniture; wooden toys; baskets; wood carving; wood turning; wood finishing; handmade crafts; artisan woodwork; natural materials; craftsmanship"
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "health associate professionals; healthcare support; patient care; health services; medical support roles; healthcare assistants; clinical support staff; healthcare practitioners; community health support; health education; health promotion; patient advocacy; healthcare administration; health information support"
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "mechanical engineering; engineering technician; technical support; design assistance; manufacturing processes; mechanical systems; CAD design; prototype development; quality control; testing and evaluation; technical documentation; project support"
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "glass installation; window fitting; glass cutting; glazing; mirror installation; glass repair; commercial glazing; residential glazing; safety glass; double glazing; glass replacement; skylight installation; glass maintenance; custom glass work"
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "law enforcement; crime prevention; public safety; patrol; investigation; traffic control; community policing; emergency response; arrest; interrogation; report writing; crime scene management; law enforcement officer; police work"
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "government officials; social benefits; benefits administration; public assistance; welfare programs; social security; benefits eligibility; policy implementation; community support; government services"
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "sheet metal; metal fabrication; metalworking; sheet metal forming; metal shearing; metal bending; metal cutting; ductwork installation; custom metal parts; sheet metal assembly; HVAC systems; metal roofing; metal siding; industrial metalwork"
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "financial advisers; investment advisers; financial planning; investment strategies; portfolio management; wealth management; retirement planning; risk assessment; client consultations; financial analysis; asset allocation; tax planning; investment advice; financial services"
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "mixed crop growers; crop production; agriculture; farming; field crops; vegetables; fruit; grain; crop rotation; sustainable farming; organic farming; harvesting; planting; cultivation"
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "plastic products; machine operators; injection molding; extrusion; thermoforming; production line; quality control; maintenance; setup; operation; manufacturing; plastic fabrication; machine setup"
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "building electricians; electricians; electrical installation; electrical maintenance; wiring; lighting installation; power systems; electrical systems; residential electricians; commercial electricians; industrial electricians; electrical troubleshooting; circuit installation; electrical repairs"
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "sales workers; sales representatives; retail sales; sales agents; promotional sales; non-specific sales roles; sales consultants; sales associates; sales personnel; customer service sales; direct sales; field sales; sales support; sales specialists"
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "print finishing; binding workers; bookbinding; paper cutting; lamination; folding; collating; stitching; binding techniques; finishing processes; graphic arts; production; manual binding; machine binding"
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "special needs education; special education; inclusive education; learning disabilities; behavioral support; individualized education plans; IEPs; adaptive teaching; specialized teaching methods; support for disabled students; educational support; therapeutic education; special needs curriculum; assistive technology"
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "pawnbrokers; money-lenders; pawn shops; collateral loans; secured loans; interest rates; financial services; short-term loans; credit assessment; loan agreements; pawn transactions; customer service; financial advice"
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "chemists; chemical analysis; laboratory work; research chemists; analytical chemistry; organic chemistry; inorganic chemistry; physical chemistry; chemical synthesis; quality control; chemical testing; formulation chemists; pharmaceutical chemists"
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "judge; court; legal decisions; courtroom; justice; trial; litigation; legal proceedings; case law; sentencing; arbitration; mediation; jurisprudence"
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "telephone operators; switchboard operators; call handling; incoming calls; outgoing calls; call routing; customer service; communication management; telephone communication; message taking; call screening; operator duties"
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "sewing machine operator; textile operator; fabric sewing; garment production; sewing technician; industrial sewing; sewing processes; sewing techniques; machine sewing; apparel manufacturing; clothing assembly; stitching; sewing production"
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "environmental health inspectors; occupational health inspectors; health and safety inspectors; environmental compliance; workplace safety assessments; hazardous materials inspections; public health inspections; risk assessments; safety regulations; environmental regulations; health standards enforcement; occupational safety audits; environmental monitoring; health risk evaluations"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

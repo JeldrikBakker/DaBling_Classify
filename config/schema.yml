@@ -90,6 +90,8 @@ classification:
   # optional enrichment layers stacked on the code titles (used by M1_notes_* and M2a_*)
   notes: path|null       # (optional) official notes file (e.g. SN2025 notes json); only meaningful when notes exist
   enrich: path|null      # (optional) LLM class-enrichment parquet (built by scripts/03_class_enrich.R)
+  enrich_model: string|null   # (optional) provider:model that built the enrichment (v0.3, scripts/13a_class_enrich_v03.R); default llm.model
+  enrich_prompt: string|null  # (optional) prompt version of the enrichment (e.g. class_enrich_v0.3); default from the file name
 
 # ============================================================================================
 # language -- ISO code, stemmer, stopwords, prompt language name

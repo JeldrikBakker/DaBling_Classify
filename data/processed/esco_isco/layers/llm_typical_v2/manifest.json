@@ -1,0 +1,184 @@
+{
+  "id": "llm_typical",
+  "kind": "llm_typical",
+  "key": "en",
+  "version": 2,
+  "created": "2026-11-03 22:25:51",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.3.parquet",
+    "sha256": "704d81e48f92113e747c73f91ad06b7608233d8c9c1d02e825db27046f9c5498",
+    "prompt": "class_enrich_v0.3",
+    "model": "openai:gpt-4o-mini"
+  },
+  "cost": {
+    "calls": 420,
+    "tokens": 335575,
+    "prompt_tokens": 269435,
+    "completion_tokens": 66140,
+    "seconds": null,
+    "cache_share": 0,
+    "failures": 0,
+    "fingerprints": 3,
+    "source": "DECISIONS task 13 part 0 (class_enrich v0.3, openai gpt-4o-mini, 2026-11-03: 420 answers over 420 codes in two sessions, 286 + 134 calls; tokens as the API reported them per answer; seconds not recorded for the first, stopped session (second: 256 s); invalid answers of the first session not recorded, the second had 0)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "8f78f8ced6427a99c8e1a607dee751582fa26f68ee32a8929604669293b029b2",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 1,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        14,
+        26,
+        31,
+        37
+      ],
+      "codes_repeating_a_term": 405,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 881,
+      "top_shared": [
+        {
+          "term": "various",
+          "n_classes": 39
+        },
+        {
+          "term": "provide",
+          "n_classes": 38
+        },
+        {
+          "term": "ensure",
+          "n_classes": 36
+        },
+        {
+          "term": "team",
+          "n_classes": 36
+        },
+        {
+          "term": "specialize",
+          "n_classes": 30
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "We create unique handcrafted wooden items tailored to our clients' needs. | Our workshop specializes in crafting beautiful baskets and wooden furniture. | We are skilled artisans dedicated to the art of woodwork and basketry."
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "We provide essential support in various healthcare settings. | Our team assists healthcare professionals in delivering patient care. | We focus on promoting health and wellness in the community."
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "I assist engineers in designing and developing mechanical systems. | I provide technical support in manufacturing processes and quality control. | I create and modify CAD designs for mechanical components."
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "We specialize in the installation and repair of glass in residential and commercial buildings. | Our team provides expert glazing services, including window fitting and glass cutting. | We handle all aspects of glass work, from custom installations to routine maintenance."
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "We serve and protect the community by enforcing laws and maintaining public order. | Our team responds to emergencies and investigates criminal activities. | As police officers, we work to prevent crime and ensure safety for all citizens."
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "We manage and oversee government social benefits programs. | Our team ensures that eligible individuals receive the necessary social assistance. | We provide guidance on social security and public welfare services."
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "We specialize in fabricating and assembling sheet metal components for various industries. | Our team expertly shapes and forms metal sheets into precise specifications. | We provide custom solutions for HVAC ductwork and metal roofing projects."
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "We provide tailored financial advice to help clients achieve their investment goals. | Our team specializes in creating personalized investment strategies for individuals and businesses. | We assist clients in managing their portfolios and planning for retirement."
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "We specialize in the cultivation of various crops including vegetables and grains. | Our farm practices mixed crop growing to enhance biodiversity and soil health. | We manage crop rotation to optimize yields and maintain sustainable farming practices."
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "We operate machinery to produce plastic products efficiently. | Our team ensures quality control during the plastic manufacturing process. | We set up and maintain machines for plastic product production."
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "We specialize in the installation and maintenance of electrical systems in buildings. | Our team of electricians handles wiring, lighting, and power systems for residential and commercial properties. | We provide expert troubleshooting and repair services for various electrical installations."
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "We provide a range of sales services across various sectors. | Our team specializes in promoting and selling products directly to consumers. | We engage with customers to facilitate sales transactions and enhance their experience."
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "We specialize in print finishing and binding services for books and documents. | Our team provides high-quality binding and finishing solutions for printed materials. | We handle various print finishing tasks, including cutting, folding, and laminating."
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "We provide tailored educational support for students with special needs. | Our team specializes in creating inclusive learning environments for all students. | We develop individualized education plans to meet the unique needs of each learner."
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "We provide secured loans against personal property. | Our pawn shop offers quick cash solutions for customers in need. | As money-lenders, we assess collateral to facilitate loans."
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "We conduct chemical research to develop new products and processes. | Our team specializes in analyzing substances and ensuring quality standards. | We apply principles of chemistry to solve practical problems in various industries."
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "I preside over court cases and ensure justice is served. | I interpret the law and make binding decisions in legal disputes. | I oversee trials and deliver verdicts based on evidence presented."
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "I manage incoming and outgoing calls efficiently as a telephone switchboard operator. | I handle call routing and ensure effective communication between callers and departments. | I provide customer service by taking messages and screening calls for various inquiries."
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "I operate sewing machines to produce garments and textiles. | I specialize in stitching and assembling fabric pieces for clothing. | I ensure quality control during the sewing process of various textile products."
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "We conduct inspections to ensure compliance with health and safety regulations. | Our team assesses workplace environments for potential hazards and risks. | We monitor environmental conditions to protect public health and safety."
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

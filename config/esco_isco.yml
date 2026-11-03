@@ -19,14 +19,16 @@ labels:
 classification:
   source: from_data
   name: ISCO-08
-  enrich_cost: {calls: 417, tokens: 282000, seconds: 1344, cache_share: 0.0071, failures: 0, source: "DECISIONS D-B28 (class_enrich v0.2: 417 fresh calls over 420 codes, 282k tokens, 22.4 min)"}
+  enrich_cost: {calls: 420, tokens: 335575, prompt_tokens: 269435, completion_tokens: 66140, seconds: ~, cache_share: 0, failures: 0, fingerprints: 3, source: "DECISIONS task 13 part 0 (class_enrich v0.3, openai gpt-4o-mini, 2026-11-03: 420 answers over 420 codes in two sessions, 286 + 134 calls; tokens as the API reported them per answer; seconds not recorded for the first, stopped session (second: 256 s); invalid answers of the first session not recorded, the second had 0)"}
+  enrich_model: "openai:gpt-4o-mini"
+  enrich_prompt: class_enrich_v0.3
   domain: occupations
   from_data:
     code_col: isco_code
     title_variants:
     - key: en
       title_col: isco_title
-  enrich: data/processed/esco_isco/class_enrich_v0.2.parquet
+  enrich: data/processed/esco_isco/class_enrich_v0.3.parquet
 language:
   code: en
   stemmer:
@@ -91,7 +93,7 @@ llm:
 paths:
   train: data/processed/esco/train.parquet
   test: data/processed/esco/test.parquet
-  class_enrich: data/processed/esco_isco/class_enrich_v0.2.parquet
+  class_enrich: data/processed/esco_isco/class_enrich_v0.3.parquet
   splits: splits/esco_isco
   class_text: data/processed/esco_isco/class_text.parquet
   processed: data/processed

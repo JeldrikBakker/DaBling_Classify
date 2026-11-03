@@ -1,0 +1,184 @@
+{
+  "id": "llm_excluded",
+  "kind": "llm_excluded",
+  "key": "en",
+  "version": 2,
+  "created": "2026-11-03 22:25:52",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.3.parquet",
+    "sha256": "704d81e48f92113e747c73f91ad06b7608233d8c9c1d02e825db27046f9c5498",
+    "prompt": "class_enrich_v0.3",
+    "model": "openai:gpt-4o-mini"
+  },
+  "cost": {
+    "calls": 420,
+    "tokens": 335575,
+    "prompt_tokens": 269435,
+    "completion_tokens": 66140,
+    "seconds": null,
+    "cache_share": 0,
+    "failures": 0,
+    "fingerprints": 3,
+    "source": "DECISIONS task 13 part 0 (class_enrich v0.3, openai gpt-4o-mini, 2026-11-03: 420 answers over 420 codes in two sessions, 286 + 134 calls; tokens as the API reported them per answer; seconds not recorded for the first, stopped session (second: 256 s); invalid answers of the first session not recorded, the second had 0)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "e9707afae779f3efaaa5352c094eb6bd40fd0744e8704481d491dfba20219c9c",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": true,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "language": {
+        "match_share": 0.755,
+        "top": "english",
+        "status": "match"
+      },
+      "terms_per_code": [
+        2,
+        12.5,
+        38.1,
+        98
+      ],
+      "codes_repeating_a_term": 346,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 186,
+      "top_shared": [
+        {
+          "term": "classified",
+          "n_classes": 20
+        },
+        {
+          "term": "elsewhere",
+          "n_classes": 20
+        },
+        {
+          "term": "related",
+          "n_classes": 19
+        },
+        {
+          "term": "workers",
+          "n_classes": 18
+        },
+        {
+          "term": "professionals",
+          "n_classes": 10
+        }
+      ]
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "Precision-instrument Makers and Repairers; Musical Instrument Makers and Tuners; Jewellery and Precious Metal Workers; Potters and Related Workers; Glass Makers, Cutters, Grinders and Finishers; Signwriters, Decorative Painters, Engravers and Etchers; Handicraft Workers in Textile, Leather and Related Materials; Handicraft Workers Not Elsewhere Classified; Pre-press Technicians; Printers; Print Finishing and Binding Workers"
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "Medical Imaging and Therapeutic Equipment Technicians; Medical and Pathology Laboratory Technicians; Pharmaceutical Technicians and Assistants; Medical and Dental Prosthetic Technicians; Nursing Associate Professionals; Midwifery Associate Professionals; Traditional and Complementary Medicine Associate Professionals; Veterinary Technicians and Assistants; Dental Assistants and Therapists; Medical Records and Health Information Technicians; Community Health Workers; Dispensing Opticians; Physiotherapy Technicians and Assistants; Medical Assistants; Environmental and Occupational Health Inspectors and Associates; Ambulance Workers"
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "Chemical and Physical Science Technicians; Electrical Engineering Technicians; Civil Engineering Technicians"
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "House Builders; Carpenters and Joiners; Painters and Related Workers"
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "Firefighters; Prison Guards; Security Guards; Protective Services Workers Not Elsewhere Classified"
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "Insurance Representatives; Employment Agents and Contractors; Government Tax and Excise Officials"
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "Metal Moulders and Coremakers; Welders and Flame Cutters; Structural Metal Preparers and Erectors; Riggers and Cable Splicers; Blacksmiths, Hammersmiths and Forging Press Workers; Toolmakers and Related Workers; Metal Working Machine Tool Setters and Operators; Metal Polishers, Wheel Grinders and Tool Sharpeners; Motor Vehicle Mechanics and Repairers; Aircraft Engine Mechanics and Repairers; Agricultural and Industrial Machinery Mechanics and Repairers; Bicycle and Related Repairers"
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "Accountants; Financial Analysts; Management and Organization Analysts"
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "Livestock and Dairy Producers; Poultry Producers; Apiarists and Sericulturists"
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "Rubber Products Machine Operators; Paper Products Machine Operators; Chemical Products Plant and Machine Operators"
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "Electrical mechanics and fitters; Electrical line installers and repairers; Electronics mechanics and servicers; Information and communications technology installers and servicers"
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "Stall and Market Salespersons; Shopkeepers; Shop Supervisors; Shop Sales Assistants; Cashiers and Ticket Clerks; Fashion and Other Models; Sales Demonstrators; Door-to-door Salespersons; Contact Centre Salespersons; Service Station Attendants; Food Service Counter Attendants"
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "Pre-press Technicians; Printers"
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "University and Higher Education Teachers; Vocational Education Teachers; Secondary Education Teachers; Primary School Teachers; Early Childhood Educators; Education Methods specialists; Other Language Teachers; Other Music Teachers; Other Arts Teachers; Teaching Professionals Not Elsewhere Classified"
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "Bank tellers and related clerks; Debt collectors and related workers; Bookmakers and croupiers"
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "Physicists and Astronomers; Meteorologists; Geologists and Geophysicists; Biologists, Botanists, Zoologists and Related Professionals"
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "Lawyers; Legal Professionals Not Elsewhere Classified"
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "Bank tellers and related clerks; Contact centre information clerks; Receptionists (general)"
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "Textile, Fur and Leather Products Machine Operators Not Elsewhere Classified"
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "Medical Imaging and Therapeutic Equipment Technicians; Medical and Pathology Laboratory Technicians; Pharmaceutical Technicians and Assistants; Medical and Dental Prosthetic Technicians; Nursing Associate Professionals; Midwifery Associate Professionals; Traditional and Complementary Medicine Associate Professionals; Veterinary Technicians and Assistants; Dental Assistants and Therapists; Medical Records and Health Information Technicians; Community Health Workers; Dispensing Opticians; Physiotherapy Technicians and Assistants; Medical Assistants; Ambulance Workers; Health Associate Professionals Not Elsewhere Classified"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

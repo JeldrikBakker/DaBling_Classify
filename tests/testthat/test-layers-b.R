@@ -117,6 +117,21 @@ test_that("embeddings (fake, offline): contrastive selection, cache makes a reru
   expect_true(jsonlite::read_json(file.path(r$run_dir, "layers_used.json"))$embeddings$seen)
 })
 
+test_that("non-classes get no concept vector: '00' is never a concept, an 'other' class, a relatedness target or a search hit", {
+  p <- fixture_project(); ct <- .fx_ct(p); L <- layers_attach(p$cfg, p$root, layers_build(p$cfg, p$root, ct))
+  expect_true("00" %in% unlist(proj_exclude(p$cfg)))
+  tid <- paste0("titles.", proj_default_variant_key(p$cfg))          # the fixture's code list has no "00"; Norway's (Klass) has
+  L[[tid]]$content <- rbind(L[[tid]]$content, data.table(code = "00", div = "00", text = "Uoppgitt"), fill = TRUE)
+  con <- embed_concepts(p$cfg, L); expect_false("00" %in% con$class); expect_false(any(proj_non_class(p$cfg, con$class)))
+  expect_identical(.non_class(p$cfg, c("00", "01")), c(TRUE, FALSE))
+  tc <- layer_train_core(p$cfg, p$root); sc <- data_terms_scores(p$cfg, tc$docs, tc$labels)
+  x <- layers_embed_build(p$cfg, L, sc, embed_fake(64L), "fake-trigram-64", cache_dir = tempfile("emb"))
+  expect_false("00" %in% x$vectors$class); expect_false("00" %in% x$selection$class)
+  # a project without exclusions keeps every class
+  cfg2 <- p$cfg; cfg2$eval$exclude_divisions <- list(); cfg2$labels$exclude_codes <- list()
+  expect_true("00" %in% embed_concepts(cfg2, L)$class)
+})
+
 test_that("hierarchy weights: presets are run parameters; with two levels 1-2-3 and 2-4-8 coincide, equal differs", {
   expect_equal(hier_weights("equal", 3), c(1, 1, 1)); expect_equal(hier_weights("1-2-3", 3), c(1, 2, 3)); expect_equal(hier_weights("2-4-8", 3), c(2, 4, 8))
   expect_equal(hier_weights("custom", 2, c(0.3, 1)), c(0.3, 1)); expect_error(hier_weights("custom", 2, 1), "one value per level")
