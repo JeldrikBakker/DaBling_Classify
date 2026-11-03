@@ -132,3 +132,11 @@ Regel: elk cijfer in de hoofdtabel dat een curve samenvat, wordt ook als curve g
 - **Top-k-curve**: accuracy bij k = 1…10, één lijn per geselecteerde rij (uit de opgeslagen rangordes).
 - **Coverage–accuracy-curve**: x = aandeel automatisch gecodeerd, y = nauwkeurigheid in dat deel, één lijn per rij, met de 95%- en 90%-lijnen en de gekozen drempel als markering; het hoofdbeeld naast de routingschuif. Bron: `coverage_curve.json`.
 - Beide in het rapport bij de hoofdtabel; in de GUI interactief (rijen aan/uit).
+
+### Taak 13b — Verkenningsmodus (schema uit de data), na taak 13
+Voor datasets zonder classificatie en zonder labels (open antwoorden op vragenlijsten). Spec: scherm 2, §2F.
+- A. Clusteren op embeddings van de unieke teksten (instelbare granulariteit; hiërarchisch zodat samenvoegen en splitsen natuurlijk zijn); per cluster representatieve voorbeelden, omvang (gewogen) en kernwoorden.
+- B. LLM-voorstel per cluster: naam, omschrijving, afbakening, typische voorbeelden — als concept-schema met herkomst en versie; de mens redigeert in de klassentabel (samenvoegen, splitsen, hernoemen, beschrijvingen aanscherpen, "rest"-cluster benoemen); elke bewerking gelogd.
+- C. Terug naar scherm 1 als schema-skelet met beschrijvingen als lagen; daarna de normale weg: kleine audit-batch om te meten of het schema betrouwbaar te coderen is (intercodeursbetrouwbaarheid uit taak 12), en pas dan classificatie met de labelvrije ladder of RAG, met audits uit de ongelabelde populatie als kwaliteitscijfer.
+- Poorten: uitkomsten uit deze modus zijn nooit "geclassificeerde data" zonder audit; het concept-schema is een versie, de goedgekeurde versie is een eigen artefact.
+- Acceptatie: een open-antwoordset (fixture of WP10-materiaal) van ruwe teksten tot goedgekeurd schema en eerste audit, zonder codewijziging.
