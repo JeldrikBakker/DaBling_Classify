@@ -44,3 +44,35 @@ test_that("the CLI refuses a full run without --regression/--promote (02_harness
   expect_true(any(grepl("LOCKBOX: a full run of 'M1_stem_split_maxcode' reads the locked test set and is a PROMOTION", out)))
   expect_false(any(grepl("^run [0-9]", out)))                                           # no run was started
 })
+
+test_that("task 13 part 0c: --regression needs the reference's layer versions, per project (else refused, pointing to --promote)", {
+  p <- fixture_project(); lb <- file.path(p$root, "runs", "lockbox_access.jsonl")
+  mf <- file.path(p$root, "tests", "reference", REFERENCE_MANIFEST); expect_true(file.exists(mf))
+  man <- jsonlite::read_json(mf); expect_true("M1_stem_maxcode" %in% names(man$projects$fx))
+  # the engine manifest: every Norwegian reference method, the ESCO ladder, each entry with its reference and the rung's layers
+  em <- reference_manifest(); expect_true(all(c("norway_nace", "esco_isco") %in% names(em$projects)))
+  expect_setequal(names(em$projects$norway_nace), reference_methods())
+  expect_equal(em$projects$esco_isco$M2a_kw_maxcode$layers$llm_keywords$version, 2L)
+  expect_equal(length(em$projects$norway_nace$M0a_majority$layers), 0L)
+  # a project without an entry has no reference: the method name of another project's reference is not enough
+  q <- p; q$cfg$project$name <- "fx_other"
+  expect_error(run_benchmark(q$cfg, method_id = "M1_stem_maxcode", mode = "full", root = q$root, regression = TRUE),
+               "only for methods with a reference run in tests/reference for project 'fx_other'")
+  expect_false(file.exists(lb))
+  # a layer whose version or content differs from the reference: refused before the fit, the run folder marked, nothing logged
+  man$projects$fx$M1_stem_maxcode$layers[[1]]$version <- 99L
+  jsonlite::write_json(man, mf, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
+  before <- list.dirs(file.path(p$root, "runs"), recursive = FALSE)
+  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE),
+               "needs the layer versions of the reference.*reference v99.*--promote")
+  new <- setdiff(list.dirs(file.path(p$root, "runs"), recursive = FALSE), before); expect_length(new, 1L)
+  expect_true(file.exists(file.path(new, "LOCKBOX_REFUSED"))); expect_false(file.exists(lb)); expect_false(file.exists(file.path(new, "summary.json")))
+  # a method without layers (M0a) is unaffected; the same run as a promotion is allowed and counted
+  run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, regression = TRUE)
+  run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, promote = "layers differ from the reference")
+  sc <- vapply(lapply(readLines(lb), jsonlite::fromJSON), `[[`, "", "scope"); expect_equal(sum(sc == "promotion"), 2L)
+  # a layer missing from, or added to, the reference is a difference too
+  expect_match(tryCatch(lockbox_check_layers(p$cfg, p$root, "M1_stem_maxcode", "full", TRUE, list(), get_method("M1_stem_maxcode")$rung), error = conditionMessage),
+               "missing \\(reference v")
+  expect_true(lockbox_check_layers(p$cfg, p$root, "M1_stem_maxcode", "sample", TRUE, list(), get_method("M1_stem_maxcode")$rung))   # sample mode: no check
+})

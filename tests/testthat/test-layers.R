@@ -57,9 +57,11 @@ test_that("layers are versioned and never overwritten; a run refuses a layer tha
   w2 <- layers_write_project(p$cfg, p$root); expect_equal(w2$titles.nb$version, 2L); expect_false(w2$titles.nb$inspection$seen)
   expect_true(file.exists(file.path(d, "titles.nb_v1", "content.parquet")))                  # v1 kept
   expect_identical(jsonlite::read_json(file.path(d, "titles.nb_v1", "manifest.json"))$content_sha256, v1$content_sha256)
-  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE), "LAYER LOCK")
+  # task 13 part 0c: on a layer version other than the reference's, a full run is no regression but a promotion
+  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE), "LOCKBOX: --regression needs the layer versions.*titles.nb: v2, reference v1")
+  expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, promote = "fixture: titles changed"), "LAYER LOCK")
   layer_mark_seen(p$cfg, p$root, "titles.nb", 2L, by = "tester", basis = "looked at 20 examples")
-  r <- run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE)
+  r <- run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, promote = "fixture: titles changed")
   u <- jsonlite::read_json(file.path(r$run_dir, "layers_used.json")); expect_equal(u$titles.nb$version, 2L); expect_true(u$titles.nb$seen)
 })
 

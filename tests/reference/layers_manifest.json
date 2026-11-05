@@ -1,0 +1,244 @@
+{
+  "note": "written by scripts/11c_reference_manifest.R only (D-C1)",
+  "projects": {
+    "norway_nace": {
+      "M0a_majority": {
+        "reference": "tests/reference/20260904_170726_5c81d3",
+        "run": "20261105_023348_463109",
+        "layers": {},
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M0b_tfidf_logreg": {
+        "reference": "tests/reference/20260904_171252_930039",
+        "run": "20261105_023448_a184c7",
+        "layers": {},
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M3_fasttext": {
+        "reference": "tests/reference/20261016_073254_3328ae",
+        "run": "20261105_031753_1b2c5d",
+        "layers": {},
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_nb": {
+        "reference": "tests/reference/20261022_195146_544e32",
+        "run": "20261105_032805_d08037",
+        "layers": {
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_en": {
+        "reference": "tests/reference/20261022_195406_cbb648",
+        "run": "20261105_032920_ccfee3",
+        "layers": {
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_nb_maxcode": {
+        "reference": "tests/reference/20261022_195625_4cc86c",
+        "run": "20261105_033033_41bf68",
+        "layers": {
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_stem_maxcode": {
+        "reference": "tests/reference/20260904_192652_6e8cb3",
+        "run": "20261105_033149_0f97ef",
+        "layers": {
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_notes_maxcode": {
+        "reference": "tests/reference/20261022_195842_c4658c",
+        "run": "20261105_033312_e14a68",
+        "layers": {
+          "notes_full_legacy": {
+            "version": 1,
+            "content_sha256": "a2cadc433e688ec7e05fea1a92038da5455a7abf7a253386f30fb921363dbf83"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M1_notes_incl_maxcode": {
+        "reference": "tests/reference/20261022_200124_5d6882",
+        "run": "20261105_033438_f2eeee",
+        "layers": {
+          "notes_includes": {
+            "version": 1,
+            "content_sha256": "5f2628b86ec42f103332a6f3579dd1cbbab0b570f40f4c1a432de29e5334e35e"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M2a_kw_maxcode": {
+        "reference": "tests/reference/20261022_200406_e8265a",
+        "run": "20261105_033601_b3db8a",
+        "layers": {
+          "llm_keywords": {
+            "version": 1,
+            "content_sha256": "5ff485a83ccdb9b8e5836d85d8a77d1f79fed92b920c2053f1448074b5a0a16c"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      },
+      "M2a_full_maxcode": {
+        "reference": "tests/reference/20260905_001340_e52d37",
+        "run": "20261105_033726_aa8f89",
+        "layers": {
+          "llm_keywords": {
+            "version": 1,
+            "content_sha256": "5ff485a83ccdb9b8e5836d85d8a77d1f79fed92b920c2053f1448074b5a0a16c"
+          },
+          "llm_typical": {
+            "version": 1,
+            "content_sha256": "b4773f5de1d89abe624aeab40976f61b9ceac9a73171da7cd37f507309569658"
+          },
+          "notes_includes": {
+            "version": 1,
+            "content_sha256": "5f2628b86ec42f103332a6f3579dd1cbbab0b570f40f4c1a432de29e5334e35e"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203"
+          },
+          "titles.nb": {
+            "version": 1,
+            "content_sha256": "187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6"
+          }
+        },
+        "cause": "task 13 part 0c: manifest introduced; Norwegian layers = the state of the full gate of 2026-11-05 (166/0, byte-identical to tests/reference)",
+        "written": "2026-11-05 10:23:32"
+      }
+    },
+    "esco_isco": {
+      "M0a_majority": {
+        "reference": "documented:20261105_033852_b841d0",
+        "run": "20261105_033852_b841d0",
+        "layers": {},
+        "cause": "reviewer decision 2026-11-05 (D-C1): ESCO llm_keywords/llm_typical replaced by v2 after inspection; M2a_kw 0.344 -> 0.3887, M2a_full 0.3644 -> 0.4224; M0a, M1_stem, M0b unchanged",
+        "written": "2026-11-05 10:23:39"
+      },
+      "M1_stem_maxcode": {
+        "reference": "documented:20261105_033907_d9b195",
+        "run": "20261105_033907_d9b195",
+        "layers": {
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "0691eb10aae203306b2e8eef3fec006fd372864508bd2f8c02c86c7e30ef637f"
+          }
+        },
+        "cause": "reviewer decision 2026-11-05 (D-C1): ESCO llm_keywords/llm_typical replaced by v2 after inspection; M2a_kw 0.344 -> 0.3887, M2a_full 0.3644 -> 0.4224; M0a, M1_stem, M0b unchanged",
+        "written": "2026-11-05 10:23:39"
+      },
+      "M2a_kw_maxcode": {
+        "reference": "documented:20261105_033922_0a3569",
+        "run": "20261105_033922_0a3569",
+        "layers": {
+          "llm_keywords": {
+            "version": 2,
+            "content_sha256": "4335c3d43787033281462db4e16866d8c2866fa5ff79b946fee30d8b71209e33"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "0691eb10aae203306b2e8eef3fec006fd372864508bd2f8c02c86c7e30ef637f"
+          }
+        },
+        "cause": "reviewer decision 2026-11-05 (D-C1): ESCO llm_keywords/llm_typical replaced by v2 after inspection; M2a_kw 0.344 -> 0.3887, M2a_full 0.3644 -> 0.4224; M0a, M1_stem, M0b unchanged",
+        "written": "2026-11-05 10:23:39"
+      },
+      "M2a_full_maxcode": {
+        "reference": "documented:20261105_033937_755fd6",
+        "run": "20261105_033937_755fd6",
+        "layers": {
+          "llm_keywords": {
+            "version": 2,
+            "content_sha256": "4335c3d43787033281462db4e16866d8c2866fa5ff79b946fee30d8b71209e33"
+          },
+          "llm_typical": {
+            "version": 2,
+            "content_sha256": "8f78f8ced6427a99c8e1a607dee751582fa26f68ee32a8929604669293b029b2"
+          },
+          "titles.en": {
+            "version": 1,
+            "content_sha256": "0691eb10aae203306b2e8eef3fec006fd372864508bd2f8c02c86c7e30ef637f"
+          }
+        },
+        "cause": "reviewer decision 2026-11-05 (D-C1): ESCO llm_keywords/llm_typical replaced by v2 after inspection; M2a_kw 0.344 -> 0.3887, M2a_full 0.3644 -> 0.4224; M0a, M1_stem, M0b unchanged",
+        "written": "2026-11-05 10:23:39"
+      },
+      "M0b_tfidf_logreg": {
+        "reference": "documented:20261105_033952_14e28c",
+        "run": "20261105_033952_14e28c",
+        "layers": {},
+        "cause": "reviewer decision 2026-11-05 (D-C1): ESCO llm_keywords/llm_typical replaced by v2 after inspection; M2a_kw 0.344 -> 0.3887, M2a_full 0.3644 -> 0.4224; M0a, M1_stem, M0b unchanged",
+        "written": "2026-11-05 10:23:39"
+      }
+    }
+  }
+}

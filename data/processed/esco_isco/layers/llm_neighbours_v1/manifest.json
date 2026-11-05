@@ -150,9 +150,9 @@
         "after": "3211 Medical Imaging and Therapeutic Equipment Technicians; 3212 Medical and Pathology Laboratory Technicians; 3213 Pharmaceutical Technicians and Assistants; 3214 Medical and Dental Prosthetic Technicians; 3221 Nursing Associate Professionals; 3222 Midwifery Associate Professionals; 3230 Traditional and Complementary Medicine Associate Professionals; 3240 Veterinary Technicians and Assistants; 3251 Dental Assistants and Therapists; 3252 Medical Records and Health Information Technicians; 3253 Community Health Workers; 3254 Dispensing Opticians; 3255 Physiotherapy Technicians and Assistants; 3256 Medical Assistants; 3258 Ambulance Workers; 3259 Health Associate Professionals Not Elsewhere Classified"
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-11-05)",
+    "seen_at": "2026-11-05 10:41:11",
+    "seen_basis": "neighbour map inspected (docs/task13_part0b_esco_isco_neighbour_map_examples.md); caveat: broerlijst voor n.e.c.-codes (all siblings for n.e.c. codes, same-class share 0.985)"
   }
 }

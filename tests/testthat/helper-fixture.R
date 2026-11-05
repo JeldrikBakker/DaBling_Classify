@@ -24,7 +24,18 @@ fixture_project <- function() {
   cfg$project <- list(name = "fx")
   w <- layers_write_project(cfg, tmp)
   for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(cfg, tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
+  # task 13 part 0c: the fixture's own regression reference manifest -- the methods of the engine's manifest on the fixture's
+  # stored layers (a project without an entry has no reference, so --regression would be refused)
+  fixture_reference_manifest(cfg, tmp, w)
   list(cfg = cfg, root = tmp)
+}
+
+fixture_reference_manifest <- function(cfg, root, stored, methods = NULL) {
+  ms <- methods %||% unique(unlist(lapply(reference_manifest()$projects, names)))
+  ent <- stats::setNames(lapply(ms, function(m) list(reference = "fixture", layers = rung_layers_used(stored, get_method(m)$rung))), ms)
+  dir.create(file.path(root, "tests", "reference"), recursive = TRUE, showWarnings = FALSE)
+  jsonlite::write_json(list(projects = stats::setNames(list(ent), cfg$project$name)), file.path(root, "tests", "reference", REFERENCE_MANIFEST),
+                       auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
 }
 
 .fixture_code_root <- function() {

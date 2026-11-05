@@ -12,7 +12,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                           mode = c("sample", "full"), sample_n = 10000L, predict_text = NA_character_,
                           root = project_root(), regression = FALSE, splits_version = NULL, promote = NULL) {
   mode <- match.arg(mode)
-  lockbox_check(method_id, mode, regression, promote)        # before anything is read: a full run is a regression or a promotion
+  lockbox_check(method_id, mode, regression, promote, project = cfg$project$name, root = root)   # before anything is read: a full run is a regression or a promotion
   # the document-text variant defaults to the project's configured default variant (not a hard-wired
   # "activity_purpose", which only exists for the Norwegian project).
   if (is.null(text_variant) || !nzchar(text_variant)) text_variant <- proj_default_text_variant(cfg)
@@ -135,6 +135,8 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     cfg$.layers <- c(cfg$.layers, layers_attach(cfg, root, add, strict = identical(mode, "full"), inherit = identical(mode, "sample")))
   }
   if (has_class) .write_layers_used(cfg$.layers, method$rung, run$dir, cfg)
+  # task 13 part 0c: a regression run must use the layer versions of its reference (before the fit, before any metric or log)
+  lockbox_check_layers(cfg, root, method_id, mode, regression, if (has_class) cfg$.layers else list(), method$rung, run$dir)
 
   # ---- fit ----
   t <- proc.time()[["elapsed"]]
@@ -303,10 +305,51 @@ reference_methods <- function(ref_dir = file.path(get0("ENGINE_ROOT", envir = gl
   f <- list.files(ref_dir, pattern = "^summary\\.json$", recursive = TRUE, full.names = TRUE)
   sort(unique(vapply(f, function(x) tryCatch(as.character(jsonlite::read_json(x)$method), error = function(e) NA_character_), "")))
 }
-lockbox_check <- function(method_id, mode, regression = FALSE, promote = NULL) {
+# task 13 part 0c (reviewer decision 2026-11-05): a regression is a regression only on the layers of its reference. The
+# reference manifest (tests/reference/layers_manifest.json; a project's own tests/reference/ first, then the engine's) holds
+# per PROJECT and method the reference and the versions + content hashes of the layers the method's rung uses. A project
+# without an entry has no reference: --regression is refused there (before task 13 the method name alone was enough, so
+# ESCO passed on the Norwegian references). Entries are written only by scripts/11c_reference_manifest.R (D-C1).
+REFERENCE_MANIFEST <- "layers_manifest.json"
+reference_manifest_path <- function(root = NULL) {
+  own <- if (!is.null(root)) file.path(root, "tests", "reference", REFERENCE_MANIFEST) else ""
+  if (nzchar(own) && file.exists(own)) own else file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), "tests", "reference", REFERENCE_MANIFEST)
+}
+reference_manifest <- function(root = NULL) { p <- reference_manifest_path(root); if (file.exists(p)) jsonlite::read_json(p) else list(projects = list()) }
+# the layers a rung uses, by id or base id (titles -> titles.nb, titles.en), with version and content hash; none without a rung
+rung_layers_used <- function(layers, rung) {
+  need <- c(rung$layers, rung$neg$layers); ids <- names(layers)
+  keep <- sort(ids[ids %in% need | sub("\\..*$", "", ids) %in% need])
+  stats::setNames(lapply(keep, function(id) list(version = as.integer(layers[[id]]$version %||% NA), content_sha256 = layers[[id]]$content_sha256 %||% NA_character_)), keep)
+}
+lockbox_check_layers <- function(cfg, root, method_id, mode, regression, layers, rung, run_dir = NULL) {
+  if (!identical(mode, "full") || !isTRUE(regression)) return(invisible(TRUE))
+  proj <- cfg$project$name %||% NA_character_; ent <- reference_manifest(root)$projects[[proj]][[method_id]]
+  ref <- ent$layers %||% list(); run <- rung_layers_used(layers, rung)
+  d <- c(sprintf("%s: not in the reference", setdiff(names(run), names(ref))), sprintf("%s: missing (reference v%s)", setdiff(names(ref), names(run)), vapply(ref[setdiff(names(ref), names(run))], function(x) as.character(x$version), "")))
+  for (id in intersect(names(run), names(ref)))
+    if (!identical(as.integer(run[[id]]$version), as.integer(ref[[id]]$version)) || !identical(run[[id]]$content_sha256, ref[[id]]$content_sha256))
+      d <- c(d, sprintf("%s: v%s, reference v%s", id, run[[id]]$version, ref[[id]]$version))
+  if (is.null(ent)) d <- "no reference entry"
+  if (!length(d)) return(invisible(TRUE))
+  msg <- sprintf(paste0("LOCKBOX: --regression needs the layer versions of the reference of '%s' in project '%s' (%s); this run differs: %s. ",
+                        "A run on other layers is a new measurement on the locked test set: pass --promote \"<reason>\" (or re-reference on the reviewer's decision, D-C1)"),
+                 method_id, proj, reference_manifest_path(root), paste(d, collapse = "; "))
+  if (!is.null(run_dir) && dir.exists(run_dir)) writeLines(msg, file.path(run_dir, "LOCKBOX_REFUSED"))   # the started run folder is marked, never reused
+  stop(msg, call. = FALSE)
+}
+lockbox_check <- function(method_id, mode, regression = FALSE, promote = NULL, project = NULL, root = NULL) {
   if (!identical(mode, "full")) return(invisible(TRUE))
   has_reason <- !is.null(promote) && nzchar(trimws(promote))
   if (isTRUE(regression) && has_reason) stop("LOCKBOX: --regression and --promote exclude each other", call. = FALSE)
+  if (isTRUE(regression) && !is.null(project)) {
+    ms <- names(reference_manifest(root)$projects[[project]] %||% list())
+    if (!method_id %in% ms)
+      stop(sprintf(paste0("LOCKBOX: --regression is only for methods with a reference run in tests/reference for project '%s' (%s); a full run of '%s' reads ",
+                          "the locked test set and is a PROMOTION: pass --promote \"<reason>\", or explore in sample mode (--sample) or on dev"),
+                   project, if (length(ms)) paste(sort(ms), collapse = ", ") else "none", method_id), call. = FALSE)
+    return(invisible(TRUE))
+  }
   if (isTRUE(regression)) {
     if (!method_id %in% reference_methods())
       stop(sprintf(paste0("LOCKBOX: --regression is only for methods with a reference run in tests/reference (%s); a full run of '%s' reads ",

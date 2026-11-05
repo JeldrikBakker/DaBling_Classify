@@ -109,3 +109,34 @@ Een benchmark-dashboard is geen productiecomponent. Na promotie van een pijplijn
 
 ### Raakt dit taak 09 of 10?
 Nauwelijks. Taak 09 heeft `load_engine()` als enige laadvolgorde en de registry als enige methode-interface — precies de twee haken die plugins en export nodig hebben. Eén regel komt er nu al bij in CLAUDE.md (v2-regel 8): **elke bouwsteen declareert zijn afhankelijkheden** (bestanden, pakketten). Taak 10 bouwt niets dat daarmee botst, maar nieuwe engine-bestanden volgen de regel vanaf nu, zodat 14b niet hoeft te achterhalen wat waarvan afhangt.
+
+## 7. Toevoegingen november
+
+### Python-methoden als plugin — taak 13, deel A
+Hetzelfde sjabloon als het R-bestand, in Python: `fit(texts, labels, cfg)` en `predict(model, texts, top_k)` die een dataframe in het output-contract teruggeven; een generieke R-wrapper via reticulate; dezelfde validatie op de fixture bij het laden; `declares` met de Python-pakketten (requirements). Een Python-gebruiker schrijft twee functies en nooit een regel R. Pythonomgeving via `uv`/venv in de projectmap; afwezigheid van Python maakt de plugin "niet beschikbaar", geen fout.
+
+### Export van meerdere modellen — taak 14b
+Twee exportvormen: **productie** (één pijplijn, minimaal artefact, `predict_new()`), en **onderzoeksbundel** (een reeks pijplijnen met hun resultaten, het ontwerp letterlijk, prompts, splits-versie en rapport — reproduceerbaar als supplement bij een paper).
+
+### Benchmark-methodologie toetsen aan OpenML en de AutoML-benchmark — vóór het plan van taak 13
+Literatuur: Gijsbers (thesis 2022, reproducible benchmarks; AutoML benchmark), Vanschoren (OpenML). Vergelijkingsdocument: wat de workbench al heeft (task/flow/run ≈ projectconfig + gesealde splits / ontwerpregel / run-map met contract), wat we overnemen (vocabulaire, OpenML-compatibele run-export, budgetten en herhaalde folds in het automatisch zoeken, rapporteren van mislukte runs, aggregatie over datasets), en wat we bewust anders doen (lockbox met teller, doelgebonden labels, kostenkolom, aggregaatniveau).
+
+### Beslissingen na de OpenML/AutoML-toets (november)
+- Publiceren op OpenML is nu geen doel; de run-export in OpenML-vorm (taak 14) is de voorbereiding, zodat uploaden later één stap is.
+- OpenML-termen (task, flow, run) alleen als tweede naam in de documentatie en het instructieboek, niet in de interface; UI-keuzes volgen na gebruikerstesten.
+- Aggregatie over meerdere taken: nog open; advies als het zover is: rangordes (CD) én geschaalde prestaties, zoals AMLB.
+- De toevoegingen uit `vergelijking_openml_automl.md` §5 gaan in de plannen van taak 13, 14, 14b en 15.
+
+### Visualisaties in scherm 5 en het rapport — taak 14
+Regel: elk cijfer in de hoofdtabel dat een curve samenvat, wordt ook als curve getoond.
+- **Top-k-curve**: accuracy bij k = 1…10, één lijn per geselecteerde rij (uit de opgeslagen rangordes).
+- **Coverage–accuracy-curve**: x = aandeel automatisch gecodeerd, y = nauwkeurigheid in dat deel, één lijn per rij, met de 95%- en 90%-lijnen en de gekozen drempel als markering; het hoofdbeeld naast de routingschuif. Bron: `coverage_curve.json`.
+- Beide in het rapport bij de hoofdtabel; in de GUI interactief (rijen aan/uit).
+
+### Taak 13b — Verkenningsmodus (schema uit de data), na taak 13
+Voor datasets zonder classificatie en zonder labels (open antwoorden op vragenlijsten). Spec: scherm 2, §2F.
+- A. Clusteren op embeddings van de unieke teksten (instelbare granulariteit; hiërarchisch zodat samenvoegen en splitsen natuurlijk zijn); per cluster representatieve voorbeelden, omvang (gewogen) en kernwoorden.
+- B. LLM-voorstel per cluster: naam, omschrijving, afbakening, typische voorbeelden — als concept-schema met herkomst en versie; de mens redigeert in de klassentabel (samenvoegen, splitsen, hernoemen, beschrijvingen aanscherpen, "rest"-cluster benoemen); elke bewerking gelogd.
+- C. Terug naar scherm 1 als schema-skelet met beschrijvingen als lagen; daarna de normale weg: kleine audit-batch om te meten of het schema betrouwbaar te coderen is (intercodeursbetrouwbaarheid uit taak 12), en pas dan classificatie met de labelvrije ladder of RAG, met audits uit de ongelabelde populatie als kwaliteitscijfer.
+- Poorten: uitkomsten uit deze modus zijn nooit "geclassificeerde data" zonder audit; het concept-schema is een versie, de goedgekeurde versie is een eigen artefact.
+- Acceptatie: een open-antwoordset (fixture of WP10-materiaal) van ruwe teksten tot goedgekeurd schema en eerste audit, zonder codewijziging.
