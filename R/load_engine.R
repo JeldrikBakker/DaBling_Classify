@@ -20,6 +20,8 @@ load_engine <- function(root = NULL) {
     "llm_ollama", "llm_provider", "hardware", "class_enrich", "layers", "overlap", "weighting", "preprocess", "text_layers", "synthetic", "data_terms", "layers_human", "layers_embed", "report_views", "run_benchmark", "sampling", "labelling", "label_store", "agreement", "llm_rater", "rounds", "crossfit",
     # --- methods (register_method() runs at source time -> registry must already be loaded) ---
     "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext",
+    # --- the design grammar (task 13; resolves rows to the registered methods at call time) ---
+    "design",
     # --- GUI action layer + modules (last) ---
     "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "shell")
   for (f in order) {
