@@ -1,7 +1,7 @@
 # R/llm_rater.R -- the LLM as an extra, BLIND rater (task 12 part C, spec 3C "De LLM als extra beoordelaar").
 # On the overlap units of a batch the LLM codes with the classification prompt prompts/classify_rag_v1.0.md (RAG-style:
-# candidate classes from the lexical class search plus the classes of similar train-split reference texts; 0 calls for
-# the retrieval). Its labels are written to the label store as rater "llm:<model>" (via "llm", the reason in the
+# candidate classes recall first: the source run's top-10 plus the classes of similar train-split reference texts, the
+# full list for projects with at most 20 classes; 0 calls for the retrieval). Its labels are written to the label store as rater "llm:<model>" (via "llm", the reason in the
 # comment); they never enter a pool, a queue, the reference set or a final label. Reported next to coder-coder
 # agreement, against the final labels, and LLM-coder disagreements are a selectable design for the next train batch.
 # Only BLIND human labels count for LLM-coder agreement: a blind batch's labels and a decide-first coder's first choice;
@@ -19,15 +19,43 @@ llm_rater_id <- function(pcfg) paste0("llm:", pcfg$model)
 .rater_schema <- function(cands) list(type = "object", properties = list(code = list(type = "string", enum = as.list(c(cands, "none"))), reason = list(type = "string")),
                                       required = list("code", "reason"), additionalProperties = FALSE)
 
-# candidates for one text: target-level classes of the lexical hits and of the similar reference texts; all classes when
-# fewer than three are found. desc: synth_class_descriptions() (class, title, includes, excludes)
-.rater_candidates <- function(cfg, ix, rix, desc, text, k_classes = 8L, k_examples = 3L) {
-  lx <- class_search_lexical(ix, text, 30L); c1 <- if (nrow(lx)) unique(proj_target(cfg, lx$div)) else character()
+# candidates for one text -- RECALL FIRST (reviewer, task 13 part 0b: with the correct class among the candidates the
+# fixture rater agreed 20 of 21 times, without it 0 of 10): the source run's top-k target classes (k = 10) plus the
+# classes of the retrieved reference examples, deduplicated; the FULL class list when the project has at most
+# RATER_FULL_LIST_MAX classes. Without a source ranking (a batch without a score source) the lexical class-search hits
+# stand in for it (recorded per unit as cand_source). All classes when fewer than three are found.
+# desc: synth_class_descriptions() (class, title, includes, excludes); topk: the unit's ranked target classes or NULL
+RATER_TOPK <- 10L
+RATER_FULL_LIST_MAX <- 20L
+.rater_candidates <- function(cfg, ix, rix, desc, text, topk = NULL, k_classes = RATER_TOPK, k_examples = 3L) {
   ex <- if (!is.null(rix)) utils::head(rag_drop_identical(cfg, reference_search(rix, text, k_examples + 20L), text), k_examples) else data.table()
-  c2 <- if (nrow(ex)) unique(proj_target(cfg, ex$code)) else character()
-  cands <- unique(c(utils::head(c1, k_classes), c2)); cands <- cands[cands %in% desc$class]
-  if (length(cands) < 3L) cands <- desc$class
-  list(cands = txt_sort(cands), examples = if (nrow(ex)) ex[, .(text, code = proj_target(cfg, code))] else data.table(text = character(), code = character()))
+  exd <- if (nrow(ex)) ex[, .(text, code = proj_target(cfg, code))] else data.table(text = character(), code = character())
+  if (length(desc$class) <= RATER_FULL_LIST_MAX) return(list(cands = txt_sort(desc$class), examples = exd, source = "full list"))
+  if (length(topk)) { c1 <- topk; src <- "source run top-k" }
+  else { lx <- class_search_lexical(ix, text, 30L); c1 <- if (nrow(lx)) unique(proj_target(cfg, lx$div)) else character(); src <- "lexical search (no source run)" }
+  c1 <- utils::head(unique(c1[c1 %in% desc$class]), k_classes)
+  cands <- unique(c(c1, exd$code)); cands <- cands[cands %in% desc$class]
+  if (length(cands) < 3L) { cands <- desc$class; src <- "full list (fewer than 3 found)" }
+  list(cands = txt_sort(cands), examples = exd, source = src)
+}
+# the source run's ranking of each unit as target classes (non-classes dropped), first document of the unit (a unit is
+# one text: its documents carry the same ranking); NULL when the batch has no score source
+rater_source_topk <- function(cfg, root, batch, unit_ids, k = RATER_TOPK) {
+  run <- batch$manifest$source$run; if (is.null(run) || !length(unit_ids)) return(NULL)
+  dir <- if (dir.exists(file.path(root, "runs", "crossfit", run))) file.path(root, "runs", "crossfit", run) else file.path(root, "runs", run)
+  f <- if (file.exists(file.path(dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
+  if (!file.exists(file.path(dir, f))) return(NULL)
+  role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
+  mf <- file.path(units_project_dir(cfg, root), sprintf("members_%s.parquet", role))
+  mem <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
+  mem <- mem[unit_id %in% unit_ids, .(doc_id = as.character(orgnr), unit_id)]
+  p <- as.data.table(arrow::read_parquet(file.path(dir, f)))[, doc_id := as.character(doc_id)][doc_id %in% mem$doc_id]
+  p <- merge(p, mem, by = "doc_id")[order(unit_id, doc_id, rank)]
+  p <- p[, .SD[doc_id == doc_id[1]], by = unit_id]
+  p <- p[!is.na(code)]                                            # a document with no class score has no ranking
+  p[, tgt := proj_target(cfg, code)]; p <- p[!proj_non_class(cfg, tgt)]
+  out <- p[, .(cands = list(utils::head(unique(tgt), k))), by = unit_id]
+  stats::setNames(out$cands, out$unit_id)
 }
 # RAG rule (reviewer, task 12 part C; CLAUDE.md, for every RAG prompt): a retrieved example is dropped when, after the
 # project's text normalisation (Unicode NFC, case, whitespace, trailing punctuation: proj_normalise_text), one text
@@ -57,9 +85,10 @@ llm_rater_plan <- function(cfg, root, batch, pcfg = llm_resolve(cfg), ix = class
   if (!length(u)) return(data.table())
   pr <- load_prompt(.prompt_path(RATER_PROMPT)); desc <- synth_class_descriptions(cfg, layers_load_project(cfg, root))
   tx <- unit_texts(cfg, root, batch)[unit_id %in% u][order(match(unit_id, u))]
-  rbindlist(lapply(seq_len(nrow(tx)), function(i) { cd <- .rater_candidates(cfg, ix, rix, desc, tx$text[i]); p <- .rater_render(pr, cfg, desc, cd, tx$text[i])
+  tk <- if (length(desc$class) > RATER_FULL_LIST_MAX) rater_source_topk(cfg, root, batch, tx$unit_id) else NULL
+  rbindlist(lapply(seq_len(nrow(tx)), function(i) { cd <- .rater_candidates(cfg, ix, rix, desc, tx$text[i], topk = tk[[tx$unit_id[i]]]); p <- .rater_render(pr, cfg, desc, cd, tx$text[i])
     key <- llm_cache_key(pcfg, pr$version, p$system, p$user)
-    data.table(unit_id = tx$unit_id[i], text = tx$text[i], system = p$system, user = p$user, cands = list(cd$cands), ckey = key,
+    data.table(unit_id = tx$unit_id[i], text = tx$text[i], system = p$system, user = p$user, cands = list(cd$cands), cand_source = cd$source, ckey = key,
                cached = file.exists(file.path(cache_dir, paste0(key, ".json"))), chars = nchar(p$system) + nchar(p$user)) }))
 }
 # the estimate before any call: fresh calls (capped by the budget), tokens from the rendered prompts (3 characters per

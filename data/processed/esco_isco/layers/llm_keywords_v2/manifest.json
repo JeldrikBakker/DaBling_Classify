@@ -176,9 +176,9 @@
         "after": "environmental health inspectors; occupational health inspectors; health and safety inspectors; environmental compliance; workplace safety assessments; hazardous materials inspections; public health inspections; risk assessments; safety regulations; environmental regulations; health standards enforcement; occupational safety audits; environmental monitoring; health risk evaluations"
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-11-05)",
+    "seen_at": "2026-11-05 01:36:49",
+    "seen_basis": "20 examples reviewed (docs/task13_part0_esco_isco_layer_examples.md); known properties: 197 of 420 codes have exactly 14 keywords (the 'typically 5 to 15' read as a target), generic job-ad phrases in up to 27-30 codes ('customer service', 'quality control'); the relatedness weighting is the intended remedy; v0.4 defined without any number"
   }
 }

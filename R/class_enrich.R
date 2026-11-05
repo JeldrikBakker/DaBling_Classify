@@ -101,10 +101,15 @@ CLASS_ENRICH_V3_NEIGHBOURS <- list(min_siblings = 3L, max = 30L)
 CLASS_ENRICH_V3_DECLARES <- list(files = c("class_enrich.R", "llm_provider.R", "llm_ollama.R", "cost.R", "class_text.R", "klass_notes.R", "health.R"),
                                  packages = c("data.table", "jsonlite", "httr2", "digest", "textcat"))
 
-class_enrich_v3_schema <- function(neighbours) list(type = "object",
+# v0.4 (task 13 part 0b, DEFINED, NOT RUN): keywords without any number ("stop when you run out"); `excluded` = the
+# neighbouring codes only (the neighbour map; the v0.3 texts were the neighbours' titles), zero or more
+CLASS_ENRICH_V4 <- "class_enrich_v0.4"
+.ce_codes_only <- function(prompt) !identical(prompt, CLASS_ENRICH_V3)
+class_enrich_v3_schema <- function(neighbours, prompt = CLASS_ENRICH_V3) list(type = "object",
   properties = list(keywords = list(type = "array", items = list(type = "string")),
                     typical_descriptions = list(type = "array", items = list(type = "string")),
-                    excluded = list(type = "array", items = list(type = "object",
+                    excluded = if (.ce_codes_only(prompt)) list(type = "array", items = list(type = "string", enum = as.list(neighbours)))
+                               else list(type = "array", items = list(type = "object",
                       properties = list(text = list(type = "string"), code = list(type = "string", enum = as.list(neighbours))),
                       required = list("text", "code"), additionalProperties = FALSE))),
   required = list("keywords", "typical_descriptions", "excluded"), additionalProperties = FALSE)
@@ -136,8 +141,9 @@ class_enrich_v3_neighbours <- function(uc, opts = CLASS_ENRICH_V3_NEIGHBOURS) {
 .cap_words <- function(s, n) { s <- s %||% ""; if (nchar(s) <= n) s else sub("\\s+\\S*$", "", substr(s, 1, n)) }
 
 # the rendered prompts, cache keys and cache state (0 calls)
-class_enrich_v3_plan <- function(cfg, root, pcfg = llm_resolve(cfg), uc = class_enrich_v3_inputs(cfg, root), cache_dir = file.path(root, "cache/llm")) {
-  pr <- load_prompt(file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), "prompts", paste0(CLASS_ENRICH_V3, ".md"))); nb <- class_enrich_v3_neighbours(uc)
+class_enrich_v3_plan <- function(cfg, root, pcfg = llm_resolve(cfg), uc = class_enrich_v3_inputs(cfg, root), cache_dir = file.path(root, "cache/llm"), prompt = CLASS_ENRICH_V3) {
+  stopifnot(prompt %in% c(CLASS_ENRICH_V3, CLASS_ENRICH_V4))
+  pr <- load_prompt(file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), "prompts", paste0(prompt, ".md"))); nb <- class_enrich_v3_neighbours(uc)
   g <- list(classification_name = proj_classification_name(cfg), domain = proj_classification_domain(cfg), language = proj_prompt_language(cfg))
   sys <- render_class_user(pr$system, g)
   rows <- lapply(seq_len(nrow(uc)), function(i) { r <- uc[i]; n <- nb[[i]]
@@ -148,7 +154,7 @@ class_enrich_v3_plan <- function(cfg, root, pcfg = llm_resolve(cfg), uc = class_
     k <- llm_cache_key(pcfg, pr$version, sys, u)
     data.table(code = r$code, div = r$div, code_title = r$code_title, user = u, ckey = k, neighbours = list(n$code),
                cached = file.exists(file.path(cache_dir, paste0(k, ".json")))) })
-  out <- rbindlist(rows); out[, system := sys][]; setattr(out, "prompt", pr$version); out
+  out <- rbindlist(rows); out[, system := sys][]; setattr(out, "prompt", pr$version); setattr(out, "prompt_id", prompt); out
 }
 
 # estimate before any call: fresh calls, input tokens from the rendered prompts (~4 characters per token for English;
@@ -165,14 +171,17 @@ class_enrich_v3_estimate <- function(plan, pcfg, out_tokens = 250L, chars_per_to
 .ce_excl <- function(ex) {
   if (is.null(ex) || !length(ex)) return(data.table(text = character(), code = character()))
   if (is.data.frame(ex)) return(data.table(text = as.character(ex$text %||% NA), code = as.character(ex$code %||% NA)))
+  if (is.character(ex) || (is.list(ex) && all(vapply(ex, is.character, TRUE)))) return(data.table(text = "", code = as.character(unlist(ex))))   # v0.4: codes only
   data.table(text = vapply(ex, function(e) as.character(e$text %||% NA), ""), code = vapply(ex, function(e) as.character(e$code %||% NA), ""))
 }
-.class_enrich_v3_valid <- function(p, nb) {
+.class_enrich_v3_valid <- function(p, nb, prompt = CLASS_ENRICH_V3) {
   if (!is.list(p)) return("not a JSON object")
   kw <- as.character(unlist(p$keywords)); td <- as.character(unlist(p$typical_descriptions)); ex <- p$excluded
   if (!length(kw) || !all(nzchar(trimws(kw)))) return("no keywords")
   if (!length(td) || !all(nzchar(trimws(td)))) return("no typical descriptions")
-  e <- .ce_excl(ex); if (!nrow(e)) return("no exclusion")
+  e <- .ce_excl(ex)
+  if (.ce_codes_only(prompt)) { if (any(is.na(e$code) | !e$code %in% nb)) return("an exclusion names a code outside the neighbour list"); return(NA_character_) }   # v0.4: zero or more codes
+  if (!nrow(e)) return("no exclusion")
   if (any(is.na(e$code) | !e$code %in% nb)) return("an exclusion names a code outside the neighbour list")
   if (any(is.na(e$text) | !nzchar(trimws(e$text)))) return("an exclusion without text")
   NA_character_
@@ -190,17 +199,17 @@ class_enrich_v3_language <- function(cfg, res) {
 # log_file: every fresh call is appended to it AT ONCE (jsonl: code, status, validity, fingerprint, tokens), so a run
 # that is stopped half-way still leaves the record of the calls it made (task 13 part 0: the first ESCO session did not)
 class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(cfg), chat = NULL, cache_dir = file.path(root, "cache/llm"), log_file = NULL) {
-  llm_assert_allowed(cfg, pcfg)
+  llm_assert_allowed(cfg, pcfg); pid <- attr(plan, "prompt_id") %||% CLASS_ENRICH_V3
   chat <- chat %||% function(s, u, sc) llm_chat(cfg, s, u, sc, "class_enrichment", pcfg)
   calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; aborted <- NA_character_; out <- list(); clog <- list(); bad <- list()
   for (i in seq_len(nrow(plan))) { p <- plan[i]; nb <- p$neighbours[[1]]; rec <- cache_get(cache_dir, p$ckey); fresh <- is.null(rec)
     if (fresh) {
       if (calls >= max_calls || !is.na(aborted)) { out[[i]] <- data.table(code = p$code, status = if (is.na(aborted)) "not_called_budget" else "not_called_aborted"); next }
-      r <- chat(p$system, p$user, class_enrich_v3_schema(nb)); calls <- calls + 1L
+      r <- chat(p$system, p$user, class_enrich_v3_schema(nb, pid)); calls <- calls + 1L
       tin <- tin + sum(c(r$metrics$prompt_tokens), na.rm = TRUE); tout <- tout + sum(c(r$metrics$completion_tokens), na.rm = TRUE)
       secs <- secs + as.numeric(r$metrics$duration_s %||% 0)
       parsed <- tryCatch(jsonlite::fromJSON(r$content %||% "", simplifyVector = FALSE), error = function(e) NULL)
-      why <- if (!isTRUE(r$status == 200L)) sprintf("HTTP %s", r$status) else if (identical(r$metrics$finish_reason, "length")) "truncated (max_tokens)" else .class_enrich_v3_valid(parsed, nb)
+      why <- if (!isTRUE(r$status == 200L)) sprintf("HTTP %s", r$status) else if (identical(r$metrics$finish_reason, "length")) "truncated (max_tokens)" else .class_enrich_v3_valid(parsed, nb, pid)
       rec <- list(code = p$code, ok = is.na(why), invalid = why, parsed = if (is.na(why)) parsed else NULL, raw = substr(r$content %||% "", 1, 2000),
                   status = r$status, error = r$metrics$error %||% NA, model_id = r$metrics$model_id %||% pcfg$model, fingerprint = as.character(r$metrics$fingerprint %||% NA),
                   prompt_tokens = r$metrics$prompt_tokens %||% NA, completion_tokens = r$metrics$completion_tokens %||% NA, finish_reason = r$metrics$finish_reason %||% NA)
@@ -223,7 +232,7 @@ class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(c
   for (cl in c("n_keywords", "n_typicals", "n_excluded")) { if (!cl %in% names(res)) res[, (cl) := NA_integer_]; res[is.na(get(cl)), (cl) := 0L] }
   res[, valid_json := status == "ok"]; res <- class_enrich_v3_language(cfg, res)
   cl <- rbindlist(clog, fill = TRUE)
-  cost <- list(prompt = CLASS_ENRICH_V3, provider = pcfg$provider, model = pcfg$model, codes = nrow(plan), calls = calls, cache_hits = hits,
+  cost <- list(prompt = pid, provider = pcfg$provider, model = pcfg$model, codes = nrow(plan), calls = calls, cache_hits = hits,
                cache_share = if (nrow(plan)) hits / nrow(plan) else NA_real_, failures = length(bad),
                not_called_budget = sum(res$status == "not_called_budget", na.rm = TRUE), not_called_aborted = sum(res$status == "not_called_aborted", na.rm = TRUE),
                aborted = aborted, prompt_tokens = tin, completion_tokens = tout, tokens = tin + tout, seconds = round(secs, 1), max_calls = max_calls,

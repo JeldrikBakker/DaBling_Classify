@@ -176,9 +176,9 @@
         "after": "We conduct inspections to ensure compliance with health and safety regulations. | Our team assesses workplace environments for potential hazards and risks. | We monitor environmental conditions to protect public health and safety."
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-11-05)",
+    "seen_at": "2026-11-05 01:36:49",
+    "seen_basis": "20 examples reviewed (docs/task13_part0_esco_isco_layer_examples.md); English, on topic"
   }
 }

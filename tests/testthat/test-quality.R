@@ -176,3 +176,23 @@ test_that("fingerprints: stored per call, counted per run; the rater report list
   runs <- llm_rater_report(cfg, p$root, b$manifest$id)$runs; expect_equal(nrow(runs), 1L); expect_equal(runs$fingerprints, min(2L, n))
   expect_identical(fingerprint_summary(c("a", NA, "a", "b", ""))[c("distinct", "answers", "without")], list(distinct = 2L, answers = 5L, without = 2L))
 })
+
+test_that("rater candidates are recall first: the full list for <= 20 classes; else the source run's top-10 plus the example classes", {
+  desc <- data.table(class = sprintf("%02d", 1:8)); cfg <- .q_project()$cfg
+  expect_identical(.rater_candidates(cfg, NULL, NULL, desc, "anything")$cands, desc$class)                       # <= RATER_FULL_LIST_MAX
+  expect_identical(.rater_candidates(cfg, NULL, NULL, desc, "anything")$source, "full list")
+  big <- data.table(class = sprintf("%02d", 1:30)); tk <- sprintf("%02d", c(30:21, 1, 2))
+  cd <- .rater_candidates(cfg, NULL, NULL, big, "anything", topk = tk)
+  expect_setequal(cd$cands, sprintf("%02d", 21:30)); expect_identical(cd$source, "source run top-k")            # k = 10, deduplicated
+  expect_identical(.rater_candidates(cfg, NULL, NULL, big, "x", topk = c("99", "01"))$source, "full list (fewer than 3 found)")
+})
+
+test_that("rater_source_topk: the batch's source run ranking per unit, target classes, non-classes dropped", {
+  p <- .q_project(); b <- .audit(p, overlap = 1); u <- unique(b$assignments$unit_id)
+  tk <- rater_source_topk(p$cfg, p$root, b, u, k = 3L)
+  expect_true(all(names(tk) %in% u)); expect_true(all(lengths(tk) >= 1L & lengths(tk) <= 3L)); expect_false(any(proj_non_class(p$cfg, unlist(tk))))
+  expect_false(anyNA(unlist(tk)))                                                    # unscored documents (code NA) give no ranking
+  expect_identical(vapply(tk, `[`, "", 1), stats::setNames(proj_target(p$cfg, b$units$pred1[match(names(tk), b$units$unit_id)]), names(tk)))   # top-1 = the batch's pred1
+  b0 <- b; b0$manifest$source$run <- NULL; expect_null(rater_source_topk(p$cfg, p$root, b0, u))
+})
+

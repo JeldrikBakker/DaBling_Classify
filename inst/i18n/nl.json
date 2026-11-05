@@ -555,6 +555,7 @@
   "kind_llm_keywords": "LLM-trefwoorden",
   "kind_llm_typical": "LLM-typische beschrijvingen",
   "kind_llm_excluded": "LLM-uitgesloten (negatief)",
+  "kind_neighbour_map": "Buurkaart (codes)",
   "kind_embeddings": "LLM-embeddings",
   "kind_human": "Menselijke aanvullingen",
   "kind_synthetic": "Synthetische voorbeelden",

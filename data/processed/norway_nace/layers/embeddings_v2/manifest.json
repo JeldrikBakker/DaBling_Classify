@@ -1,0 +1,173 @@
+{
+  "id": "embeddings",
+  "kind": "embeddings",
+  "key": "nb",
+  "version": 2,
+  "created": "2026-11-05 01:40:26",
+  "source": {
+    "type": "embeddings: contrastive keyword selection",
+    "model": "openai:text-embedding-3-small",
+    "candidates": "data terms (train core)",
+    "opts": {
+      "candidates": 50,
+      "n_terms": 15,
+      "batch": 128,
+      "model_id": "openai:text-embedding-3-small"
+    }
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.131228923797607,
+    "cache_share": 1,
+    "failures": 0,
+    "inputs": 2802
+  },
+  "weight": 1,
+  "declares": {
+    "files": [
+      "layers.R",
+      "data_terms.R",
+      "layers_embed.R"
+    ],
+    "packages": [
+      "data.table",
+      "digest",
+      "httr2"
+    ]
+  },
+  "content_sha256": "a9dae51aef8d4fb27f9176c52b21f57d40326157894cf612903528e8bf6bfbe6",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": false,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 6,
+      "language": {
+        "match_share": 0,
+        "top": "danish",
+        "status": "uncertain"
+      },
+      "terms_per_code": [
+        0,
+        8,
+        15,
+        15
+      ],
+      "codes_repeating_a_term": 0,
+      "codes_in_text": 0,
+      "classification_terms_in_text": 0,
+      "shared_terms": 0,
+      "top_shared": [],
+      "codes_with_excluded_terms": 14
+    },
+    "examples": [
+      {
+        "code": "77",
+        "before": "Utleie og leasing av biler og andre lette motorvogner; Utleie og leasing av lastebiler; Utleie og leasing av sports- og fritidsutstyr; Utleie og leasing av andre husholdningsvarer og varer til personlig bruk; Utleie og leasing av landbruksmaskiner og -utstyr; Utleie og leasing av bygge- og anleggsmaskiner og -utstyr; Utleie og leasing av kontor- og datamaskiner; Utleie og leasing av sjøtransportmateriell; Utleie og leasing av lufttransportmateriell; Utleie og leasing av andre maskiner og annet utstyr og materiell ikke nevnt annet sted; Leasing av immateriell eiendom og lignende produkter, unntatt opphavsrettsbeskyttede verker; Formidlingstjenester tilknyttet utleie og leasing av biler, campingbiler og tilhengere; Formidlingstjenester tilknyttet utleie og leasing av andre materielle varer og immateriell eiendom og lignende produkter",
+        "after": "leie utleie utleige maskinutleie leasing bilutleie immaterielle"
+      },
+      {
+        "code": "41",
+        "before": "Oppføring av bygninger",
+        "after": "oppføring nybygg påbygg entreprenør bygninger byggevirksomhet bygg bygging tilbygg entreprenørvirksomhet bygge byggebransjen"
+      },
+      {
+        "code": "00",
+        "before": "Uoppgitt",
+        "after": ""
+      },
+      {
+        "code": "35",
+        "before": "Produksjon av elektrisitet fra ikke-fornybare kilder; Produksjon av elektrisitet fra vannkraft; Produksjon av elektrisitet fra vindkraft; Produksjon av elektrisitet fra fornybare kilder ikke nevnt annet sted; Produksjon av elektrisitet fra solenergi; Overføring av elektrisitet; Distribusjon av elektrisitet; Handel med elektrisitet; Lagring av elektrisitet; Produksjon av gass; Distribusjon av gass gjennom ledningsnett; Handel med gass gjennom ledningsnett; Vannbåren og luftbåren varme- og kjøleforsyning; Aktiviteter til meglere og agenter knyttet til elektrisk kraft og naturgass",
+        "after": "energi bioenergi elektrisitet solkraftverk energiproduksjon energiforsyning energianlegg småkraftverk strøm fjernvarme kraftverk kraft"
+      },
+      {
+        "code": "47",
+        "before": "Detaljhandel med bredt vareutvalg med hovedvekt på nærings- og nytelsesmidler; Detaljhandel med bredt vareutvalg ellers; Detaljhandel med frukt og grønnsaker; Detaljhandel med kjøtt og kjøttvarer; Detaljhandel med fisk, skalldyr og bløtdyr; Detaljhandel med bakervarer, konditorvarer og sukkervarer; Detaljhandel med drikkevarer; Detaljhandel med tobakksvarer; Detaljhandel med nærings- og nytelsesmidler ellers; Detaljhandel med drivstoff til motorvogner; Detaljhandel med informasjons- og kommunikasjonsteknologiutstyr; Detaljhandel med tekstiler og utstyrsvarer; Detaljhandel med jernvarer, byggevarer, fargevarer og glass; Detaljhandel med tapet, gulvtepper og gulvbelegg; Detaljhandel med elektriske husholdningsapparater; Detaljhandel med innredningsartikler ikke nevnt annet sted; Detaljhandel med møbler, gjelder også madrasser; Detaljhandel med belysningsartikler; Detaljhandel med husholdningsredskaper og bestikk, servise, glassvarer, porselen og keramikk; Detaljhandel med bøker; Detaljhandel med aviser og papirvarer; Detaljhandel med sportsvarer; Detaljhandel med fritidsbåter og tilhørende utstyr; Detaljhandel med spill og leker; Detaljhandel med kulturvarer ikke nevnt annet sted; Detaljhandel med klær; Detaljhandel med skotøy og lærvarer; Detaljhandel med apotekvarer; Detaljhandel med medisinske og ortopediske artikler; Detaljhandel med kosmetikk og toalettartikler; Detaljhandel med kjæledyr og varer til kjæledyr; Detaljhandel med blomster, planter, gjødsel og plantevernmidler; Detaljhandel med ur, klokker og smykker; Annen detaljhandel med andre nye varer; Detaljhandel med brukte varer; Detaljhandel med motorvogner; Detaljhandel med deler og utstyr til motorvogner; Detaljhandel med motorsykler og tilhørende deler og utstyr; Formidlingstjenester tilknyttet detaljhandel med bredt vareutvalg; Formidlingstjenester tilknyttet detaljhandel med spesialisert vareutvalg",
+        "after": "detaljhandel butikk butikkhandel nettbutikk netthandel internetthandel"
+      },
+      {
+        "code": "14",
+        "before": "Produksjon av klær av trikotasje og heklede klær; Produksjon av yttertøy; Produksjon av undertøy; Produksjon av arbeidstøy; Produksjon av klær av lær og pelsvarer; Produksjon av klær og tilbehør ikke nevnt annet sted",
+        "after": "yttertøy tøy kjoler klær drakter kostymer bunad strikke"
+      },
+      {
+        "code": "66",
+        "before": "Administrasjon av finansmarkeder; Verdipapirmegling; Andre tjenester tilknyttet finansieringsvirksomhet og kollektive investeringsfond; Risiko- og skadevurdering; Forsikringsformidling; Tjenester tilknyttet forsikringsvirksomhet ikke nevnt annet sted; Fondsforvaltningsvirksomhet",
+        "after": "verdipapirfond forvalter porteføljeforvaltning portefølje investeringstjenester forvaltet forsikringsformidling forsikringsagentur finanstilsynet fond finansielle"
+      },
+      {
+        "code": "58",
+        "before": "Utgivelse av bøker; Utgivelse av aviser; Utgivelse av blader og tidsskrifter; Utgivelsesvirksomhet ellers, unntatt utgivelse av programvare; Utgivelse av programvare for dataspill; Utgivelse av annen programvare",
+        "after": "utgivelser publisering publikasjoner utgivelse publisere forlag bøker forlags forlagsvirksomhet programvare tidsskrifter software tidsskrift"
+      },
+      {
+        "code": "21",
+        "before": "Produksjon av farmasøytiske råvarer; Produksjon av farmasøytiske preparater",
+        "after": "farmasøytiske farmasøytisk preparater"
+      },
+      {
+        "code": "61",
+        "before": "Kabelbasert, satellittbasert og trådløs telekommunikasjon; Videresalg av telekommunikasjon og formidlingstjenester tilknyttet telekommunikasjon; Telekommunikasjon ellers",
+        "after": "telekomunikasjon telecom telekommunikasjon telekom telekommunikasjonsnett trådløs trådløse telekommunikasjonsutstyr mobiltelefoni telekommunikasjonstjenester telekommunikasjonsløsninger tele telenett kabelnett telekommunikasjonsvirksomhet"
+      },
+      {
+        "code": "84",
+        "before": "Generell offentlig administrasjon; Offentlig administrasjon tilknyttet helsestell, undervisning, kultur og annen sosial virksomhet; Offentlig administrasjon tilknyttet næringsvirksomhet og arbeidsmarked; Forsvarsaktiviteter; Brannvernaktiviteter",
+        "after": "brannforebyggende myndighet kommunal statens fylke administrerer"
+      },
+      {
+        "code": "07",
+        "before": "Bryting av jernmalm; Bryting av ikke-jernholdig malm ellers",
+        "after": "måtte"
+      },
+      {
+        "code": "82",
+        "before": "Kontortjenester; Telefonvakttjenester og telefonsalg; Kongress-, messe- og utstillingsvirksomhet; Formidlingstjenester tilknyttet forretningsmessig tjenesteyting ikke nevnt annet sted; Inkasso- og kredittopplysningsvirksomhet; Pakkevirksomhet; Annen forretningsmessig tjenesteyting ikke nevnt annet sted",
+        "after": "kontortjenester fakturering registrering konferanser"
+      },
+      {
+        "code": "38",
+        "before": "Innsamling av ikke-farlig avfall; Innsamling av farlig avfall; Materialgjenvinning; Energigjenvinning; Annen gjenvinning av avfall; Drift av deponi og permanent lagring av avfall; Annen avfallshåndtering uten gjenvinning",
+        "after": "spesialavfall avfall avfalls avfallet avfallshåndtering avfallsbehandling avfallstransport søppel materialgjenvinning husholdningsavfall deponering deponi gjenbruk containere håndtering"
+      },
+      {
+        "code": "87",
+        "before": "Tjenester i avlastningsboliger/-institusjoner; Helse- og omsorgstjenester i bofelleskap, samlokaliserte omsorgsboliger og lignende; Sykehjemstjenester; Tjenester i spesialinstitusjon innenfor helse- og omsorg; Omsorgstjenester i botilbud for personer med utviklingshemming eller med tilsvarende funksjonsnedsettelse; Omsorgstjenester i botilbud for personer med psykiske helseproblemer og/eller rusmiddelproblemer; Omsorgstjenester i botilbud for eldre eller personer med fysisk funksjonsnedsettelse; Formidlingstjenester tilknyttet omsorgstjenester i botilbud; Andre botilbud innenfor sosiale tjenester ikke nevnt annet sted; Asylmottakstjenester; Tjenester i barneverninstitusjoner",
+        "after": "omsorgsboliger omsorgs omsorg omsorgstjenester omsorgssektoren sykehjem fosterhjem botilbud"
+      },
+      {
+        "code": "95",
+        "before": "Reparasjon og vedlikehold av datamaskiner og kommunikasjonsutstyr; Reparasjon og vedlikehold av elektronikk til husholdningsbruk; Reparasjon og vedlikehold av husholdningsvarer og hageredskaper; Reparasjon og vedlikehold av skotøy og lærvarer; Reparasjon og vedlikehold av møbler og boliginnredning; Reparasjon og vedlikehold av ur, klokker og smykker; Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted; Reparasjon og vedlikehold av motorvogner; Reparasjon og vedlikehold av motorsykler; Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": "reparasjon reperasjon reparasjoner"
+      },
+      {
+        "code": "49",
+        "before": "Passasjertransport med jernbane; Passasjertransport med sporvei; Godstransport med jernbane; Passasjertransport med rutebil; Passasjertransport utenom rutetabell; Passasjertransport på forespørsel utført av fører med kjøretøy; Passasjertransport med kabelbaner og skiheiser; Annen landtransport med passasjerer ikke nevnt annet sted; Godstransport på vei; Flyttetransport; Rørtransport",
+        "after": "godstransport lastebiltransport persontransport transport varetransport drosjetransport buss drosjebiltransport sjåfør transporttjenester transportforretning transportvirksomhet drosjekjøring taxi"
+      },
+      {
+        "code": "33",
+        "before": "Reparasjon og vedlikehold av bearbeidede metallprodukter; Reparasjon og vedlikehold av maskiner; Reparasjon og vedlikehold av elektronisk og optisk utstyr; Reparasjon og vedlikehold av elektrisk utstyr; Reparasjon og vedlikehold av sivile skip og båter; Reparasjon og vedlikehold av sivile luft- og romfartøy; Reparasjon og vedlikehold av andre sivile transportmidler; Reparasjon og vedlikehold av militære stridskjøretøy, skip, båter, luft- og romfartøy; Reparasjon og vedlikehold av annet utstyr; Installasjon av industrimaskiner og -utstyr",
+        "after": "mekaniker installasjon"
+      },
+      {
+        "code": "36",
+        "before": "Uttak fra kilde, rensing og distribusjon av vann",
+        "after": "vannforsyning vannverk vann vatn"
+      },
+      {
+        "code": "46",
+        "before": "Agenturhandel med jordbruksråvarer, levende dyr, tekstilråvarer og halvfabrikater; Agenturhandel med brensel, drivstoff, malm, metaller og industrikjemikalier; Agenturhandel med tømmer, trelast og byggevarer; Agenturhandel med maskiner, produksjonsutstyr, båter og luftfartøy; Agenturhandel med møbler, husholdningsvarer og jernvarer; Agenturhandel med tekstiler, klær, pelsskinn, skotøy og lærvarer; Agenturhandel med nærings- og nytelsesmidler; Agenturhandel med spesialisert vareutvalg ellers; Agenturhandel med bredt vareutvalg; Engroshandel med korn, råtobakk, såvarer og fôrvarer; Engroshandel med blomster og planter; Engroshandel med levende dyr; Engroshandel med huder, skinn og lær; Engroshandel med frukt og grønnsaker; Engroshandel med fisk, skalldyr og bløtdyr; Engroshandel med kjøtt og kjøttvarer; Engroshandel med meierivarer, egg, matolje og -fett; Engroshandel med drikkevarer; Engroshandel med tobakksvarer; Engroshandel med sukker, sjokolade og sukkervarer; Engroshandel med kaffe, te, kakao og krydder; Engroshandel med andre næringsmidler; Engroshandel med bredt utvalg av nærings- og nytelsesmidler; Engroshandel med tekstiler og utstyrsvarer; Engroshandel med klær og skotøy; Engroshandel med elektriske husholdningsapparater; Engroshandel med kjøkkenutstyr av porselen, glass og steintøy og rengjøringsmidler; Engroshandel med parfyme og kosmetikk; Engroshandel med apotekvarer og medisinske varer; Engroshandel med husholdnings-, kontor- og butikkmøbler, gulvtepper og belysningsutstyr; Engroshandel med klokker, ur og smykker; Engroshandel med andre husholdningsvarer; Engroshandel med informasjons- og kommunikasjonsteknologiutstyr; Engroshandel med maskiner og utstyr til jordbruk og skogbruk; Engroshandel med maskinverktøy; Engroshandel med maskiner og utstyr til bergverksdrift, olje- og gassutvinning og bygge- og anleggsvirksomhet; Engroshandel med maskiner og utstyr ellers; Engroshandel med motorvogner; Engroshandel med deler og utstyr for motorvogner; Engroshandel med motorsykler og tilhørende deler og utstyr; Engroshandel med drivstoff, brensel og beslektede produkter; Engroshandel med metaller og metallholdig malm; Engroshandel med tømmer, trelast, byggevarer og sanitærutstyr; Engroshandel med jernvarer, rørleggerartikler og oppvarmingsutstyr; Engroshandel med kjemiske produkter; Engroshandel med innsatsvarer ellers; Engroshandel med avfall og skrap; Engroshandel med spesialisert vareutvalg ikke nevnt annet sted; Uspesifisert engroshandel",
+        "after": "engroshandel grossister handelsvarer engros grossist importere handel eksport"
+      }
+    ],
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-11-05)",
+    "seen_at": "2026-11-05 01:41:30",
+    "seen_basis": "v2 = v1 rebuilt without the non-class 00 (0 calls); term differences of the 26 changed classes in docs/task13_part0b_norway_embeddings_v2_diff.md; reviewer decision to mark seen after showing them"
+  }
+}

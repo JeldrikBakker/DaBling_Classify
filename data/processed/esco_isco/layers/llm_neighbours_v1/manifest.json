@@ -1,0 +1,158 @@
+{
+  "id": "llm_neighbours",
+  "kind": "neighbour_map",
+  "key": "en",
+  "version": 1,
+  "created": "2026-11-05 01:36:35",
+  "source": {
+    "type": "llm class enrichment",
+    "file": "data/processed/esco_isco/class_enrich_v0.3.parquet",
+    "sha256": "704d81e48f92113e747c73f91ad06b7608233d8c9c1d02e825db27046f9c5498",
+    "prompt": "class_enrich_v0.3",
+    "model": "openai:gpt-4o-mini"
+  },
+  "cost": {
+    "calls": 420,
+    "tokens": 335575,
+    "prompt_tokens": 269435,
+    "completion_tokens": 66140,
+    "seconds": null,
+    "cache_share": 0,
+    "failures": 0,
+    "fingerprints": 3,
+    "source": "DECISIONS task 13 part 0 (class_enrich v0.3, openai gpt-4o-mini, 2026-11-03: 420 answers over 420 codes in two sessions, 286 + 134 calls; tokens as the API reported them per answer; seconds not recorded for the first, stopped session (second: 256 s); invalid answers of the first session not recorded, the second had 0)"
+  },
+  "weight": 1,
+  "declares": {
+    "files": "layers.R",
+    "packages": "data.table"
+  },
+  "content_sha256": "821c1d02efbf4030a1d529b6be00848eeb12fc1e2fde7e6375c2151d62000be9",
+  "n_codes": 420,
+  "legacy": false,
+  "negative": false,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 420,
+      "empty": 0,
+      "pairs": 1942,
+      "unknown_codes": 0,
+      "self_references": 0,
+      "neighbours_per_code": [
+        1,
+        3,
+        10,
+        25
+      ],
+      "symmetric_share": 0.5922,
+      "same_class_share": 0.9846
+    },
+    "examples": [
+      {
+        "code": "7317",
+        "before": "Handicraft Workers in Wood, Basketry and Related Materials",
+        "after": "7311 Precision-instrument Makers and Repairers; 7312 Musical Instrument Makers and Tuners; 7313 Jewellery and Precious Metal Workers; 7314 Potters and Related Workers; 7315 Glass Makers, Cutters, Grinders and Finishers; 7316 Signwriters, Decorative Painters, Engravers and Etchers; 7318 Handicraft Workers in Textile, Leather and Related Materials; 7319 Handicraft Workers Not Elsewhere Classified; 7321 Pre-press Technicians; 7322 Printers; 7323 Print Finishing and Binding Workers"
+      },
+      {
+        "code": "3259",
+        "before": "Health Associate Professionals Not Elsewhere Classified",
+        "after": "3211 Medical Imaging and Therapeutic Equipment Technicians; 3212 Medical and Pathology Laboratory Technicians; 3213 Pharmaceutical Technicians and Assistants; 3214 Medical and Dental Prosthetic Technicians; 3221 Nursing Associate Professionals; 3222 Midwifery Associate Professionals; 3230 Traditional and Complementary Medicine Associate Professionals; 3240 Veterinary Technicians and Assistants; 3251 Dental Assistants and Therapists; 3252 Medical Records and Health Information Technicians; 3253 Community Health Workers; 3254 Dispensing Opticians; 3255 Physiotherapy Technicians and Assistants; 3256 Medical Assistants; 3257 Environmental and Occupational Health Inspectors and Associates; 3258 Ambulance Workers"
+      },
+      {
+        "code": "3115",
+        "before": "Mechanical Engineering Technicians",
+        "after": "3111 Chemical and Physical Science Technicians; 3113 Electrical Engineering Technicians; 3112 Civil Engineering Technicians"
+      },
+      {
+        "code": "7125",
+        "before": "Glaziers",
+        "after": "7111 House Builders; 7115 Carpenters and Joiners; 7131 Painters and Related Workers"
+      },
+      {
+        "code": "5412",
+        "before": "Police Officers",
+        "after": "5411 Firefighters; 5413 Prison Guards; 5414 Security Guards; 5419 Protective Services Workers Not Elsewhere Classified"
+      },
+      {
+        "code": "3353",
+        "before": "Government Social Benefits Officials",
+        "after": "3321 Insurance Representatives; 3333 Employment Agents and Contractors; 3352 Government Tax and Excise Officials"
+      },
+      {
+        "code": "7213",
+        "before": "Sheet Metal Workers",
+        "after": "7211 Metal Moulders and Coremakers; 7212 Welders and Flame Cutters; 7214 Structural Metal Preparers and Erectors; 7215 Riggers and Cable Splicers; 7221 Blacksmiths, Hammersmiths and Forging Press Workers; 7222 Toolmakers and Related Workers; 7223 Metal Working Machine Tool Setters and Operators; 7224 Metal Polishers, Wheel Grinders and Tool Sharpeners; 7231 Motor Vehicle Mechanics and Repairers; 7232 Aircraft Engine Mechanics and Repairers; 7233 Agricultural and Industrial Machinery Mechanics and Repairers; 7234 Bicycle and Related Repairers"
+      },
+      {
+        "code": "2412",
+        "before": "Financial and Investment Advisers",
+        "after": "2411 Accountants; 2413 Financial Analysts; 2421 Management and Organization Analysts"
+      },
+      {
+        "code": "6114",
+        "before": "Mixed Crop Growers",
+        "after": "6121 Livestock and Dairy Producers; 6122 Poultry Producers; 6123 Apiarists and Sericulturists"
+      },
+      {
+        "code": "8142",
+        "before": "Plastic Products Machine Operators",
+        "after": "8141 Rubber Products Machine Operators; 8143 Paper Products Machine Operators; 8131 Chemical Products Plant and Machine Operators"
+      },
+      {
+        "code": "7411",
+        "before": "Building and Related Electricians",
+        "after": "7412 Electrical Mechanics and Fitters; 7413 Electrical Line Installers and Repairers; 7421 Electronics Mechanics and Servicers; 7422 Information and Communications Technology Installers and Servicers"
+      },
+      {
+        "code": "5249",
+        "before": "Sales Workers Not Elsewhere Classified",
+        "after": "5211 Stall and Market Salespersons; 5221 Shopkeepers; 5222 Shop Supervisors; 5223 Shop Sales Assistants; 5230 Cashiers and Ticket Clerks; 5241 Fashion and Other Models; 5242 Sales Demonstrators; 5243 Door-to-door Salespersons; 5244 Contact Centre Salespersons; 5245 Service Station Attendants; 5246 Food Service Counter Attendants"
+      },
+      {
+        "code": "7323",
+        "before": "Print Finishing and Binding Workers",
+        "after": "7321 Pre-press Technicians; 7322 Printers"
+      },
+      {
+        "code": "2352",
+        "before": "Special Needs Teachers",
+        "after": "2310 University and Higher Education Teachers; 2320 Vocational Education Teachers; 2330 Secondary Education Teachers; 2341 Primary School Teachers; 2342 Early Childhood Educators; 2351 Education Methods specialists; 2353 Other Language Teachers; 2354 Other Music Teachers; 2355 Other Arts Teachers; 2359 Teaching Professionals Not Elsewhere Classified"
+      },
+      {
+        "code": "4213",
+        "before": "Pawnbrokers and Money-lenders",
+        "after": "4211 Bank Tellers and Related Clerks; 4214 Debt Collectors and Related Workers; 4212 Bookmakers, Croupiers and Related Gaming Workers"
+      },
+      {
+        "code": "2113",
+        "before": "Chemists",
+        "after": "2111 Physicists and Astronomers; 2112 Meteorologists; 2114 Geologists and Geophysicists; 2131 Biologists, Botanists, Zoologists and Related Professionals"
+      },
+      {
+        "code": "2612",
+        "before": "Judges",
+        "after": "2611 Lawyers; 2619 Legal Professionals Not Elsewhere Classified"
+      },
+      {
+        "code": "4223",
+        "before": "Telephone Switchboard Operators",
+        "after": "4211 Bank Tellers and Related Clerks; 4222 Contact Centre Information Clerks; 4226 Receptionists (general)"
+      },
+      {
+        "code": "8153",
+        "before": "Sewing Machine Operators",
+        "after": "8159 Textile, Fur and Leather Products Machine Operators Not Elsewhere Classified"
+      },
+      {
+        "code": "3257",
+        "before": "Environmental and Occupational Health Inspectors and Associates",
+        "after": "3211 Medical Imaging and Therapeutic Equipment Technicians; 3212 Medical and Pathology Laboratory Technicians; 3213 Pharmaceutical Technicians and Assistants; 3214 Medical and Dental Prosthetic Technicians; 3221 Nursing Associate Professionals; 3222 Midwifery Associate Professionals; 3230 Traditional and Complementary Medicine Associate Professionals; 3240 Veterinary Technicians and Assistants; 3251 Dental Assistants and Therapists; 3252 Medical Records and Health Information Technicians; 3253 Community Health Workers; 3254 Dispensing Opticians; 3255 Physiotherapy Technicians and Assistants; 3256 Medical Assistants; 3258 Ambulance Workers; 3259 Health Associate Professionals Not Elsewhere Classified"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

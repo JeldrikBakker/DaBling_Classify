@@ -21,7 +21,13 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 LAYER_KINDS    <- c("titles", "titles_top", "notes_includes", "notes_excludes", "notes_full_legacy", "data_terms", "llm_keywords",
-                    "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic", "text_enrichment")
+                    "llm_typical", "llm_excluded", "embeddings", "human", "human_excluded", "synthetic", "text_enrichment",
+                    "neighbour_map")
+# a NEIGHBOUR MAP (task 13 part 0b, reviewer decision): code -> the codes it is easily confused with, as codes only (the
+# class enrichment v0.3's `excluded` codes; the LLM's exclusion texts were the neighbours' titles and are dropped).
+# Content text = the neighbour codes joined by "; ". Never class text, never negative text: it is read by
+# layer_neighbour_map() (top-2 tie-breaker, relatedness pairs) and goes through the seen lock like any layer.
+LAYER_STRUCTURAL <- c("neighbour_map")
 LAYER_NEGATIVE <- c("notes_excludes", "llm_excluded", "human_excluded")   # negative evidence: never positive text (part B)
 LAYER_LEGACY   <- c("notes_full_legacy")
 LAYER_LABEL_DERIVED <- c("data_terms", "embeddings")          # derived from train labels: a rung using them is supervised                     # only to reproduce M1_notes_maxcode; not selectable in designs
@@ -145,7 +151,9 @@ layers_build <- function(cfg, root, ct, train = NULL) {
     pick <- function(col) { d <- merge(base, e[, .(code, v = get(col))], by = "code", all.x = TRUE); d[is.na(v), v := ""]; d[, .(code, div, text = v)] }
     out$llm_keywords <- .layer("llm_keywords", "llm_keywords", key, pick("keywords_text"), src, cost)
     out$llm_typical  <- .layer("llm_typical", "llm_typical", key, pick("typical_descriptions_text"), src, cost)
-    if ("excluded_text" %in% names(e)) out$llm_excluded <- .layer("llm_excluded", "llm_excluded", key, pick("excluded_text"), src, cost)
+    if ("excluded_codes_text" %in% names(e)) {           # v0.3+: the codes only, as a neighbour map; the texts are not used
+      out$llm_neighbours <- .layer("llm_neighbours", "neighbour_map", key, unique(pick("excluded_codes_text"), by = "code"), src, cost)
+    } else if ("excluded_text" %in% names(e)) out$llm_excluded <- .layer("llm_excluded", "llm_excluded", key, pick("excluded_text"), src, cost)
   }
   out <- c(out, human_layers(cfg, root, ct))
   # data terms: only from a train core the caller passes (the harness's own, or layer_train_core() for Apply layers)
@@ -163,6 +171,19 @@ layer_load_stored <- function(cfg, root, id, version = NULL) {
   x
 }
 
+# the neighbour map as pairs (code, neighbour, class, neighbour_class); only a SEEN layer (the seen lock); codes outside
+# the layer's own code set and self-references are dropped. NULL when the project has no neighbour map.
+layer_neighbour_map <- function(cfg, layers = cfg$.layers, id = "llm_neighbours") {
+  L <- layers[[id]]; if (is.null(L)) return(NULL)
+  if (!identical(L$kind, "neighbour_map")) stop("LAYER: '", id, "' is not a neighbour map", call. = FALSE)
+  if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id, L$version_label %||% "not stored"), call. = FALSE)
+  x <- L$content[nzchar(text)]; nb <- strsplit(x$text, ";", fixed = TRUE)
+  d <- data.table(code = rep(x$code, lengths(nb)), neighbour = trimws(unlist(nb)))
+  dv <- unique(L$content[, .(code, div)])
+  d <- unique(d[nzchar(neighbour) & neighbour != code & neighbour %in% dv$code])
+  d[, `:=`(class = dv$div[match(code, dv$code)], neighbour_class = dv$div[match(neighbour, dv$code)])][]
+}
+
 # ---- composing class texts for a rung --------------------------------------------------------------------------
 # Returns the table the cosine methods read: one_vector -> (code = class, n_codes, text_<key>), as build_class_text's
 # division table; max_over_codes -> (code, div, text_<key>) in the code-title order. Every used layer must be SEEN.
@@ -174,6 +195,7 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
     if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
     if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id,
                                       L$version_label %||% "not stored"), call. = FALSE)
+    if (L$kind %in% LAYER_STRUCTURAL) stop("LAYER: '", id, "' is a neighbour map (codes), never class text", call. = FALSE)
     if (identical(L$kind, "synthetic")) stop("SYNTHETIC: layer '", id, "' is unusable until coder review (task 12); synthetic examples are training documents, never class text", call. = FALSE)
     if (L$kind %in% LAYER_NEGATIVE && !(as.numeric(spec$layer_weights[[id]] %||% 1) < 1))
       stop("LAYER: negative evidence '", id, "' is never positive text (only with an explicit layer weight < 1)", call. = FALSE)
@@ -332,6 +354,7 @@ layer_term_overlap <- function(cfg, x, by = c("div", "code")) {
   d[order(-n_classes, term, method = "radix")][]
 }
 layer_inspect <- function(cfg, x, L = list(), n_examples = 20L) {
+  if (x$kind %in% LAYER_STRUCTURAL) return(.inspect_neighbour_map(cfg, x, L, n_examples))
   loc <- proj_text_locale(cfg); txt <- x$content$text; ok <- !is.na(txt) & nzchar(trimws(txt))
   chk <- list(codes = nrow(x$content), empty = sum(!ok))
   # language of the layer text (same honest rule as the health check: a confusable top language is "uncertain")
@@ -369,6 +392,24 @@ layer_inspect <- function(cfg, x, L = list(), n_examples = 20L) {
   ex_tab <- data.table(code = x$content$code[k], before = if (!is.null(ti)) ti$content$text[match(x$content$code[k], ti$content$code)] else NA_character_,
                        after = txt[k])
   list(checks = chk, examples = ex_tab)
+}
+
+# a neighbour map: codes, not text -- checks on the pairs (unknown codes, self-references, symmetry, within / across
+# classes) and examples with the neighbours' titles
+.inspect_neighbour_map <- function(cfg, x, L, n_examples) {
+  ct <- x$content; ok <- nzchar(ct$text); nb <- strsplit(ct$text, ";", fixed = TRUE); nb <- lapply(nb, trimws)
+  d <- data.table(code = rep(ct$code, lengths(nb)), nb = unlist(nb))[nzchar(nb)]
+  known <- d$nb %in% ct$code; d2 <- unique(d[known & nb != code])
+  key <- paste(d2$code, d2$nb); rev <- paste(d2$nb, d2$code)
+  dv <- ct$div[match(d2$nb, ct$code)]; own <- ct$div[match(d2$code, ct$code)]
+  n <- lengths(nb)
+  chk <- list(codes = nrow(ct), empty = sum(!ok), pairs = nrow(d2), unknown_codes = sum(!known), self_references = sum(d$nb == d$code),
+              neighbours_per_code = as.list(stats::quantile(n[ok], c(0, .5, .9, 1), names = FALSE)), symmetric_share = round(mean(rev %in% key), 4),
+              same_class_share = round(mean(dv == own), 4))
+  ti <- L[[paste0("titles.", x$key)]]; tt <- function(cc) if (is.null(ti)) cc else paste(sprintf("%s %s", cc, ti$content$text[match(cc, ti$content$code)]), collapse = "; ")
+  set.seed(1L); k <- sample.int(nrow(ct), min(n_examples, nrow(ct)))
+  list(checks = chk, examples = data.table(code = ct$code[k], before = if (!is.null(ti)) ti$content$text[match(ct$code[k], ti$content$code)] else NA_character_,
+                                           after = vapply(nb[k], tt, "")))
 }
 
 # ---- rungs as registered methods (ids stay) -----------------------------------------------------------------------

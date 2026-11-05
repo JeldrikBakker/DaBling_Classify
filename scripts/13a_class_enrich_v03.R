@@ -8,6 +8,8 @@
 #       data/processed/<project>/class_enrich_v0.3.parquet and the run record runs/class_enrich_v03/<project>_<ts>/
 #   ... --apply                    after the project config points paths.class_enrich at the v0.3 file: stores the new
 #       layer versions (unseen) and writes the 20 inspection examples per layer to docs/
+#   --prompt class_enrich_v0.4     the v0.4 prompt (task 13 part 0b: defined, NOT run; a run needs its own permission);
+#       writes class_enrich_v0.4.parquet; --apply then expects the config to point at that file
 # The Ollama v0.1/v0.2 path (scripts/03_class_enrich.R) is unchanged.
 args <- commandArgs(trailingOnly = TRUE)
 opt <- function(k, d = NULL) { i <- match(k, args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
@@ -20,13 +22,14 @@ LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))
 cfg$llm <- modifyList(cfg$llm, list(provider = provider, model = model, max_tokens = 800L, seed = 1L,
                                     price_per_mtok = LIST_PRICE[[model]] %||% list(input = NA_real_, output = NA_real_)))
 if (provider == "openai") cfg$llm[["openai"]] <- modifyList(cfg$llm[["openai"]] %||% list(), list(api_key_env = "OPENAI_API_KEY"))
-pc <- llm_resolve(cfg); proj <- project_name(cfg)
+pc <- llm_resolve(cfg); proj <- project_name(cfg); prompt_id <- opt("--prompt", CLASS_ENRICH_V3)
 
 if ("--apply" %in% args) {
   cfg0 <- load_config(path = cfg_path, root = root)
-  if (!grepl("class_enrich_v0.3", cfg0$paths$class_enrich %||% "", fixed = TRUE)) stop("--apply: paths.class_enrich in ", cfg_path, " does not point at the v0.3 file", call. = FALSE)
+  if (!grepl(prompt_id, cfg0$paths$class_enrich %||% "", fixed = TRUE)) stop("--apply: paths.class_enrich in ", cfg_path, " does not point at the ", prompt_id, " file", call. = FALSE)
   w <- layers_write_project(cfg0, root)
-  ids <- c("llm_keywords", "llm_typical", "llm_excluded"); md <- c(sprintf("# Task 13 part 0 — inspection examples of the %s LLM layers (class_enrich_v0.3)", proj), "",
+  ids <- intersect(c("llm_keywords", "llm_typical", "llm_neighbours", "llm_excluded"), names(w))   # v0.3+ gives a neighbour map, not llm_excluded (part 0b)
+  md <- c(sprintf("# Task 13 — inspection examples of the %s LLM layers (%s)", proj, prompt_id), "",
     "Twenty examples per layer (`set.seed(1)` sample, as stored in each manifest) and the automated checks. A layer enters a run only after it is marked seen. Generated from the manifests by `scripts/13a_class_enrich_v03.R --apply`; nothing here was edited by hand.", "")
   e <- as.data.table(arrow::read_parquet(proj_path(root, cfg0$paths$class_enrich)))
   for (id in ids) { m <- w[[id]]; ck <- m$inspection$checks; ex <- as.data.table(m$inspection$examples)   # a table in memory, a list of columns when read back
@@ -40,23 +43,23 @@ if ("--apply" %in% args) {
       if (id == "llm_excluded") after <- sprintf("%s  ⟶ codes: %s", after, e$excluded_codes_text[match(ex$code[i], e$code)])
       md <- c(md, sprintf("| %d | %s | %s | %s |", i, ex$code[i], gsub("\\|", "/", ex$before[i]), gsub("\\|", "/", after))) }
     md <- c(md, "") }
-  out <- file.path(root, "docs", sprintf("task13_part0_%s_layer_examples.md", proj)); writeLines(md, out)
+  out <- file.path(root, "docs", if (identical(prompt_id, CLASS_ENRICH_V3)) sprintf("task13_part0_%s_layer_examples.md", proj) else sprintf("task13_%s_%s_layer_examples.md", proj, prompt_id)); writeLines(md, out)
   for (id in ids) cat(sprintf("stored: %s v%s (seen = %s)\n", id, w[[id]]$version, isTRUE(w[[id]]$inspection$seen)))
   cat("examples:", out, "\n"); quit(save = "no")
 }
 
-pl <- class_enrich_v3_plan(cfg, root, pc); est <- class_enrich_v3_estimate(pl, pc)
+pl <- class_enrich_v3_plan(cfg, root, pc, prompt = prompt_id); est <- class_enrich_v3_estimate(pl, pc)
 cat(sprintf("%s: %d codes | estimate: %d cached, %d fresh calls, ~%d input + %d output tokens with %s/%s, list price $%.3f | neighbours per code median %s, max %d\n",
             proj, est$codes, est$cached, est$calls, est$tokens_in, est$tokens_out, pc$provider, pc$model, est$cost_usd, est$neighbours_median, est$neighbours_max))
 ts <- format(Sys.time(), "%Y%m%d_%H%M%S"); od <- file.path(root, "runs", "class_enrich_v03", sprintf("%s_%s", proj, ts)); dir.create(od, recursive = TRUE)
 writeLines(c(pl$system[1], "----", pl$user[1]), file.path(od, "example_prompt.txt"))
-jsonlite::write_json(list(estimate = est, prompt = CLASS_ENRICH_V3, run = "--run" %in% args), file.path(od, "estimate.json"), auto_unbox = TRUE, pretty = TRUE)
+jsonlite::write_json(list(estimate = est, prompt = prompt_id, run = "--run" %in% args), file.path(od, "estimate.json"), auto_unbox = TRUE, pretty = TRUE)
 if (!"--run" %in% args) { cat("estimate only (0 calls); --run --max-calls <n> to call; example prompt:", file.path(od, "example_prompt.txt"), "\n"); quit(save = "no") }
 if (est$calls > max_calls) stop(sprintf("estimate %d calls exceeds --max-calls %d: not started", est$calls, max_calls), call. = FALSE)
 if (provider != "ollama" && !isTRUE(llm_key_status(pc)$found)) stop("no API key in the environment", call. = FALSE)
 
 r <- class_enrich_v3_run(cfg, root, pl, max_calls, pc, log_file = file.path(od, "calls.jsonl")); k <- r$cost   # written per call, also if stopped
-f <- file.path(root, "data", "processed", proj, "class_enrich_v0.3.parquet"); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+f <- file.path(root, "data", "processed", proj, paste0(prompt_id, ".parquet")); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
 arrow::write_parquet(r$result, f)
 k$output <- sub(paste0("^", root, "/"), "", f); k$output_sha256 <- digest::digest(file = f, algo = "sha256")
 jsonlite::write_json(k, file.path(od, "cost.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)

@@ -78,14 +78,46 @@ test_that("v0.3: refused for a project that does not allow an external provider 
   expect_equal(fk$n(), 0L)
 })
 
-test_that("v0.3 output becomes the llm layers (keywords, typical, excluded) with the enrichment's model and prompt as source", {
+test_that("v0.3 output becomes the llm layers (keywords, typical, neighbour map) with the enrichment's model and prompt as source", {
   s <- .ce_setup(); cd <- tempfile("ce"); pl <- class_enrich_v3_plan(s$cfg, s$p$root, s$pcfg, cache_dir = cd)
   r <- class_enrich_v3_run(s$cfg, s$p$root, pl, 100L, s$pcfg, chat = .ce_fake(s$pcfg)$chat, cache_dir = cd)
   f <- file.path(s$p$root, "class_enrich_v0.3.parquet"); arrow::write_parquet(r$result, f)
   cfg <- s$cfg; cfg$paths$class_enrich <- "class_enrich_v0.3.parquet"; cfg$classification$enrich_model <- "openai:fake-model"; cfg$classification$enrich_prompt <- CLASS_ENRICH_V3
   L <- layers_build(cfg, s$p$root, build_class_text(cfg, train_path = file.path(s$p$root, "train.parquet"), out_path = tempfile(fileext = ".parquet")))
-  expect_true(all(c("llm_keywords", "llm_typical", "llm_excluded") %in% names(L)))
+  expect_true(all(c("llm_keywords", "llm_typical", "llm_neighbours") %in% names(L)))
+  expect_false("llm_excluded" %in% names(L))                                   # part 0b: the exclusion texts are not used
   expect_identical(L$llm_keywords$source$model, "openai:fake-model"); expect_identical(L$llm_keywords$source$prompt, "class_enrich_v0.3")
   k <- L$llm_keywords$content[code %in% r$result$code]; expect_true(all(grepl("^kw ", k$text)))
-  expect_true(all(nzchar(L$llm_excluded$content[code %in% r$result$code]$text)))
+  nm <- L$llm_neighbours; expect_identical(nm$kind, "neighbour_map"); expect_false(anyDuplicated(nm$content$code) > 0L)
+  expect_identical(nm$content$text[match(r$result$code, nm$content$code)], r$result$excluded_codes_text)   # codes only, no text
+  # never class text; the map is read only through the seen lock
+  cfg$.layers <- L; L$titles.en$seen <- TRUE
+  expect_error(layer_compose(cfg, list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_neighbours")), layers = c(L, list(titles.en = within(L[[1]], seen <- TRUE)))), "LAYER")
+  expect_error(layer_neighbour_map(cfg, L), "LAYER LOCK")
+  L$llm_neighbours$seen <- TRUE; pr <- layer_neighbour_map(cfg, L)
+  expect_true(all(c("code", "neighbour", "class", "neighbour_class") %in% names(pr))); expect_false(any(pr$code == pr$neighbour))
+  expect_true(all(pr$neighbour %in% nm$content$code)); expect_gt(nrow(pr), 0L)
+  ins <- layer_inspect(cfg, nm, L); expect_equal(ins$checks$unknown_codes, 0L); expect_equal(ins$checks$self_references, 0L)
+  expect_true(all(c("pairs", "symmetric_share", "same_class_share", "neighbours_per_code") %in% names(ins$checks))); expect_equal(nrow(ins$examples), min(20L, nrow(nm$content)))
+})
+
+test_that("v0.4 (defined, not run): no number in the keyword instruction; exclusions are codes only, zero or more, restricted to the neighbours", {
+  s <- .ce_setup(); pl <- class_enrich_v3_plan(s$cfg, s$p$root, s$pcfg, cache_dir = tempfile("ce"), prompt = CLASS_ENRICH_V4)
+  expect_identical(attr(pl, "prompt_id"), "class_enrich_v0.4")
+  kw_line <- grep('"keywords":', strsplit(pl$system[1], "\n")[[1]], value = TRUE, fixed = TRUE)
+  expect_length(kw_line, 1L); expect_false(grepl("[0-9]", kw_line)); expect_true(grepl("run out", kw_line, fixed = TRUE))
+  pl3 <- class_enrich_v3_plan(s$cfg, s$p$root, s$pcfg, cache_dir = tempfile("ce")); expect_false(any(pl$ckey %in% pl3$ckey))   # its own cache keys
+  sc <- class_enrich_v3_schema(c("a", "b"), CLASS_ENRICH_V4); expect_identical(sc$properties$excluded$items$type, "string")
+  ok <- list(keywords = list("x"), typical_descriptions = list("y"))
+  expect_true(is.na(.class_enrich_v3_valid(c(ok, list(excluded = list())), c("a", "b"), CLASS_ENRICH_V4)))          # empty allowed
+  expect_true(is.na(.class_enrich_v3_valid(c(ok, list(excluded = list("a"))), c("a", "b"), CLASS_ENRICH_V4)))
+  expect_match(.class_enrich_v3_valid(c(ok, list(excluded = list("z"))), c("a", "b"), CLASS_ENRICH_V4), "outside")
+  expect_identical(.class_enrich_v3_valid(c(ok, list(excluded = list())), c("a", "b")), "no exclusion")                # v0.3 unchanged
+  n <- 0L; fk <- function(sy, u, scm) { n <<- n + 1L; nb <- unlist(scm$properties$excluded$items$enum)
+    llm_record(s$pcfg, 200L, as.character(jsonlite::toJSON(list(keywords = c("k1", "k2"), typical_descriptions = c("a.", "b.", "c."), excluded = if (n %% 2L) list() else list(nb[1])), auto_unbox = TRUE)),
+               model_id = "fake-model", fingerprint = "fp", prompt_tokens = 10L, completion_tokens = 5L, duration_s = 0) }
+  cd <- tempfile("ce"); pl <- class_enrich_v3_plan(s$cfg, s$p$root, s$pcfg, cache_dir = cd, prompt = CLASS_ENRICH_V4)
+  r <- class_enrich_v3_run(s$cfg, s$p$root, pl, 100L, s$pcfg, chat = fk, cache_dir = cd)
+  expect_equal(r$cost$failures, 0L); expect_identical(r$cost$prompt, "class_enrich_v0.4"); expect_true(all(r$result$excluded_text == ""))
+  expect_true(all(r$result$excluded_codes_text[r$result$n_excluded > 0L] %in% unlist(pl$neighbours)))
 })

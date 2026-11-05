@@ -659,6 +659,7 @@
   "kind_llm_keywords": "LLM keywords",
   "kind_llm_typical": "LLM typical descriptions",
   "kind_llm_excluded": "LLM excluded (negative)",
+  "kind_neighbour_map": "Neighbour map (codes)",
   "kind_embeddings": "LLM embeddings",
   "kind_human": "Human additions",
   "kind_synthetic": "Synthetic examples",
