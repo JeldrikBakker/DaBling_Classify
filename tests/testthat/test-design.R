@@ -67,10 +67,12 @@ test_that("declarations per step: learns, fit split, tuning metric, LLM calls, a
   expect_true(all(vapply(DESIGN_BLOCKS, `[[`, "", "kind") %in% DESIGN_KINDS))
   d <- design_declare(design_parse_row("register -> logreg -> RAG (< 0.8)", "production"))$steps
   expect_identical(d$block, c("register", "logreg", "rag")); expect_identical(d$fit_on, c("train", "train", "-")); expect_identical(d$tunes_on_dev, c(NA, "top1", NA))
-  expect_match(d$llm_calls_per_record[3], "^<= 1 \\(only the records below 0.8"); expect_identical(d$available, c(FALSE, TRUE, FALSE)); expect_match(d$built_in[3], "planned \\(13C\\)")
+  expect_match(d$llm_calls_per_record[3], "^<= 1 \\(only the records below 0.8"); expect_identical(d$available, c(TRUE, TRUE, FALSE)); expect_match(d$built_in[3], "planned \\(13C\\)")
   expect_identical(d$condition, c("", "not found (implicit)", "< 0.8"))
   s <- design_declare(design_parse_row("logreg + fastText -> stack"), objective = "macro_f1")
-  expect_match(s$steps[block == "stack"]$fit_on, "^dev"); expect_identical(s$steps[block == "stack"]$tunes_on_dev, "macro_f1")
+  expect_match(s$steps[block == "stack"]$fit_on, "^dev"); expect_true(is.na(s$steps[block == "stack"]$tunes_on_dev))   # part B: stack has no tuning step
+  expect_identical(s$steps[block == "logreg"]$tunes_on_dev, "macro_f1")                                                   # part B: the objective by default
+  expect_match(s$errors, "'fasttext' cannot tune on it \\(declared: it tunes on top1")
   expect_match(design_declare(design_parse_row("logreg + kNN -> ensemble_select"))$steps[block == "ensemble_select"]$fit_on, "out-of-fold")
   r <- design_declare(design_parse_row("logreg + fastText -> rerank(llm)"))$steps; expect_identical(r[block == "rerank"]$fit_on, "-"); expect_identical(r[block == "rerank"]$llm_max, 1)
   m <- design_declare(design_parse_row("stemming -> tf-idf(max over codes)"))
@@ -81,8 +83,12 @@ test_that("declarations per step: learns, fit split, tuning metric, LLM calls, a
 test_that("one objective metric per design: a tuning step on another metric is an error (AMLB)", {
   p <- fixture_project()
   expect_true(design_new(p$cfg, p$root, "obj", "logreg\nmajority", objective = "top1")$ok)
-  d <- design_new(p$cfg, p$root, "obj", "logreg\nmajority", objective = "macro_f1"); expect_false(d$ok)
-  expect_match(d$errors, "row 1 \\(logreg\\): objective 'macro_f1', but 'logreg' tunes on dev top1")
+  # part B (reviewer 2026-11-05): a tuning step takes the objective; refused only where a block cannot tune on it
+  expect_true(design_new(p$cfg, p$root, "obj", "logreg\nmajority", objective = "macro_f1")$ok)
+  d <- design_new(p$cfg, p$root, "obj", "fastText\nmajority", objective = "macro_f1"); expect_false(d$ok)
+  expect_match(d$errors, "row 1 \\(fastText\\): objective 'macro_f1': 'fasttext' cannot tune on it")
+  expect_match(design_new(p$cfg, p$root, "obj", "logreg(tune = top1)", objective = "macro_f1")$errors, "is set to tune on top1")
+  expect_match(design_new(p$cfg, p$root, "obj", "logreg", objective = "coverage95")$errors, "'logreg' cannot tune on it")
   expect_true(design_new(p$cfg, p$root, "obj", "majority\ntf-idf", objective = "coverage95")$ok)          # no tuning step
   expect_error(design_new(p$cfg, p$root, "obj", "majority", objective = "accuracy"), "objective metric is one of")
 })
@@ -119,7 +125,7 @@ test_that("design files: written before the run, versioned, never overwritten, h
   b <- design_load(f1); expect_equal(length(b$rows), 11L); expect_identical(b$rows[[3]]$resolves_to, "M3_fasttext"); expect_identical(b$objective, "top1")
   d2 <- design_new(p$cfg, p$root, "nor_deliv", paste(txt, "logreg + fastText -> vote", sep = "\n")); expect_true(d2$ok)
   f2 <- design_save(d2, p$cfg, p$root); expect_match(basename(f2), "_v2\\.yml$"); expect_identical(design_load(f1)$content_sha256, b$content_sha256)   # v1 untouched
-  expect_false(d2$rows[[12]]$runnable)                                                                                # vote: planned (13B)
+  expect_true(d2$rows[[12]]$runnable); expect_true(is.na(d2$rows[[12]]$resolves_to))                                  # vote: built in part B, a composed row
   Sys.chmod(f1, "0644"); x <- readLines(f1); x[grep("^objective:", x)] <- "objective: macro_f1"; writeLines(x, f1)
   expect_error(design_load(f1), "differs from its content hash")
   bad <- design_new(p$cfg, p$root, "bad", "logreg + fastText"); expect_false(bad$ok); expect_error(design_save(bad, p$cfg, p$root), "not saved")

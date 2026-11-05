@@ -101,7 +101,9 @@ hier_weights <- function(preset, L, custom = NULL) {
 # ---- building layer contents (in memory; deterministic) ---------------------------------------------------------
 # ct: build_class_text() result (code-level titles in ct$class_codes, in the engine's code order)
 .layer <- function(id, kind, key, content, source, cost = NULL, declares = list(files = "layers.R", packages = "data.table")) {
-  content <- as.data.table(content)[, .(code = as.character(code), div = as.character(div), text = as.character(text))]
+  cn <- as.data.table(content)
+  content <- cn[, .(code = as.character(code), div = as.character(div), text = as.character(text))]
+  if (identical(kind, "neighbour_map") && "basis" %in% names(cn)) content[, basis := as.character(cn$basis)]   # notes / derived (task 13 part B)
   list(id = id, kind = kind, key = key, content = content, source = source,
        cost = cost %||% list(calls = 0L, tokens = 0L, seconds = 0, cache_share = NA_real_, failures = 0L),
        weight = 1, declares = declares, content_sha256 = .content_hash(content))
@@ -139,6 +141,11 @@ layers_build <- function(cfg, root, ct, train = NULL) {
     # for 623 codes); the notes are a function of the code, so the duplicates carry nothing (negative evidence is matched by code)
     out$notes_excludes <- .layer("notes_excludes", "notes_excludes", key, unique(cn[, .(code, div, text = notes_excl)], by = "code"), src,
                                  declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
+    # task 13 part B (reviewer 2026-11-05): the codes the excludes NAME ("... grupperes under 85.1") are the official easily
+    # confused codes -> a neighbour map, 0 calls; codes without such a reference get their hierarchy siblings, labelled derived
+    nn <- notes_neighbour_content(unique(cn[, .(code, div, text = notes_excl)], by = "code"))
+    out$notes_neighbours <- .layer("notes_neighbours", "neighbour_map", key, nn, modifyList(src, list(rule = "codes named in the excludes notes (a reference to a higher level = the codes under it); hierarchy siblings (same parent) for codes without, basis 'derived'")),
+                                   declares = list(files = c("layers.R", "klass_notes.R"), packages = c("data.table", "jsonlite")))
   }
   ep <- proj_path(root, cfg$paths$class_enrich %||% "")
   if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) {
@@ -171,6 +178,23 @@ layer_load_stored <- function(cfg, root, id, version = NULL) {
   x
 }
 
+# the neighbour map from the excludes notes: every code-like token of a code's excludes text that is a code of the
+# classification (or a higher level of it: then the codes under it) and not the code itself; basis "notes". A code whose
+# excludes name no other code gets its hierarchy siblings (the codes with the same parent = the code without its last
+# character), basis "derived". Project-agnostic: only the code set of the layer is used.
+notes_neighbour_content <- function(ex) {
+  ex <- as.data.table(ex); codes <- ex$code
+  under <- function(t) { if (t %in% codes) return(t); h <- codes[startsWith(codes, t) & substr(codes, nchar(t) + 1L, nchar(t) + 1L) %in% c(".", as.character(0:9))]; h }
+  refs <- lapply(seq_len(nrow(ex)), function(i) { tx <- ex$text[i] %||% ""; if (is.na(tx) || !nzchar(tx)) return(character())
+    tk <- unique(regmatches(tx, gregexpr("(?<![0-9A-Za-z.])[0-9][0-9A-Za-z]*(?:\\.[0-9A-Za-z]+)*(?![0-9A-Za-z])", tx, perl = TRUE))[[1]])
+    setdiff(unique(unlist(lapply(tk, under))), ex$code[i]) })
+  parent <- function(cd) sub("\\.$", "", substr(cd, 1L, nchar(cd) - 1L))
+  sib <- lapply(codes, function(cd) { p <- parent(cd); if (!nzchar(p)) return(character()); setdiff(codes[parent(codes) == p], cd) })
+  has <- lengths(refs) > 0L
+  data.table(code = codes, div = ex$div, text = vapply(seq_along(codes), function(i) paste(if (has[i]) refs[[i]] else sib[[i]], collapse = ";"), ""),
+             basis = ifelse(has, "notes", ifelse(lengths(sib) > 0L, "derived", "none")))
+}
+
 # the neighbour map as pairs (code, neighbour, class, neighbour_class); only a SEEN layer (the seen lock); codes outside
 # the layer's own code set and self-references are dropped. NULL when the project has no neighbour map.
 layer_neighbour_map <- function(cfg, layers = cfg$.layers, id = "llm_neighbours") {
@@ -178,7 +202,7 @@ layer_neighbour_map <- function(cfg, layers = cfg$.layers, id = "llm_neighbours"
   if (!identical(L$kind, "neighbour_map")) stop("LAYER: '", id, "' is not a neighbour map", call. = FALSE)
   if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id, L$version_label %||% "not stored"), call. = FALSE)
   x <- L$content[nzchar(text)]; nb <- strsplit(x$text, ";", fixed = TRUE)
-  d <- data.table(code = rep(x$code, lengths(nb)), neighbour = trimws(unlist(nb)))
+  d <- data.table(code = rep(x$code, lengths(nb)), neighbour = trimws(unlist(nb)), basis = rep(x$basis %||% rep("llm", nrow(x)), lengths(nb)))
   dv <- unique(L$content[, .(code, div)])
   d <- unique(d[nzchar(neighbour) & neighbour != code & neighbour %in% dv$code])
   d[, `:=`(class = dv$div[match(code, dv$code)], neighbour_class = dv$div[match(neighbour, dv$code)])][]
@@ -312,11 +336,12 @@ layers_attach <- function(cfg, root, layers, strict = FALSE, inherit = FALSE) {
 
 # write the layers of a project as stored versions (Apply layers): a content that equals the latest version is not
 # written again; a different content becomes the next version (never overwritten), unseen until inspected
-layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible(), data_terms = proj_labelled(cfg), extra = list()) {
+# only: the ids to write (the others are built for the inspection context only; task 13 part B writes one new layer)
+layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible(), data_terms = proj_labelled(cfg), extra = list(), only = NULL) {
   ct <- ct %||% build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
   train <- if (isTRUE(data_terms)) { progress("train core"); layer_train_core(cfg, root) } else NULL
   L <- c(layers_build(cfg, root, ct, train = train), extra); dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
-  for (id in names(L)) { progress(id); x <- L[[id]]; vs <- layer_versions(cfg, root, id)
+  for (id in if (is.null(only)) names(L) else intersect(names(L), only)) { progress(id); x <- L[[id]]; vs <- layer_versions(cfg, root, id)
     if (length(vs) && identical(vs[[length(vs)]]$content_sha256, x$content_sha256)) { out[[id]] <- vs[[length(vs)]]; next }
     v <- if (length(vs)) max(vapply(vs, function(m) as.integer(m$version), 0L)) + 1L else 1L
     d <- file.path(layers_dir(cfg, root), sprintf("%s_v%d", id, v)); dir.create(d)

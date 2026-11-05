@@ -61,9 +61,14 @@ fit_m0b <- function(train_docs, train_labels, class_text, cfg) {
   } else seq_along(y)
   X_sub <- X_tr[idx, ]; y_sub <- y[idx]
   t1 <- proc.time()[["elapsed"]]
+  # task 13 part B: the tuning metric is the design's objective (cfg$.tune_metric; default top1 = the dev accuracy, the
+  # historical rule, unchanged); macro_f1 = the unweighted mean F1 over the valid classes on dev
+  tm <- cfg$.tune_metric %||% "top1"
+  if (!tm %in% M0B_TUNES) stop(sprintf("TUNE: logreg tunes its cost on %s, not on '%s'", paste(M0B_TUNES, collapse = " / "), tm), call. = FALSE)
   dev_acc <- vapply(grid, function(C) {
     m <- LiblineaR(data = X_sub, target = y_sub, type = 0L, cost = C, bias = 1)
-    mean(predict(m, X_dev)$predictions == tune$labels)
+    pr <- as.character(predict(m, X_dev)$predictions)
+    if (identical(tm, "top1")) mean(pr == tune$labels) else .macro_f1_vec(pr, tune$labels, cfg$.valid_div %||% unique(tune$labels))
   }, numeric(1))
   best_C <- grid[which.max(dev_acc)]
   tune_seconds <- proc.time()[["elapsed"]] - t1
@@ -73,7 +78,7 @@ fit_m0b <- function(train_docs, train_labels, class_text, cfg) {
   fit_seconds <- proc.time()[["elapsed"]] - t2
 
   list(vectorizer = vz$vectorizer, tfidf = tfidf, tok = tok, model = model, classes = levels(y),
-       best_cost = best_C, cost_grid = grid, dev_accuracy = dev_acc,
+       best_cost = best_C, cost_grid = grid, dev_accuracy = dev_acc, tune_metric = tm,
        tune_n = length(idx), vocab_size = nrow(vz$vocab), n_train = nrow(train_docs),
        timings = list(vectorize = vec_seconds, tune = tune_seconds, fit = fit_seconds))
 }
@@ -94,3 +99,11 @@ predict_m0b <- function(model, docs, top_k = 10L) {
 register_method("M0b_tfidf_logreg", "Logistic regression on TF-IDF",
                 fit_m0b, predict_m0b, needs_labels = TRUE, needs_llm = FALSE)
 declare_methods("M0b_tfidf_logreg", files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "LiblineaR", "SparseM", "stringi"))
+
+# task 13 part B: the metrics logreg can tune its cost on (declared in R/design.R); coverage95 needs a calibration of every
+# grid point and is not offered
+M0B_TUNES <- c("top1", "macro_f1")
+.macro_f1_vec <- function(pred, truth, classes) {
+  f <- vapply(classes, function(k) { tp <- sum(pred == k & truth == k); fp <- sum(pred == k & truth != k); fn <- sum(pred != k & truth == k)
+    if (tp == 0) 0 else 2 * tp / (2 * tp + fp + fn) }, numeric(1)); mean(f)
+}

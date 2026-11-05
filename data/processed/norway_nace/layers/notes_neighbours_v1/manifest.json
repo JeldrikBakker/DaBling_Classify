@@ -1,0 +1,153 @@
+{
+  "id": "notes_neighbours",
+  "kind": "neighbour_map",
+  "key": "nb",
+  "version": 1,
+  "created": "2026-11-05 20:51:46",
+  "source": {
+    "type": "klass notes",
+    "file": "data/raw/klass/sn2025_v3218_nb.json",
+    "sha256": "9290858861d6f9dad4ab4cadc039c3f4b98dccb38ab2bf823a9564d11849febd",
+    "rule": "codes named in the excludes notes (a reference to a higher level = the codes under it); hierarchy siblings (same parent) for codes without, basis 'derived'"
+  },
+  "cost": {
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "cache_share": "NA",
+    "failures": 0
+  },
+  "weight": 1,
+  "declares": {
+    "files": ["layers.R", "klass_notes.R"],
+    "packages": ["data.table", "jsonlite"]
+  },
+  "content_sha256": "f8008812ead50cda824fc48870d5a0c687a7f3f74cfa2d22f34defceea44e6a3",
+  "n_codes": 623,
+  "legacy": false,
+  "negative": false,
+  "review": null,
+  "inspection": {
+    "checks": {
+      "codes": 623,
+      "empty": 8,
+      "pairs": 3458,
+      "unknown_codes": 0,
+      "self_references": 0,
+      "neighbours_per_code": [
+        1,
+        4,
+        10,
+        108
+      ],
+      "symmetric_share": 0.2383,
+      "same_class_share": 0.3334
+    },
+    "examples": [
+      {
+        "code": "20.20",
+        "before": "Produksjon av plantevern-, skadedyr- og desinfeksjonsmidler og andre landbrukskjemiske produkter",
+        "after": "20.15 Produksjon av gjødsel og nitrogenforbindelser"
+      },
+      {
+        "code": "75.00",
+        "before": "Veterinærtjenester",
+        "after": "01.62 Tjenester tilknyttet husdyrhold; 71.20 Teknisk prøving og analyse; 72.10 Forskning og eksperimentell utvikling innenfor naturvitenskap og teknikk; 96.99 Andre personlige tjenester ikke nevnt annet sted"
+      },
+      {
+        "code": "64.32",
+        "before": "Andre egeninvesteringsselskaper",
+        "after": "64.31 Alternative investeringsfond (aif) som ikke er verdipapirfond"
+      },
+      {
+        "code": "42.91",
+        "before": "Bygging av havne- og damanlegg",
+        "after": "42.21 Bygging av vann- og kloakkanlegg; 42.22 Bygging av anlegg for elektrisitet og telekommunikasjon på land; 71.12 Annen teknisk konsulentvirksomhet"
+      },
+      {
+        "code": "33.19",
+        "before": "Reparasjon og vedlikehold av annet utstyr",
+        "after": "95.24 Reparasjon og vedlikehold av møbler og boliginnredning; 95.29 Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted"
+      },
+      {
+        "code": "25.51",
+        "before": "Overflatebehandling av metaller",
+        "after": "01.62 Tjenester tilknyttet husdyrhold; 18.12 Trykking ellers; 22.25 Bearbeiding og etterbehandling av plastprodukter; 24.41 Produksjon av edelmetaller; 25.52 Varmebehandling av metaller; 43.34 Maler- og glassarbeid; 95.29 Reparasjon og vedlikehold av andre husholdningsvarer og varer til personlig bruk ikke nevnt annet sted"
+      },
+      {
+        "code": "43.24",
+        "before": "Annet installasjonsarbeid",
+        "after": "33.20 Installasjon av industrimaskiner og -utstyr"
+      },
+      {
+        "code": "93.29",
+        "before": "Fritidsvirksomhet ellers",
+        "after": "49.34 Passasjertransport med kabelbaner og skiheiser; 50.10 Kysttrafikk med passasjerer ikke nevnt annet sted; 50.30 Passasjertransport på elver og innsjøer; 55.30 Drift av campingplasser; 56.12 Drift av mobile serveringssteder; 80.01 Etterforskningstjenester og private vakttjenester; 82.30 Kongress-, messe- og utstillingsvirksomhet; 90.20 Utøvende kunstnerisk virksomhet og underholdningsvirksomhet innenfor scenekunst; 90.31 Drift av lokaler tilknyttet kunstnerisk virksomhet og underholdningsvirksomhet; 90.39 Andre tjenester tilknyttet kunstnerisk virksomhet og underholdningsvirksomhet; 92.00 Lotteri- og gamblingvirksomhet; 93.11 Drift av idrettsanlegg; 93.12 Aktiviteter i idrettslag og -klubber; 93.21 Drift av fornøyelses- og temaparker"
+      },
+      {
+        "code": "35.16",
+        "before": "Lagring av elektrisitet",
+        "after": "35.11 Produksjon av elektrisitet fra ikke-fornybare kilder; 35.12 Produksjon av elektrisitet fra vannkraft"
+      },
+      {
+        "code": "71.20",
+        "before": "Teknisk prøving og analyse",
+        "after": "52.25 Logistikktjenester; 62.10 Dataprogrammeringstjenester; 62.20 Konsulentvirksomhet tilknyttet informasjonsteknologi og forvaltning og drift av it-systemer; 62.90 Andre tjenester tilknyttet informasjonsteknologi; 70.20 Bedriftsrådgivning og annen administrativ rådgivning; 72.10 Forskning og eksperimentell utvikling innenfor naturvitenskap og teknikk; 75.00 Veterinærtjenester; 86.10 Somatiske sykehustjenester; 86.21 Allmennlegetjenester; 86.22 Spesialiserte legetjenester, unntatt psykiatriske legetjenester; 86.23 Tannlegetjenester; 86.91 Medisinske laboratorietjenester og bildediagnostikk; 86.92 Luftambulansetransport med fly eller helikopter; 86.93 Psykolog- og psykoterapitjenester, unntatt legetjenester innenfor psykiatri; 86.94 Sykepleietjenester og andre helsetjenester i hjemmet; 86.95 Fysioterapi- og ergoterapitjenester; 86.96 Aktiviteter innenfor tradisjonell, komplementær og alternativ medisin; 86.97 Formidlingstjenester tilknyttet lege-, tannlegetjenester og andre helsetjenester; 86.99 Andre helsetjenester ellers"
+      },
+      {
+        "code": "46.23",
+        "before": "Engroshandel med levende dyr",
+        "after": "46.21 Engroshandel med korn, råtobakk, såvarer og fôrvarer; 46.22 Engroshandel med blomster og planter; 46.24 Engroshandel med huder, skinn og lær"
+      },
+      {
+        "code": "92.00",
+        "before": "Lotteri- og gamblingvirksomhet",
+        "after": "93.12 Aktiviteter i idrettslag og -klubber"
+      },
+      {
+        "code": "06.10",
+        "before": "Utvinning av råolje",
+        "after": "06.20 Utvinning av naturgass; 09.10 Andre tjenester tilknyttet utvinning av råolje og naturgass; 19.20 Produksjon av raffinerte petroleumsprodukter og fossile brenselsprodukter; 49.50 Rørtransport"
+      },
+      {
+        "code": "16.25",
+        "before": "Produksjon av dører og vinduer i tre",
+        "after": "16.21 Produksjon av finerplater og andre bygnings- og møbelplater av tre; 16.22 Produksjon av sammensatte parkettstaver; 16.23 Produksjon av andre bygningsartikler; 16.24 Produksjon av treemballasje; 16.26 Produksjon av fast brensel av vegetabilsk biomasse; 16.27 Etterbehandling av treprodukter; 16.28 Produksjon av andre trevarer og varer av kork, strå og flettematerialer"
+      },
+      {
+        "code": "68.12",
+        "before": "Utvikling og salg av byggeprosjekter",
+        "after": "41.00 Oppføring av bygninger; 43.34 Maler- og glassarbeid; 68.20 Utleie av egen eller leid fast eiendom; 71.11 Arkitektvirksomhet; 71.12 Annen teknisk konsulentvirksomhet"
+      },
+      {
+        "code": "47.55",
+        "before": "Detaljhandel med innredningsartikler ikke nevnt annet sted",
+        "after": "43.21 Elektrisk installasjonsarbeid; 47.52 Detaljhandel med jernvarer, byggevarer, fargevarer og glass; 47.53 Detaljhandel med tapet, gulvtepper og gulvbelegg; 47.69 Detaljhandel med kulturvarer ikke nevnt annet sted; 47.79 Detaljhandel med brukte varer"
+      },
+      {
+        "code": "94.91",
+        "before": "Aktiviteter i religiøse organisasjoner",
+        "after": "85.10 Førskoleundervisning og drift av barnehager; 85.20 Ordinær grunnskoleundervisning; 85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram; 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram; 85.33 Undervisning innenfor kort høyere yrkesfaglig utdanning; 85.40 Undervisning ved andre høgskoler; 85.51 Undervisning innenfor idrett og rekreasjon; 85.52 Annen undervisning innenfor kultur; 85.53 Annen trafikkskoleundervisning; 85.59 Annen undervisning ellers; 85.61 Formidlingstjenester tilknyttet kurs og veiledere; 85.69 Andre tjenester tilknyttet undervisning ikke nevnt annet sted; 86.10 Somatiske sykehustjenester; 86.21 Allmennlegetjenester; 86.22 Spesialiserte legetjenester, unntatt psykiatriske legetjenester; 86.23 Tannlegetjenester; 86.91 Medisinske laboratorietjenester og bildediagnostikk; 86.92 Luftambulansetransport med fly eller helikopter; 86.93 Psykolog- og psykoterapitjenester, unntatt legetjenester innenfor psykiatri; 86.94 Sykepleietjenester og andre helsetjenester i hjemmet; 86.95 Fysioterapi- og ergoterapitjenester; 86.96 Aktiviteter innenfor tradisjonell, komplementær og alternativ medisin; 86.97 Formidlingstjenester tilknyttet lege-, tannlegetjenester og andre helsetjenester; 86.99 Andre helsetjenester ellers; 87.10 Tjenester i avlastningsboliger/-institusjoner; 87.20 Omsorgstjenester i botilbud for personer med utviklingshemming eller med tilsvarende funksjonsnedsettelse; 87.30 Omsorgstjenester i botilbud for eldre eller personer med fysisk funksjonsnedsettelse; 87.91 Formidlingstjenester tilknyttet omsorgstjenester i botilbud; 87.99 Andre botilbud innenfor sosiale tjenester ikke nevnt annet sted; 88.10 Brukerstyrt personlig assistanse (bpa); 88.91 Dagaktivitetstilbud for barn; 88.99 Arbeidstrening og varig tilrettelagt arbeid"
+      },
+      {
+        "code": "46.18",
+        "before": "Agenturhandel med spesialisert vareutvalg ellers",
+        "after": "46.21 Engroshandel med korn, råtobakk, såvarer og fôrvarer; 46.22 Engroshandel med blomster og planter; 46.23 Engroshandel med levende dyr; 46.24 Engroshandel med huder, skinn og lær; 46.90 Uspesifisert engroshandel; 66.22 Forsikringsformidling; 68.31 Eiendomsmegling og andre formidlingstjenester for eiendom"
+      },
+      {
+        "code": "95.40",
+        "before": "Formidlingstjenester tilknyttet reparasjon og vedlikehold av datamaskiner, husholdningsvarer og varer til personlig bruk, og motorvogner og motorsykler",
+        "after": ""
+      },
+      {
+        "code": "85.52",
+        "before": "Annen undervisning innenfor kultur",
+        "after": "85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram; 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram; 85.33 Undervisning innenfor kort høyere yrkesfaglig utdanning; 85.40 Undervisning ved andre høgskoler; 85.59 Annen undervisning ellers; 88.99 Arbeidstrening og varig tilrettelagt arbeid"
+      }
+    ],
+    "seen": false,
+    "seen_by": null,
+    "seen_at": null,
+    "seen_basis": null
+  }
+}

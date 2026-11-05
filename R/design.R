@@ -52,28 +52,35 @@ DESIGN_BLOCKS <- list(
   layers          = .blk("layers", "layers", declares = list(files = "layers.R", packages = "data.table")),
   # methods
   majority        = .blk("method", c("majority", "majority class"), learns = "train", declares = list(files = "registry.R", packages = "data.table"), method = "M0a_majority"),
-  register        = .blk("method", c("register", "register lookup", "lookup"), learns = "train", available = FALSE, part = "13B",
-                         declares = list(files = "method_register.R", packages = c("data.table", "stringdist")), note = "exact / fuzzy over the reference set; (not found) for the rest"),
+  register        = .blk("method", c("register", "register lookup", "lookup"), learns = "train", part = "13B", method = NA_character_,
+                         declares = list(files = c("methods_b.R", "registry.R"), packages = "data.table"), note = "register(exact) / register(fuzzy) over the reference set; (not found) for the rest"),
   cosine          = .blk("method", c("cosine"), declares = list(files = c("method_tfidf_cosine.R", "layers.R"), packages = c("text2vec", "Matrix")), uses = c("class_text", "representation")),
-  bm25            = .blk("method", c("BM25", "bm25"), learns = "train", available = FALSE, part = "13B", declares = list(files = "method_bm25.R", packages = c("Matrix", "text2vec")), uses = "class_text"),
-  logreg          = .blk("method", c("logreg", "logistic regression"), learns = "train", tunes = "top1",
-                         declares = list(files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "glmnet")), method = "M0b_tfidf_logreg", note = "cost tuned on dev"),
-  fasttext        = .blk("method", c("fastText", "fasttext"), learns = "train", tunes = "top1", declares = list(files = "method_fasttext.R", packages = "fastText"), method = "M3_fasttext", note = "settings from the dev grid"),
-  knn             = .blk("method", c("kNN", "knn"), learns = "train", available = FALSE, part = "13B", declares = list(files = "method_knn.R", packages = c("Matrix", "text2vec")),
+  bm25            = .blk("method", c("BM25", "bm25"), learns = "train", part = "13B", declares = list(files = c("methods_b.R", "method_tfidf_cosine.R", "layers.R"), packages = c("Matrix", "text2vec", "stopwords")), uses = "class_text",
+                         note = "IDF from train; k1 = 1.2, b = 0.75"),
+  logreg          = .blk("method", c("logreg", "logistic regression"), learns = "train", tunes = c("top1", "macro_f1"),
+                         declares = list(files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "LiblineaR")), method = "M0b_tfidf_logreg", note = "cost tuned on dev on the design's objective"),
+  fasttext        = .blk("method", c("fastText", "fasttext"), learns = "train", tunes = "top1", declares = list(files = "method_fasttext.R", packages = "fastText"), method = "M3_fasttext",
+                         note = "settings from the dev grid; the grid records the dev accuracy only, so it tunes on top1 only"),
+  knn             = .blk("method", c("kNN", "knn"), learns = "train", part = "13B", declares = list(files = c("methods_b.R", "method_tfidf_cosine.R"), packages = c("Matrix", "text2vec", "stopwords")),
                          note = "on tf-idf, chunked against train (0 calls)"),
   rag             = .blk("method", c("RAG", "rag"), learns = FALSE, available = FALSE, part = "13C", llm = 1,
                          declares = list(files = c("method_rag.R", "llm_provider.R"), packages = c("httr2", "jsonlite", "digest")), note = "LLM chooses among the candidates; calibrated on dev"),
   # combiners (fitted on dev or out-of-fold, never on test)
-  vote            = .blk("combiner", c("vote", "voting"), available = FALSE, part = "13B", declares = list(files = "combiners.R", packages = "data.table")),
-  rrf             = .blk("combiner", c("RRF", "rrf", "reciprocal rank fusion"), available = FALSE, part = "13B", declares = list(files = "combiners.R", packages = "data.table")),
-  stack           = .blk("combiner", c("stack", "stacking"), learns = "dev", tunes = "objective", available = FALSE, part = "13B",
-                         declares = list(files = "combiners.R", packages = c("data.table", "glmnet")), note = "cross-fitted in K folds within dev"),
-  rerank          = .blk("combiner", c("rerank", "reranker"), learns = "dev", available = FALSE, part = "13B/C", declares = list(files = "combiners.R", packages = "data.table"),
-                         note = "rerank(model): fitted on dev; rerank(llm): LLM calls"),
-  ensemble_select = .blk("combiner", c("ensemble_select", "ensemble select", "ensemble selection"), learns = "out-of-fold", tunes = "objective", available = FALSE, part = "13B",
-                         declares = list(files = "combiners.R", packages = "data.table"), note = "Caruana hill-climbing on the task-12 cross-fit"))
+  vote            = .blk("combiner", c("vote", "voting"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "top-1 votes; ties by RRF"),
+  rrf             = .blk("combiner", c("RRF", "rrf", "reciprocal rank fusion"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "k = 60"),
+  stack           = .blk("combiner", c("stack", "stacking"), learns = "dev", part = "13B",
+                         declares = list(files = "design_exec.R", packages = c("data.table", "LiblineaR")), note = "pointwise logistic model on the members' scores and ranks; cross-fitted in K folds within dev; no tuning (fixed cost)"),
+  rerank          = .blk("combiner", c("rerank", "reranker"), learns = "dev", part = "13B (model) / 13C (llm)", declares = list(files = "design_exec.R", packages = c("data.table", "LiblineaR")),
+                         note = "rerank(model): pointwise logistic reranker with ranks, votes and the train prior, cross-fitted in K folds within dev; rerank(llm): LLM calls (part C)"),
+  ensemble_select = .blk("combiner", c("ensemble_select", "ensemble select", "ensemble selection"), learns = "out-of-fold", tunes = c("top1", "macro_f1"), part = "13B",
+                         declares = list(files = c("design_exec.R", "crossfit.R"), packages = "data.table"), note = "Caruana hill-climbing on out-of-fold predictions of the train core"),
+  # the top-2 tie-breaker (a post step on the previous scorer: no condition, not first)
+  tiebreak        = .blk("method", c("tiebreak", "tie-break", "tiebreaker"), part = "13B", declares = list(files = c("design_exec.R", "layers.R", "method_tfidf_cosine.R"), packages = c("data.table", "text2vec", "Matrix")),
+                         note = "top-2 classes that are neighbours (seen neighbour map) and closer than delta: re-scored on the neighbours' own seen layers"))
 # layer aliases of the grammar (the ids themselves are always accepted): notes = the includes part of the notes,
 # llm = the LLM keywords and typical descriptions; titles.default / titles.second = the configured title variants
+# methods that build their own document representation: a representation step before them is explained, not guessed
+DESIGN_OWN_REPRESENTATION <- c("logreg", "fasttext", "register", "bm25", "majority")
 DESIGN_LAYER_ALIASES <- list(notes = "notes_includes", llm = c("llm_keywords", "llm_typical"))
 
 .dnorm <- function(x) gsub("\\s+", " ", trimws(tolower(x)))
@@ -150,6 +157,10 @@ design_parse_row <- function(text, policy = "research") {
   for (i in seq_along(stages)) { s <- stages[[i]]; b <- s$branches[[1]]
     if (length(s$branches) == 1L && identical(b$kind, "representation")) {
       has_rep <- TRUE; nxt <- if (i < length(stages) && length(stages[[i + 1L]]$branches) == 1L) stages[[i + 1L]]$branches[[1]]$id else ""
+      own <- if (i < length(stages)) vapply(stages[[i + 1L]]$branches, `[[`, "", "id") else character()
+      own <- own[own %in% DESIGN_OWN_REPRESENTATION]
+      if (length(b$args$positional) || length(b$args$named) || !is.null(b$cond)) own <- character()   # tf-idf(max over codes) is a scorer itself: a cascade may follow
+      if (length(own)) { errs <- c(errs, sprintf("%s builds its own representation; write %s", DESIGN_BLOCKS[[own[1]]]$aliases[1], DESIGN_BLOCKS[[own[1]]]$aliases[1])); can <- c(can, list(s)); next }
       if (!nxt %in% takes_rep) {
         cos <- list(id = "cosine", kind = "method", args = b$args, layers = character(), cond = b$cond); b$args <- E; b$cond <- NULL
         can <- c(can, list(list(branches = list(b))), list(list(branches = list(cos)))); next } }
@@ -174,7 +185,8 @@ design_parse_row <- function(text, policy = "research") {
       if (any(vapply(s$branches, function(b) !is.null(b$cond), TRUE))) errs <- c(errs, "a condition applies to a single step, not to one branch of '+'") }
     if (identical(k, "combiner") && (i == 1L || length(kinds[[i - 1L]]) < 2L))
       errs <- c(errs, sprintf("the combiner '%s' needs parallel inputs: A + B -> %s", id, id))
-    if (any(k %in% c("preprocessing", "representation", "layers")) && !is.na(first_scorer))
+    nxt_takes <- i < length(stages) && length(stages[[i + 1L]]$branches) == 1L && stages[[i + 1L]]$branches[[1]]$id %in% c("cosine", "knn")
+    if (any(k %in% c("preprocessing", "representation", "layers")) && !is.na(first_scorer) && !(identical(k, "representation") && nxt_takes))
       errs <- c(errs, sprintf("'%s' (%s) comes after a method; preprocessing, representation and layers come first", id[1], k[1]))
     if (any(k %in% c("method", "combiner")) && is.na(first_scorer)) first_scorer <- i
     for (b in s$branches) { cd <- b$cond
@@ -191,9 +203,20 @@ design_parse_row <- function(text, policy = "research") {
       if (identical(b$id, "rerank") && !length(b$args$positional) && !length(b$args$named)) errs <- c(errs, "rerank needs its reranker: rerank(model) or rerank(llm)")
       if (identical(b$id, "cosine")) { a <- b$args$positional
         if (length(a) && !all(a %in% c("max over codes", "one vector"))) errs <- c(errs, sprintf("cosine/tf-idf takes (max over codes) or (one vector), not (%s)", paste(a, collapse = ", "))) } } }
+  for (i in seq_along(stages)) for (b in stages[[i]]$branches) if (identical(b$id, "tiebreak")) {
+    if (length(stages[[i]]$branches) > 1L) errs <- c(errs, "tiebreak follows one scorer, not a branch of '+'")
+    else if (i == 1L || !all(kinds[[i - 1L]] %in% c("method", "combiner"))) errs <- c(errs, "tiebreak re-orders the top 2 of the step before it: write <scorer> -> tiebreak")
+    if (!is.null(b$cond)) errs <- c(errs, "tiebreak takes no condition (it acts on neighbouring top-2 classes closer than delta: tiebreak(delta = 0.1))") }
+  if (identical(ids[[1]], "tiebreak")) first_scorer <- NA_integer_
   if (is.na(first_scorer)) errs <- c(errs, "the row has no method: it needs at least one scorer (e.g. majority, logreg, tf-idf)")
+  # preprocessing and layers act on the class-text and tf-idf scorers (cosine, BM25, kNN); before methods with their own
+  # representation only they would do nothing -- explained, not ignored
+  pre <- which(vapply(kinds, function(k) all(k %in% c("preprocessing", "layers")), TRUE))
+  if (length(pre) && !any(vapply(stages[seq_along(stages) > min(pre)], function(x) any(vapply(x$branches, function(y) y$id %in% c("cosine", "bm25", "knn"), TRUE)), TRUE)))
+    errs <- c(errs, sprintf("'%s' acts on the class-text and tf-idf scorers (tf-idf / cosine, BM25, kNN); %s builds its own representation", ids[[min(pre)]][1],
+                            paste(unique(unlist(ids)[unlist(ids) %in% DESIGN_OWN_REPRESENTATION]), collapse = ", ")))
   # cascades: method -> method needs a condition; register -> B gets (not found) implicitly
-  for (i in seq_along(stages)[-1L]) if (identical(kinds[[i]], "method") && all(kinds[[i - 1L]] %in% c("method", "combiner"))) {
+  for (i in seq_along(stages)[-1L]) if (identical(kinds[[i]], "method") && !identical(ids[[i]], "tiebreak") && all(kinds[[i - 1L]] %in% c("method", "combiner"))) {
     b <- stages[[i]]$branches[[1]]
     if (is.null(b$cond)) {
       if (all(ids[[i - 1L]] == "register")) { stages[[i]]$branches[[1]]$cond <- list(type = "not_found", implicit = TRUE) }
@@ -296,19 +319,23 @@ design_declare <- function(row, cfg = NULL, root = NULL, objective = "top1") {
   if (!isTRUE(row$ok)) return(list(steps = data.table(), resolves_to = NA_character_, runnable = FALSE, errors = row$errors))
   steps <- rbindlist(lapply(seq_along(row$stages), function(i) rbindlist(lapply(row$stages[[i]]$branches, function(b) {
     B <- DESIGN_BLOCKS[[b$id]]; lp <- .llm_per_record(b)
-    tun <- if (identical(B$tunes, "objective")) objective else B$tunes
+    tun <- if (all(is.na(B$tunes))) NA_character_ else b$args$named$tune %||% objective        # a tuning step tunes on the design's objective by default
     cd <- b$cond; cond <- if (is.null(cd)) "" else switch(cd$type, below = sprintf("< %s", cd$t), top = sprintf("top %d", cd$k), not_found = if (isTRUE(cd$implicit)) "not found (implicit)" else "not found")
     data.table(stage = i, block = b$id, kind = B$kind, label = design_row_text(list(stages = list(list(branches = list(b))))), condition = cond,
                learns = !isFALSE(B$learns) && !identical(.fit_on(b), "-"), fit_on = .fit_on(b), tunes_on_dev = tun %||% NA_character_,
-               llm_calls_per_record = lp$bound, llm_max = lp$value, available = isTRUE(B$available), built_in = if (isTRUE(B$available)) "yes" else sprintf("planned (%s)", B$part),
+               tunable = paste(B$tunes[!is.na(B$tunes)], collapse = " / "),
+               llm_calls_per_record = lp$bound, llm_max = lp$value, available = isTRUE(B$available) && !(identical(b$id, "rerank") && "llm" %in% b$args$positional),
+               built_in = if (isTRUE(B$available) && !(identical(b$id, "rerank") && "llm" %in% b$args$positional)) "yes" else sprintf("planned (%s)", if (identical(b$id, "rerank")) "13C" else B$part),
                files = paste(B$declares$files, collapse = ", "), packages = paste(B$declares$packages, collapse = ", ")) }))))
   res <- design_resolve_row(row, cfg)
   tm <- if (!is.null(cfg)) design_last_time(cfg, root, res) else list(seconds = NA_real_, mode = NA_character_, run = NA_character_)
   # objective rule (AMLB): every tuning step optimises the design's one objective metric
+  # (part B, reviewer 2026-11-05: every tuning step takes the objective by default; refused only where a block CANNOT tune on it)
   mism <- steps[!is.na(tunes_on_dev) & tunes_on_dev != objective]
-  errs <- if (nrow(mism)) sprintf("objective '%s', but '%s' tunes on dev %s: one metric for every tuning step and the headline (choose objective %s, or a block that tunes on %s)",
-                                  objective, mism$block, mism$tunes_on_dev, mism$tunes_on_dev[1], objective) else character()
-  list(steps = steps, resolves_to = res, runnable = all(steps$available) && !is.na(res), composed = all(steps$available) && is.na(res),
+  errs <- if (nrow(mism)) sprintf("objective '%s', but '%s' is set to tune on %s: one metric for every tuning step and the headline", objective, mism$block, mism$tunes_on_dev) else character()
+  cant <- steps[!is.na(tunes_on_dev) & mapply(function(t, ok) !t %in% strsplit(ok, " / ", fixed = TRUE)[[1]], tunes_on_dev, tunable)]
+  if (nrow(cant)) errs <- c(errs, sprintf("objective '%s': '%s' cannot tune on it (declared: it tunes on %s; %s)", objective, cant$block, cant$tunable, vapply(cant$block, function(x) DESIGN_BLOCKS[[x]]$note, "")))
+  list(steps = steps, resolves_to = res, runnable = all(steps$available), composed = all(steps$available) && is.na(res),
        llm_calls_per_record_max = sum(steps$llm_max), last_seconds = tm$seconds, last_mode = tm$mode, last_run = tm$run,
        packages = unique(unlist(strsplit(paste(steps$packages, collapse = ", "), ",\\s*"))), files = unique(unlist(strsplit(paste(steps$files, collapse = ", "), ",\\s*"))),
        errors = errs)
