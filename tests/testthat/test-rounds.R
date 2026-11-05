@@ -44,6 +44,41 @@ test_that("unbiased with ~95 % coverage over repeated stratified PPS draws on a 
   expect_gt(mean(sims$se) / stats::sd(sims$est), 0.8); expect_lt(mean(sims$se) / stats::sd(sims$est), 1.25)
 })
 
+test_that("task 13 part 0: the Rao-Wu bootstrap within strata -- weights, certainty units, merged strata, reproducible", {
+  # hand check: two strata of 2 units, one certainty unit; every replicate is a ratio of the rescaled weights
+  u <- data.table(unit_id = c("a", "b", "c", "d", "e"), y = c(1, 0, 2, 3, 1), x = c(1, 1, 2, 4, 1), pi = c(0.5, 0.5, 0.25, 0.25, 1), stratum = c("01", "01", "02", "02", "03"))
+  b <- audit_bootstrap_ci(u, B = 200L, seed = 3L)
+  expect_equal(b$strata, 2L); expect_equal(b$merged, 0L); expect_length(b$replicates, 200L)
+  expect_identical(audit_bootstrap_ci(u, B = 200L, seed = 3L)$replicates, b$replicates)              # reproducible from its seed
+  # m_h = 1 of n_h = 2: one unit doubled, the other 0 -> replicate value from the enumerated set of 4 combinations
+  d <- 1 / u$pi; vals <- c(); for (i in c(1, 2)) for (j in c(3, 4)) { w <- c(0, 0, 0, 0, d[5]); w[i] <- 2 * d[i]; w[j] <- 2 * d[j]; vals <- c(vals, sum(w * u$y) / sum(w * u$x)) }
+  expect_true(all(round(b$replicates, 12) %in% round(vals, 12)))
+  expect_lte(b$lo, b$hi)
+  # a stratum with a single non-certainty unit is merged with the adjacent stratum in the sorted order
+  u2 <- rbind(u, data.table(unit_id = "f", y = 1, x = 1, pi = 0.2, stratum = "04"))
+  b2 <- audit_bootstrap_ci(u2, B = 50L, seed = 1L); expect_equal(b2$merged, 1L); expect_equal(b2$strata, 2L)
+  expect_true(is.na(audit_bootstrap_ci(u[c(1, 5)], B = 10L)$lo))                                     # nothing to resample: NA, not a number
+  # audit_estimate: the default interval is unchanged (analytic); "both" returns both, "bootstrap" chooses it
+  rows <- data.table(unit_id = c("a", "b", "c", "d"), pi = c(0.5, 0.5, 0.25, 0.25), records = c(2L, 1L, 3L, 1L), true = "01", pred1 = c("01", "02", "01", "01"),
+                     score1 = 0.9, stratum = c("s1", "s1", "s2", "s2"))
+  a <- audit_estimate(rows, c("01", "02")); expect_identical(a$interval, "analytic"); expect_null(a$bootstrap)
+  x <- audit_estimate(rows, c("01", "02"), interval = "both", B = 100L); expect_equal(x$lo, a$lo); expect_false(is.null(x$bootstrap$lo))
+  y <- audit_estimate(rows, c("01", "02"), interval = "bootstrap", B = 100L); expect_equal(y$lo, x$bootstrap$lo); expect_equal(y$accuracy, a$accuracy)
+})
+
+test_that("task 13 part 0: the bootstrap covers ~95 % over repeated stratified PPS draws (same draws as the analytic interval)", {
+  set.seed(7); N <- 3000L
+  f <- data.table(unit_id = sprintf("u%04d", seq_len(N)), n = pmax(1L, as.integer(round(stats::rlnorm(N, 0, 1.1)))), pred1 = sample(sprintf("%02d", 1:12), N, TRUE, prob = 12:1), score1 = stats::runif(N))
+  f[, correct := stats::runif(.N) < plogis(-0.5 + 3 * score1 + 0.3 * log(n))]
+  rows_all <- f[, .(unit_id, records = n, true = fifelse(correct, pred1, "zz"), pred1, score1)]; valid <- c(sprintf("%02d", 1:12), "zz")
+  ref <- sum(f$n * f$correct) / sum(f$n)
+  sims <- rbindlist(lapply(1:100, function(s) { d <- design_audit_stratified(f, 300L, 5L, s, pps = TRUE)$units
+    e <- audit_estimate(merge(d[, .(unit_id, pi, stratum)], rows_all, by = "unit_id"), valid, interval = "both", B = 200L, boot_seed = s)
+    data.table(lo = e$bootstrap$lo, hi = e$bootstrap$hi, se = e$bootstrap$se, est = e$accuracy) }))
+  cov <- mean(sims$lo <= ref & ref <= sims$hi); expect_gt(cov, 0.86); expect_lt(cov, 1)
+  expect_gt(mean(sims$se) / stats::sd(sims$est), 0.8); expect_lt(mean(sims$se) / stats::sd(sims$est), 1.35)
+})
+
 test_that("evaluate_on_audit: audit batches only, human final labels, the locked test labels are never read", {
   p <- .r_project(); cfg <- p$cfg
   b <- batch_from_spec(cfg, p$root, list(purpose = "audit", design = "stratified", source = p$run, size = 12L, min_per_class = 1L, coders = c("coder_01", "coder_02"), overlap = 0.5, by = "t", seed = 2L))

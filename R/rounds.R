@@ -30,24 +30,59 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
-ROUNDS_DEFAULTS <- list(target_accuracy = 0.95, budget = NA_integer_, z = 1.96)
+ROUNDS_DEFAULTS <- list(target_accuracy = 0.95, budget = NA_integer_, z = 1.96, interval = "analytic", boot_B = 500L)
 rounds_opts <- function(cfg) modifyList(ROUNDS_DEFAULTS, cfg$labels$rounds %||% list())
 
 # ---- the estimator ------------------------------------------------------------------------------------------------------
 # rows: one per unit (or unit x truth); columns unit_id, pi, records, true, pred1, score1 (+ hit<k> optional);
 # valid: the valid classes. Returns point metrics (shared code), the CI on accuracy and the domain at threshold t.
-audit_estimate <- function(rows, valid, threshold = NULL, z = 1.96, topk = c(1L, 5L)) {
+# interval (task 13 part 0): "analytic" = the linearised Poisson variance of the Hajek ratio (lo/hi = R -/+ z se);
+# "bootstrap" = the Rao-Wu rescaled bootstrap within strata (audit_bootstrap_ci), percentile interval; both are returned
+# under $analytic / $bootstrap when the bootstrap is computed, lo/hi/se are those of the chosen one.
+audit_estimate <- function(rows, valid, threshold = NULL, z = 1.96, topk = c(1L, 5L), interval = c("analytic", "bootstrap", "both"),
+                           B = ROUNDS_DEFAULTS$boot_B, boot_seed = 1L) {
+  interval <- match.arg(interval)
   d <- as.data.table(copy(rows)); if (!is.null(threshold)) d <- d[score1 >= threshold]
+  if (!"stratum" %in% names(d)) d[, stratum := pred1]
+  d[is.na(stratum), stratum := "(none)"]
   if (!"hit1" %in% names(d)) d[, hit1 := !is.na(pred1) & pred1 == true]
   for (k in topk) if (!paste0("hit", k) %in% names(d)) d[, (paste0("hit", k)) := hit1]
   d[, `:=`(weight = records / pi, n_sample = records, doc_id = paste(unit_id, true), seen_in_train = NA)]
   dv <- d[true %in% valid]
   if (!nrow(dv)) return(list(accuracy = NA_real_, se = NA_real_, lo = NA_real_, hi = NA_real_, units = 0L, records = 0L, metrics = NULL, threshold = threshold))
   m <- compute_metrics(dv, valid, topk)$weighted
-  u <- dv[, .(y = sum(records * hit1), x = sum(records), pi = pi[1]), by = unit_id]
+  u <- dv[, .(y = sum(records * hit1), x = sum(records), pi = pi[1], stratum = stratum[1]), by = unit_id]
   Xh <- sum(u$x / u$pi); R <- sum(u$y / u$pi) / Xh; V <- sum((1 - u$pi) * ((u$y - R * u$x) / u$pi)^2) / Xh^2; se <- sqrt(V)
-  list(accuracy = R, se = se, lo = R - z * se, hi = R + z * se, units = nrow(u), records = sum(u$x), population_records = Xh,
+  an <- list(se = se, lo = R - z * se, hi = R + z * se)
+  bs <- if (interval != "analytic") audit_bootstrap_ci(u, B = B, seed = boot_seed, level = 2 * stats::pnorm(z) - 1) else NULL
+  ch <- if (identical(interval, "bootstrap")) bs else an
+  list(accuracy = R, se = ch$se, lo = ch$lo, hi = ch$hi, interval = if (identical(interval, "bootstrap")) "bootstrap" else "analytic",
+       analytic = an, bootstrap = bs, units = nrow(u), records = sum(u$x), population_records = Xh,
        shared_accuracy = m$accuracy, metrics = m, threshold = threshold)
+}
+
+# Rao-Wu rescaled bootstrap within strata (task 13 part 0, reviewer 2026-11-05): per stratum h with n_h drawn units
+# that are not certainty units (pi < 1), m_h = n_h - 1 units are drawn with replacement, B times; the replicate weight is
+# d_i * n_h / (n_h - 1) * r_i (d_i = 1 / pi_i, r_i = times drawn), certainty units (pi = 1) keep their weight. A stratum with a single
+# non-certainty unit cannot be resampled: it is merged with the NEAREST stratum = the adjacent one in the sorted stratum
+# order (the next, the previous for the last), repeated until every stratum has >= 2. Percentile interval of the B
+# replicate Hajek ratios sum(d* y) / sum(d* x); se = their SD. u: one row per unit with y, x, pi, stratum.
+audit_bootstrap_ci <- function(u, B = 500L, seed = 1L, level = 0.95) {
+  u <- as.data.table(u); w <- 1 / u$pi; cert <- u$pi >= 1 - 1e-12
+  st <- as.character(u$stratum); merged <- 0L
+  repeat { tab <- table(st[!cert]); one <- names(tab)[tab == 1L]; if (!length(one) || length(tab) < 2L) break
+    lv <- txt_sort(names(tab)); k <- match(one[1], lv); to <- if (k < length(lv)) lv[k + 1L] else lv[k - 1L]
+    st[st == one[1]] <- to; merged <- merged + 1L }
+  nc <- which(!cert); if (length(nc) < 2L || any(table(st[nc]) < 2L))
+    return(list(se = NA_real_, lo = NA_real_, hi = NA_real_, B = as.integer(B), strata = length(unique(st[nc])), merged = merged))
+  rw <- matrix(w, nrow(u), B)                                       # certainty units: fixed weight in every replicate
+  set.seed(seed)
+  for (h in txt_sort(unique(st[nc]))) { i <- nc[st[nc] == h]; n <- length(i); m <- n - 1L
+    idx <- matrix(sample.int(n, m * B, replace = TRUE), m) + rep((seq_len(B) - 1L) * n, each = m)
+    r <- matrix(tabulate(idx, n * B), n); rw[i, ] <- w[i] * (n / m) * r }
+  rep_R <- colSums(rw * u$y) / colSums(rw * u$x)                    # the replicate Hajek ratios
+  q <- stats::quantile(rep_R, c((1 - level) / 2, 1 - (1 - level) / 2), names = FALSE, type = 7)
+  list(se = stats::sd(rep_R), lo = q[1], hi = q[2], B = as.integer(B), strata = length(unique(st[nc])), merged = merged, replicates = rep_R)
 }
 
 # ---- a run on an audit batch (human final labels) ------------------------------------------------------------------------
@@ -57,11 +92,13 @@ evaluate_on_audit <- function(cfg, root, run_dir, batch_id, threshold = NULL) {
     stop(sprintf("AUDIT: a quality figure comes from an audit batch only (%s is '%s': its labels never enter a quality figure)", batch_id, b$manifest$purpose), call. = FALSE)
   f <- final_labels(cfg, root, batch_id); if (!nrow(f)) stop("AUDIT: ", batch_id, " has no labels yet", call. = FALSE)
   fr <- audit_frame(cfg, root, run_dir, "test")[, .(unit_id, pred1 = proj_target(cfg, pred1), score1)]
-  u <- merge(b$units[, .(unit_id, pi, records = n)], f[, .(unit_id, final, basis)], by = "unit_id", all.x = TRUE)
+  bu <- b$units[, intersect(c("unit_id", "pi", "n", "stratum"), names(b$units)), with = FALSE]; setnames(bu, "n", "records")
+  u <- merge(bu, f[, .(unit_id, final, basis)], by = "unit_id", all.x = TRUE)
   u <- merge(u, fr, by = "unit_id", all.x = TRUE)
   valid <- run_valid_classes(cfg, root, run_dir)
-  rows <- u[!is.na(final) & .is_code(final), .(unit_id, pi, records, true = final, pred1, score1)]
-  est <- audit_estimate(rows, valid, threshold, rounds_opts(cfg)$z)
+  rows <- u[!is.na(final) & .is_code(final), intersect(c("unit_id", "pi", "records", "final", "pred1", "score1", "stratum"), names(u)), with = FALSE]
+  setnames(rows, "final", "true")
+  o <- rounds_opts(cfg); est <- audit_estimate(rows, valid, threshold, o$z, interval = o$interval, B = o$boot_B)
   est$batch <- batch_id; est$run <- basename(run_dir)
   est$units_drawn <- nrow(u); est$unlabelled <- sum(is.na(u$basis)); est$disputed <- sum(u$basis %in% "disputed")
   nc <- u[!is.na(final) & !.is_code(final)]; est$not_a_class_share <- if (nrow(u[!is.na(final)])) sum(nc$records / nc$pi) / sum(u[!is.na(final)]$records / u[!is.na(final)]$pi) else NA_real_
