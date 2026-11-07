@@ -25,6 +25,14 @@ suppressMessages({library(data.table); library(Matrix); library(text2vec)})
 .label_dist <- function(keys, labels) { d <- data.table(k = keys, code = labels)[, .N, by = .(k, code)]
   d[, `:=`(share = N / sum(N)), by = k][order(k, -N, code, method = "radix")][, rank := seq_len(.N), by = k][] }
 
+# one text per class from any layer set: the layers composed per code (the max-over-codes composition, which takes any
+# seen layer set; a one-vector composition beyond titles is a hierarchy rung and refused), the code texts of a class
+# joined. Used by BM25 (a class = one BM25 document) and by the top-2 tie-breaker's texts.
+class_texts_joined <- function(cfg, spec) {
+  col <- paste0("text_", .rung_key(cfg, spec)); tc <- layer_compose(cfg, modifyList(spec, list(rep = "max_over_codes")))
+  tab <- tc[, .(text = paste(get(col)[!is.na(get(col)) & nzchar(get(col))], collapse = " ")), by = .(code = div)]; setnames(tab, "text", col); tab[]
+}
+
 # ---- register lookup ----------------------------------------------------------------------------------------------------
 .fit_register <- function(train_docs, train_labels, class_text, cfg) {
   fuzzy <- "fuzzy" %in% .bpos(cfg)
@@ -49,9 +57,7 @@ declare_methods("B_register", files = c("methods_b.R", "text_locale.R"), package
   # one text per class: the row's layers composed per code (the max-over-codes composition, which takes any layer set),
   # the code texts of a class joined -- a BM25 "document" is the class
   key <- .rung_key(cfg, spec); col <- paste0("text_", key)
-  if (!is.null(cfg$.layers)) { tc <- layer_compose(cfg, modifyList(spec, list(rep = "max_over_codes")))
-    tab <- tc[, .(text = paste(get(col)[!is.na(get(col)) & nzchar(get(col))], collapse = " ")), by = .(code = div)]; setnames(tab, "text", col) }
-  else tab <- class_text
+  tab <- if (!is.null(cfg$.layers)) class_texts_joined(cfg, spec) else class_text
   ctext <- tab[[col]]; codes <- tab$code
   keep <- codes %in% (cfg$.valid_div %||% codes); ctext <- ctext[keep]; codes <- codes[keep]
   tok <- if (identical(spec$tok, "stem")) .stem_tok(cfg) else txt_tokenizer(proj_text_locale(cfg))

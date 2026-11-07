@@ -94,12 +94,14 @@ member) to 0.623 (members fitted on 10,000 records each, hence lower than on dev
   sample (+0.15 points). The paired differences above are within one run (one fastText fit); a difference of the size
   of this variation is not a finding. The largest gain (ensemble_select, +0.99 points, CI +0.59 to +1.41) is larger than
   this variation, but its size depends on the fit.
-- **Coverage@95 of cascades and voting combiners is not comparable:** in row 9 one calibration is fitted over two score
-  scales (register shares and fastText probabilities), which collapses the coverage to 0.04; vote and RRF scores are
-  coarse ranks (0.0005). A per-stage calibration of cascades belongs to part D (run design) and is not built here.
+- **Coverage@95 of cascades and voting combiners is not comparable.** The **0.04 of row 9 is an artefact**: one
+  calibration is fitted over two score scales (register label shares and fastText probabilities) in one isotonic curve,
+  which collapses the coverage; it says nothing about the cascade's routing quality. Vote and RRF scores are coarse ranks
+  (0.0005). Reviewer decision 2026-11-07: in part D every stage of a cascade gets its own calibration on dev, and the
+  coverage uses stage-aware thresholds; until then these coverage figures are not used.
 - **Dev sample of 10,000** of 44,080 dev records; the intervals are for this sample.
-- **Not run on Norway:** the top-2 tie-breaker (it needs `notes_neighbours` seen; stored unseen, examples in
-  `docs/task13_partB_norway_notes_neighbours_examples.md`), logreg tuned on macro-F1 (the code path is tested on the
+- **Not run on Norway in the first runs:** the top-2 tie-breaker (it needed `notes_neighbours` seen; marked seen
+  2026-11-07, results in the section below), logreg tuned on macro-F1 (the code path is tested on the
   fixture; a Norwegian run is one 55-minute logreg fit), rerank(llm) and RAG (part C).
 
 ## ESCO (`config/esco_isco.yml`) — parity and smoke test only, no method claims
@@ -108,3 +110,50 @@ Reviewer decision: ESCO dev (233 records) is too small for method claims; it sho
 code change. `runs/dev/20261105_205319_bbc802`: all 11 rows ran (logreg, M2a-style cosine, register(fuzzy) -> logreg,
 BM25, kNN, vote, RRF, stack, rerank(model), ensemble_select, logreg -> tiebreak). The tie-breaker found **0 candidates**:
 the ESCO neighbour map has almost no cross-class pairs at the 2-character target (same-class share 0.985).
+
+## The top-2 tie-breaker on Norway (part B2, 2026-11-07)
+
+`notes_neighbours` v1 marked seen by the reviewer (caveat: references to a higher level expanded to all codes under it —
+harmless at the 2-digit target). Run `runs/dev/20261107_160229_814ad4`: the same dev sample (10,000, seed 1), train core
+359,559, research policy, objective top-1, paired bootstrap B = 1,000; `tiebreak(delta = 0.1)` on the cross-class pairs
+of `notes_neighbours` (687 class pairs), tie-break texts titles + notes includes. A first attempt failed on row 2 (the
+tie-break texts used a one-vector composition, refused beyond titles; fixed with the same per-code composition as
+BM25) and was stopped and rerun; that failure is recorded here, not dropped.
+
+| row | design row | top-1 | macro-F1 | coverage@95 |
+|---|---|---|---|---|
+| 1 | `fastText` | 0.7292 | 0.4864 | 0.3545 |
+| 2 | `fastText -> tiebreak` | 0.7296 | 0.4913 | 0.3545 |
+| 3 | `logreg + fastText + kNN -> ensemble_select` | 0.7379 | 0.5070 | 0.4521 |
+| 4 | `logreg + fastText + kNN -> ensemble_select -> tiebreak` | 0.7385 | 0.5075 | 0.4521 |
+
+| comparison | top-1 [95 % CI] | macro-F1 [95 % CI] |
+|---|---|---|
+| fastText -> tiebreak vs fastText | +0.0004 [−0.0010, +0.0019] | **+0.0049 [+0.0006, +0.0104]** |
+| ensemble_select -> tiebreak vs ensemble_select | +0.0006 [−0.0009, +0.0021] | +0.0006 [−0.0022, +0.0032] |
+| ensemble_select vs fastText (this run) | **+0.0087 [+0.0043, +0.0134]** | **+0.0206 [+0.0050, +0.0327]** |
+
+The tie-breaker acted on 214 (fastText) and 212 (ensemble) records — 2.1 % of dev, the records whose top-2 are a
+neighbouring pair within delta — and swapped 93 and 100 of them. The net gain is 4 and 6 records: as many swaps go
+wrong as right, so the neighbours' notes texts separate the pairs barely better than chance on this subset. The small
+macro-F1 gain on fastText says the swaps that go right fall in smaller classes.
+
+**The 68↔64 block** (68 real estate, true share 0.204; 64 financial services, 0.032):
+
+| row | 64 recall | 64 predicted share | 68 recall | 68 predicted share | 64 → 68 | 68 → 64 |
+|---|---|---|---|---|---|---|
+| fastText | 0.4335 | 0.0353 | 0.9093 | 0.2557 | 140 | 47 |
+| fastText -> tiebreak | 0.4241 | 0.0346 | 0.9103 | 0.2570 | 143 | 46 |
+| ensemble_select | 0.3924 | 0.0306 | 0.9250 | 0.2687 | 161 | 37 |
+| ensemble_select -> tiebreak | 0.3956 | 0.0304 | 0.9279 | 0.2702 | 159 | 37 |
+
+Class 68 is over-predicted by every row (0.256–0.270 against a true 0.204), and the ensemble makes that worse: it gains
+overall by taking more records into the large class 68, at the cost of 64 (recall 0.43 → 0.39). The tie-breaker does
+not repair the 64 → 68 confusion (140 → 143 on fastText, 161 → 159 on the ensemble): the pair is in the map only through
+one code reference (64.99 → 68.20). How many of the 64 → 68 errors fall within the margin was not measured (the run
+stores counts per row, not per pair). Reading: the 68↔64 problem is one of class mass (prior), not of
+neighbouring texts; it is a case for the per-class threshold / prior correction in routing (part D), not for the
+tie-breaker.
+
+fastText varies between runs (0.7287, 0.7302, 0.7292 on this sample in three runs); the paired differences are within one
+run.

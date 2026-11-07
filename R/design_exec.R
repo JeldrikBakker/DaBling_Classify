@@ -160,7 +160,7 @@ design_neighbour_pairs <- function(cfg) {
 }
 .tiebreak_texts <- function(cfg) {
   ids <- intersect(c("notes_includes", "llm_typical", "llm_keywords"), names(cfg$.layers)); ids <- if ("notes_includes" %in% ids) "notes_includes" else ids
-  spec <- list(rep = "one_vector", tok = "stem", key = "default", layers = c("titles", ids)); tab <- layer_compose(cfg, spec)
+  spec <- list(rep = "one_vector", tok = "stem", key = "default", layers = c("titles", ids)); tab <- class_texts_joined(cfg, spec)
   list(tab = tab, layers = c("titles", ids), col = paste0("text_", .rung_key(cfg, spec)))
 }
 design_tiebreak <- function(pred, docs, ctx, delta = DESIGN_TIEBREAK_DELTA) {

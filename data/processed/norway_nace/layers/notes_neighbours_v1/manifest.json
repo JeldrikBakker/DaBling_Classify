@@ -19,8 +19,14 @@
   },
   "weight": 1,
   "declares": {
-    "files": ["layers.R", "klass_notes.R"],
-    "packages": ["data.table", "jsonlite"]
+    "files": [
+      "layers.R",
+      "klass_notes.R"
+    ],
+    "packages": [
+      "data.table",
+      "jsonlite"
+    ]
   },
   "content_sha256": "f8008812ead50cda824fc48870d5a0c687a7f3f74cfa2d22f34defceea44e6a3",
   "n_codes": 623,
@@ -145,9 +151,9 @@
         "after": "85.31 Videregående opplæring innenfor studieforberedende utdanningsprogram; 85.32 Videregående opplæring innenfor yrkesfaglige utdanningsprogram; 85.33 Undervisning innenfor kort høyere yrkesfaglig utdanning; 85.40 Undervisning ved andre høgskoler; 85.59 Annen undervisning ellers; 88.99 Arbeidstrening og varig tilrettelagt arbeid"
       }
     ],
-    "seen": false,
-    "seen_by": null,
-    "seen_at": null,
-    "seen_basis": null
+    "seen": true,
+    "seen_by": "reviewer (chat review 2026-11-07)",
+    "seen_at": "2026-11-07 15:20:05",
+    "seen_basis": "neighbour map inspected (docs/task13_partB_norway_notes_neighbours_examples.md); caveat: references to a higher level are expanded to all codes under it -- harmless at the 2-digit target (one division), to be reconsidered at 4 digits"
   }
 }

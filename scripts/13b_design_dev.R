@@ -4,7 +4,7 @@
 # needs the LLM is refused by the parser's budget rule and by the executor).
 #
 #   Rscript scripts/13b_design_dev.R --config config/norway_nace.yml --rows rows.txt --baselines 1,2 [--objective top1]
-#       [--policy production] [--sample 10000] [--B 1000] [--oof-core 20000] [--seed 1]
+#       [--policy production] [--sample 10000] [--B 1000] [--oof-core 20000] [--seed 1] [--watch 64,68]
 #
 # rows.txt: one design row per line (# comments). --baselines: row numbers the others are compared against.
 # Coverage@95 is computed with a calibration that is CROSS-FITTED within dev (2 folds by text: isotonic on one half,
@@ -44,10 +44,17 @@ for (i in seq_along(p$rows)) { r <- p$rows[[i]]; t <- proc.time()[["elapsed"]]; 
   stages[[id]] <- x$stages; notes[[id]] <- c(x$notes, if (!is.null(oof)) list(oof_dirs = oof$dirs, oof_members = oof$members))
   run <- log_stage(run, id, proc.time()[["elapsed"]] - t)
   cat(sprintf("%s  acc %.4f  macroF1 %.4f  top5 %.4f  cov95 %.4f  (%.0fs)  %s\n", id, m$accuracy, m$macro_f1, m$top5, res[[id]]$coverage95, res[[id]]$seconds, r$text)) }
+# watched classes (--watch 64,68): true and predicted share, recall, and the confusions between them, per row
+watch <- strsplit(flag("watch", ""), ",")[[1]]
+wb <- if (length(watch)) rbindlist(lapply(names(dd), function(id) { d <- dd[[id]][true %in% valid]
+  sh <- rbindlist(lapply(watch, function(k) data.table(row = id, kind = "class", a = k, b = NA_character_, true_share = mean(d$true == k), pred_share = mean(d$pred1 %in% k),
+                                                        recall = d[true == k, mean(hit1)], n = d[true == k, .N])))
+  pr <- CJ(a = watch, b = watch)[a != b][, `:=`(row = id, kind = "confusion", n = mapply(function(x, y) d[true == x & pred1 %in% y, .N], a, b))]
+  rbind(sh, pr, fill = TRUE) })) else NULL
 pairs <- rbindlist(lapply(sprintf("row%02d", bl), function(b) rbindlist(lapply(setdiff(names(dd), b), function(id) {
   x <- lapply(c("accuracy", "macro_f1"), function(mt) paired_bootstrap(dd[[id]], dd[[b]], mt, valid, B = B, seed = cfg$bootstrap$seed %||% 1L))
   data.table(row = id, vs = b, metric = c("accuracy", "macro_f1"), diff = sapply(x, `[[`, "estimate"), lo = sapply(x, `[[`, "ci_lo"), hi = sapply(x, `[[`, "ci_hi"), same_sign = sapply(x, `[[`, "share_same_sign")) }))))
-jsonlite::write_json(list(objective = objective, policy = policy, n_dev = nrow(ctx$docs), n_core = nrow(ctx$core), sample = sample_n %||% "full", B = B, metrics = res,
+jsonlite::write_json(list(objective = objective, policy = policy, watch = if (!is.null(wb)) as.data.frame(wb), n_dev = nrow(ctx$docs), n_core = nrow(ctx$core), sample = sample_n %||% "full", B = B, metrics = res,
                           layers = lapply(ctx$cfg$.layers, function(x) list(version = x$version %||% NA, seen = isTRUE(x$seen)))),
                      file.path(run$dir, "metrics.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
 jsonlite::write_json(pairs, file.path(run$dir, "paired.json"), pretty = TRUE, digits = NA)
@@ -60,5 +67,9 @@ for (id in names(res)) { m <- res[[id]]; if (isTRUE(m$failed)) { cat(sprintf("| 
   cat(sprintf("| %s | `%s` | %.4f | %.4f | %.4f | %.4f | %.0f |\n", id, m$row, m$accuracy, m$macro_f1, m$top5, m$coverage95, m$seconds)) }
 cat("\n| row | vs | metric | difference | 95 % CI | same sign |\n|---|---|---|---|---|---|\n")
 for (k in seq_len(nrow(pairs))) cat(sprintf("| %s | %s | %s | %+.4f | [%+.4f, %+.4f] | %.3f |\n", pairs$row[k], pairs$vs[k], pairs$metric[k], pairs$diff[k], pairs$lo[k], pairs$hi[k], pairs$same_sign[k]))
+if (!is.null(wb)) { cat("\nwatched classes:\n| row | class | true share | predicted share | recall | n |\n|---|---|---|---|---|---|\n")
+  for (k in which(wb$kind == "class")) cat(sprintf("| %s | %s | %.4f | %.4f | %.4f | %d |\n", wb$row[k], wb$a[k], wb$true_share[k], wb$pred_share[k], wb$recall[k], wb$n[k]))
+  cat("\n| row | true -> predicted | n |\n|---|---|---|\n"); for (k in which(wb$kind == "confusion")) cat(sprintf("| %s | %s -> %s | %d |\n", wb$row[k], wb$a[k], wb$b[k], wb$n[k])) }
+cat("\nnotes (tie-breaker):\n"); for (id in names(notes)) if (!is.null(notes[[id]]$tiebreak)) { x <- notes[[id]]$tiebreak; cat(sprintf("%s: candidates %d, swapped %d, map %s, texts %s, delta %s\n", id, x$candidates, x$swapped, x$layer, paste(x$tiebreak_layers, collapse = "+"), x$delta)) }
 cat("\nstages (cascades, combiners):\n"); for (id in names(stages)) { s <- stages[[id]]; if (nrow(s) > 1L) cat(id, ":", paste(sprintf("%s/%s share %.3f acc %.3f", s$block, s$role, s$share, s$accuracy), collapse = " | "), "\n") }
 cat("run:", run$dir, "\n")

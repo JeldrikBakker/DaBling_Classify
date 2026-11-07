@@ -93,6 +93,14 @@ test_that("cascades and shortlists: the routed share goes to the next step, per-
   expect_error(ex("logreg + fastText -> rerank(llm)"), "part C")
 })
 
+test_that("class texts joined from any layer set (BM25 and the tie-breaker; part B2: a one-vector composition beyond titles is refused)", {
+  spec <- list(rep = "one_vector", tok = "stem", key = "default", layers = c("titles", "data_terms"))
+  expect_error(layer_compose(CTX$cfg, spec), "hierarchy rung")
+  j <- class_texts_joined(CTX$cfg, spec); col <- paste0("text_", .rung_key(CTX$cfg, spec))
+  expect_setequal(j$code, unique(CTX$cfg$.class_codes$div)); expect_true(all(nzchar(j[[col]])))
+  t1 <- class_texts_joined(CTX$cfg, modifyList(spec, list(layers = "titles"))); expect_true(all(nchar(j[[col]]) >= nchar(t1[[col]][match(j$code, t1$code)])))
+})
+
 test_that("the top-2 tie-breaker: only neighbouring top-2 classes within delta, re-scored on the neighbours' own seen layers", {
   ctx <- CTX; ctx$cfg <- CTX$cfg
   cc <- unique(ctx$cfg$.class_codes[, .(code, div)], by = "code"); cls <- txt_sort(unique(cc$div))
