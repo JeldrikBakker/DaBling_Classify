@@ -67,7 +67,7 @@ test_that("declarations per step: learns, fit split, tuning metric, LLM calls, a
   expect_true(all(vapply(DESIGN_BLOCKS, `[[`, "", "kind") %in% DESIGN_KINDS))
   d <- design_declare(design_parse_row("register -> logreg -> RAG (< 0.8)", "production"))$steps
   expect_identical(d$block, c("register", "logreg", "rag")); expect_identical(d$fit_on, c("train", "train", "-")); expect_identical(d$tunes_on_dev, c(NA, "top1", NA))
-  expect_match(d$llm_calls_per_record[3], "^<= 1 \\(only the records below 0.8"); expect_identical(d$available, c(TRUE, TRUE, FALSE)); expect_match(d$built_in[3], "planned \\(13C\\)")
+  expect_match(d$llm_calls_per_record[3], "^<= 1 \\(only the records below 0.8"); expect_identical(d$available, c(TRUE, TRUE, TRUE)); expect_identical(d$built_in[3], "yes")                 # part C: RAG built
   expect_identical(d$condition, c("", "not found (implicit)", "< 0.8"))
   s <- design_declare(design_parse_row("logreg + fastText -> stack"), objective = "macro_f1")
   expect_match(s$steps[block == "stack"]$fit_on, "^dev"); expect_true(is.na(s$steps[block == "stack"]$tunes_on_dev))   # part B: stack has no tuning step
@@ -77,7 +77,8 @@ test_that("declarations per step: learns, fit split, tuning metric, LLM calls, a
   r <- design_declare(design_parse_row("logreg + fastText -> rerank(llm)"))$steps; expect_identical(r[block == "rerank"]$fit_on, "-"); expect_identical(r[block == "rerank"]$llm_max, 1)
   m <- design_declare(design_parse_row("stemming -> tf-idf(max over codes)"))
   expect_identical(m$resolves_to, "M1_stem_maxcode"); expect_true(m$runnable); expect_true(all(c("SnowballC", "text2vec") %in% m$packages))
-  expect_false(design_declare(design_parse_row("cosine -> RAG(top 10)", "production"))$runnable)
+  expect_true(design_declare(design_parse_row("cosine -> RAG(top 10)", "production"))$runnable)                      # part C
+  expect_false(design_declare(design_parse_row("logreg + fastText -> rerank(llm)", "production"))$runnable)            # rerank(llm): not in part C
 })
 
 test_that("one objective metric per design: a tuning step on another metric is an error (AMLB)", {

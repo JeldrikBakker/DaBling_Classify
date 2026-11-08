@@ -34,7 +34,7 @@ llm_resolve <- function(cfg) {
        embedding_model = l$embedding_model %||% NA_character_, temperature = 0, seed = as.integer(l$seed %||% 1L),
        num_ctx = as.integer(l$num_ctx %||% 2048L), think = isTRUE(l$think), max_tokens = as.integer(l$max_tokens %||% 1024L),
        timeout = as.numeric(l$request_timeout_sec %||% 120), key_env = key_env,
-       price_in = l$price_per_mtok$input %||% NA_real_, price_out = l$price_per_mtok$output %||% NA_real_,
+       logprobs = isTRUE(l$logprobs), price_in = l$price_per_mtok$input %||% NA_real_, price_out = l$price_per_mtok$output %||% NA_real_,
        project = project_name(cfg))
 }
 
@@ -111,6 +111,7 @@ llm_record <- function(pcfg, status, content, http_status = status, model_id = N
 .llm_openai_body <- function(pcfg, system, user, schema = NULL, schema_name = "response") {
   body <- list(model = pcfg$model, messages = list(list(role = "system", content = system), list(role = "user", content = user)),
                temperature = 0, seed = pcfg$seed, max_tokens = pcfg$max_tokens)
+  if (isTRUE(pcfg$logprobs)) body$logprobs <- TRUE                # task 13 part C: token log-probabilities (the RAG confidence)
   if (!is.null(schema)) body$response_format <- list(type = "json_schema", json_schema = list(name = schema_name, strict = TRUE, schema = schema))
   body
 }
@@ -143,9 +144,11 @@ llm_chat <- function(cfg, system, user, schema = NULL, schema_name = "response",
   st <- resp_status(resp); b <- tryCatch(resp_body_json(resp, simplifyVector = FALSE), error = function(e) NULL)
   if (st >= 400 || is.null(b$choices))
     return(llm_record(pcfg, st, "", http_status = st, duration_s = dur, error = .llm_scrub(as.character(b$error$message %||% paste("HTTP", st)), k$value)))
-  llm_record(pcfg, st, as.character(b$choices[[1]]$message$content %||% ""), http_status = st, model_id = as.character(b$model %||% NA),
+  rec <- llm_record(pcfg, st, as.character(b$choices[[1]]$message$content %||% ""), http_status = st, model_id = as.character(b$model %||% NA),
              fingerprint = as.character(b$system_fingerprint %||% NA), prompt_tokens = b$usage$prompt_tokens %||% NA,
              completion_tokens = b$usage$completion_tokens %||% NA, duration_s = dur, finish_reason = as.character(b$choices[[1]]$finish_reason %||% NA))
+  if (isTRUE(pcfg$logprobs)) rec$logprobs <- lapply(b$choices[[1]]$logprobs$content %||% list(), function(t) list(token = as.character(t$token), logprob = as.numeric(t$logprob)))
+  rec
 }
 
 # ---- embeddings (same interface) ------------------------------------------------------------------------------------
@@ -227,7 +230,8 @@ llm_test_connection <- function(cfg, pcfg = llm_resolve(cfg)) {
 llm_cache_key <- function(pcfg, prompt_version, system, user) {
   if (identical(pcfg$provider, "ollama"))
     return(cache_key(prompt_version, pcfg$model, pcfg$temperature, pcfg$seed, pcfg$num_ctx, pcfg$think, system, user))
-  digest::digest(paste("provider", pcfg$provider, pcfg$model, prompt_version, pcfg$temperature, pcfg$seed, pcfg$max_tokens, system, user, sep = "\x1f"),
+  digest::digest(paste(c("provider", pcfg$provider, pcfg$model, prompt_version, pcfg$temperature, pcfg$seed, pcfg$max_tokens, system, user,
+                         if (isTRUE(pcfg$logprobs)) "logprobs"), collapse = "\x1f"),                 # part C: unchanged keys without logprobs
                  algo = "sha1", serialize = FALSE)
 }
 

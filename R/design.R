@@ -63,8 +63,10 @@ DESIGN_BLOCKS <- list(
                          note = "settings from the dev grid; the grid records the dev accuracy only, so it tunes on top1 only"),
   knn             = .blk("method", c("kNN", "knn"), learns = "train", part = "13B", declares = list(files = c("methods_b.R", "method_tfidf_cosine.R"), packages = c("Matrix", "text2vec", "stopwords")),
                          note = "on tf-idf, chunked against train (0 calls)"),
-  rag             = .blk("method", c("RAG", "rag"), learns = FALSE, available = FALSE, part = "13C", llm = 1,
-                         declares = list(files = c("method_rag.R", "llm_provider.R"), packages = c("httr2", "jsonlite", "digest")), note = "LLM chooses among the candidates; calibrated on dev"),
+  rag             = .blk("method", c("RAG", "rag"), learns = FALSE, part = "13C", llm = 1,
+                         declares = list(files = c("rag.R", "design_exec.R", "llm_provider.R", "llm_ollama.R", "llm_rater.R", "label_store.R", "synthetic.R", "cost.R"),
+                                         packages = c("httr2", "jsonlite", "digest", "text2vec", "Matrix", "data.table")),
+                         note = "LLM chooses among the previous step's top k + the example classes (classify_rag_v1.1); examples from the train core; confidence = token probability; calibrated on dev; production policy"),
   # combiners (fitted on dev or out-of-fold, never on test)
   vote            = .blk("combiner", c("vote", "voting"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "top-1 votes; ties by RRF"),
   rrf             = .blk("combiner", c("RRF", "rrf", "reciprocal rank fusion"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "k = 60"),
@@ -231,6 +233,10 @@ design_parse_row <- function(text, policy = "research") {
   # information policy (spec 4B-bis): under `research` the reference list is a baseline only
   if (identical(policy, "research") && "register" %in% unlist(ids) && length(stages) > 1L)
     errs <- c(errs, "information policy 'research': the reference list (register) is a baseline only, not a step of a pipeline (use the production policy)")
+  # part C: RAG shows coded examples of the labelled reference set in its prompt -- the reference set as an example
+  # pool is production-only (spec 4B-bis)
+  if (identical(policy, "research") && "rag" %in% unlist(ids))
+    errs <- c(errs, "information policy 'research': RAG uses the labelled reference set as its example pool, which the production policy allows (spec 4B-bis)")
   list(text = text, ok = !length(errs), errors = unique(errs), warnings = warn, stages = stages, canonical = if (!length(errs)) design_row_text(list(stages = stages)) else NA_character_)
 }
 .dscorer <- function(b) b$kind %in% c("method", "combiner")

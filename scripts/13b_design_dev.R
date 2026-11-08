@@ -5,6 +5,10 @@
 #
 #   Rscript scripts/13b_design_dev.R --config config/norway_nace.yml --rows rows.txt --baselines 1,2 [--objective top1]
 #       [--policy production] [--sample 10000] [--B 1000] [--oof-core 20000] [--seed 1] [--watch 64,68]
+#       [--provider openai --model gpt-4o-mini --llm-calls N --llm-tokens T]   (part C: rows with RAG)
+#       [--fixture]                                                           (the synthetic fixture project instead of --config)
+# RAG rows: the estimate is printed before the first call of every RAG step; the design's LLM budget (--llm-calls,
+# --llm-tokens; default 0 = estimate only, no call) is checked before every call; answers are cached in cache/llm.
 #
 # rows.txt: one design row per line (# comments). --baselines: row numbers the others are compared against.
 # Coverage@95 is computed with a calibration that is CROSS-FITTED within dev (2 folds by text: isotonic on one half,
@@ -14,19 +18,32 @@
 suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); load_engine(getwd()) }))
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
-root <- getwd(); cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
+root <- getwd(); out_root <- root
+if ("--fixture" %in% args) { source(file.path(root, "tests", "testthat", "helper-fixture.R")); fx <- fixture_project(); cfg <- fx$cfg; root <- fx$root
+} else cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
+LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))          # USD per million tokens, list price as known when written (scripts/12c)
+if (!is.null(flag("provider"))) cfg$llm <- modifyList(cfg$llm %||% list(), list(provider = flag("provider"), model = flag("model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
+                                                                               logprobs = TRUE, price_per_mtok = LIST_PRICE[[flag("model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
+llm_calls <- as.numeric(flag("llm-calls", "0")); llm_tokens <- as.numeric(flag("llm-tokens", "0"))
 objective <- flag("objective", "top1"); policy <- flag("policy", cfg$policy$information %||% "research")
 sample_n <- if (identical(flag("sample", "10000"), "full")) NULL else as.integer(flag("sample", "10000")); B <- as.integer(flag("B", "1000"))
 rows_txt <- readLines(flag("rows") %||% stop("--rows <file> is required", call. = FALSE)); bl <- as.integer(strsplit(flag("baselines", "1"), ",")[[1]])
 p <- design_parse(rows_txt, policy); if (!p$ok) stop("DESIGN: ", paste(unlist(lapply(seq_along(p$rows), function(i) if (length(p$rows[[i]]$errors)) sprintf("row %d (%s): %s", i, p$rows[[i]]$text, p$rows[[i]]$errors))), collapse = "\n"), call. = FALSE)
 for (i in seq_along(p$rows)) { d <- design_declare(p$rows[[i]], cfg, root, objective)
   if (length(d$errors)) stop(sprintf("DESIGN: row %d (%s): %s", i, p$rows[[i]]$text, paste(d$errors, collapse = "; ")), call. = FALSE)
-  if (d$llm_calls_per_record_max > 0) stop(sprintf("DESIGN: row %d uses the LLM (part C; needs an estimate and permission)", i), call. = FALSE) }
+  if (d$llm_calls_per_record_max > 0 && is.null(flag("provider"))) stop(sprintf("DESIGN: row %d uses the LLM: name the provider and model (--provider, --model)", i), call. = FALSE) }
+uses_llm <- any(vapply(p$rows, function(r) "rag" %in% unlist(lapply(r$stages, function(s) vapply(s$branches, `[[`, "", "id"))), TRUE))
+if (uses_llm && llm_calls == 0) cat("LLM budget 0: ESTIMATE ONLY -- RAG steps make no call; their documents count as 'not called (budget)'\n")
 
 run <- start_run(cfg, method = "design_dev", mode = if (is.null(sample_n)) "full" else "sample", label = "dev")
-dir <- file.path(root, "runs", "dev", run$id); dir.create(dirname(dir), showWarnings = FALSE); file.rename(run$dir, dir); run$dir <- dir
+dir <- file.path(out_root, "runs", "dev", run$id); dir.create(dirname(dir), showWarnings = FALSE); file.rename(run$dir, dir); run$dir <- dir
 t <- proc.time()[["elapsed"]]; ctx <- design_ctx_dev(cfg, root, sample_n = sample_n, seed = as.integer(flag("seed", cfg$run$seed %||% 1L))); run <- log_stage(run, "context", proc.time()[["elapsed"]] - t)
 writeLines(vapply(p$rows, `[[`, "", "text"), file.path(run$dir, "rows.txt"))
+ctx$cfg$policy$information <- policy
+if (uses_llm) { ctx$pcfg <- llm_resolve(ctx$cfg)
+  ctx$llm_guard <- design_llm_guard(design_constraints(list(llm_calls = llm_calls, llm_tokens = llm_tokens)))     # one budget for the whole run
+  ctx$on_rag_estimate <- function(est, plan) cat(sprintf("RAG estimate (before any call): %d prompts, %d cached, %d fresh calls, %.0f + %.0f tokens (%s), list price $%.4f; budget used so far %s calls / %s tokens of %s / %s\n",
+    est$prompts, est$cached, est$calls, est$tokens_in, est$tokens_out, est$rule, est$cost_usd %||% NA, ctx$llm_guard$used()[["calls"]], ctx$llm_guard$used()[["tokens"]], llm_calls, llm_tokens)) }
 valid <- ctx$valid; dd <- list(); res <- list(); stages <- list(); notes <- list()
 cov95 <- function(tb) {                                                           # 2-fold cross-fitted isotonic calibration within dev
   f <- .cv_folds(ctx$cfg, ctx$docs, 2L)[match(tb$doc_id, ctx$docs$doc_id)]; s <- ifelse(is.na(tb$score1), 0, tb$score1); cal <- numeric(nrow(tb))
@@ -41,6 +58,17 @@ for (i in seq_along(p$rows)) { r <- p$rows[[i]]; t <- proc.time()[["elapsed"]]; 
   m <- as.list(fast_weighted_metrics(tb[true %in% valid], valid))
   res[[id]] <- c(list(row = r$text, canonical = r$canonical, seconds = round(proc.time()[["elapsed"]] - t, 1)), m,
                  list(coverage95 = cov95(tb[true %in% valid]), abstain = mean(is.na(tb$pred1)), acc_seen = tb[seen_in_train == TRUE, mean(hit1)], acc_unseen = tb[seen_in_train == FALSE, mean(hit1)]))
+  if (!is.null(x$notes$rag)) { rn <- x$notes$rag
+    fb <- build_eval_table(x$pred_fallback %||% x$pred, ctx$truth, ctx$meta, c(1L, 5L, 10L)); mf <- as.list(fast_weighted_metrics(fb[true %in% valid], valid))
+    res[[id]]$rag <- list(candidate_recall = rn$candidate_recall, candidates_mean = rn$candidates_mean, examples_mean = rn$examples_mean, outcomes = rn$outcomes,
+                          fallback_accuracy = mf$accuracy, fallback_macro_f1 = mf$macro_f1, calls = rn$cost$calls, cache_hits = rn$cost$cache_hits,
+                          prompt_tokens = rn$cost$prompt_tokens, completion_tokens = rn$cost$completion_tokens, cost_usd = rn$cost$cost_usd, llm_seconds = rn$cost$seconds,
+                          fingerprints = rn$cost$fingerprints$distinct, conf_missing = rn$cost$conf_missing, aborted = rn$cost$aborted, estimate = rn$cost$estimate,
+                          model = rn$cost$model, provider = rn$cost$provider, prompt = rn$prompt, policy = rn$policy, contamination = rn$contamination, reference_set = rn$reference_set)
+    arrow::write_parquet(rn$per_call, file.path(run$dir, sprintf("calls_%s.parquet", id))); rn$per_call <- NULL; x$notes$rag <- rn
+    cat(sprintf("%s  RAG: candidate recall %.4f; outcomes %s; with fallback to the previous step: acc %.4f macroF1 %.4f; %d calls, %d cached, %s + %s tokens, $%.4f, %d fingerprint(s)\n", id, rn$candidate_recall,
+                paste(sprintf("%s %d", names(rn$outcomes), unlist(rn$outcomes)), collapse = ", "), mf$accuracy, mf$macro_f1, rn$cost$calls, rn$cost$cache_hits, rn$cost$prompt_tokens, rn$cost$completion_tokens,
+                rn$cost$cost_usd %||% NA, rn$cost$fingerprints$distinct)) }
   stages[[id]] <- x$stages; notes[[id]] <- c(x$notes, if (!is.null(oof)) list(oof_dirs = oof$dirs, oof_members = oof$members))
   run <- log_stage(run, id, proc.time()[["elapsed"]] - t)
   cat(sprintf("%s  acc %.4f  macroF1 %.4f  top5 %.4f  cov95 %.4f  (%.0fs)  %s\n", id, m$accuracy, m$macro_f1, m$top5, res[[id]]$coverage95, res[[id]]$seconds, r$text)) }
@@ -71,5 +99,10 @@ if (!is.null(wb)) { cat("\nwatched classes:\n| row | class | true share | predic
   for (k in which(wb$kind == "class")) cat(sprintf("| %s | %s | %.4f | %.4f | %.4f | %d |\n", wb$row[k], wb$a[k], wb$true_share[k], wb$pred_share[k], wb$recall[k], wb$n[k]))
   cat("\n| row | true -> predicted | n |\n|---|---|---|\n"); for (k in which(wb$kind == "confusion")) cat(sprintf("| %s | %s -> %s | %d |\n", wb$row[k], wb$a[k], wb$b[k], wb$n[k])) }
 cat("\nnotes (tie-breaker):\n"); for (id in names(notes)) if (!is.null(notes[[id]]$tiebreak)) { x <- notes[[id]]$tiebreak; cat(sprintf("%s: candidates %d, swapped %d, map %s, texts %s, delta %s\n", id, x$candidates, x$swapped, x$layer, paste(x$tiebreak_layers, collapse = "+"), x$delta)) }
+rr <- Filter(function(m) !is.null(m$rag), res)
+if (length(rr)) { cat(sprintf("\nRAG rows (%s, %s; policy %s; %s):\n| row | candidate recall | top-1 (headline: none/failure = error) | top-1 with fallback to the previous step | calls | tokens in + out | $ | fingerprints |\n|---|---|---|---|---|---|---|---|\n",
+                          rr[[1]]$rag$provider, rr[[1]]$rag$model, rr[[1]]$rag$policy, rr[[1]]$rag$contamination))
+  for (id in names(rr)) { m <- rr[[id]]; cat(sprintf("| %s | %.4f | %.4f | %.4f | %d (+%d cached) | %s + %s | %.4f | %d |\n", id, m$rag$candidate_recall, m$accuracy, m$rag$fallback_accuracy,
+                                                    m$rag$calls, m$rag$cache_hits, m$rag$prompt_tokens, m$rag$completion_tokens, m$rag$cost_usd %||% NA, m$rag$fingerprints)) } }
 cat("\nstages (cascades, combiners):\n"); for (id in names(stages)) { s <- stages[[id]]; if (nrow(s) > 1L) cat(id, ":", paste(sprintf("%s/%s share %.3f acc %.3f", s$block, s$role, s$share, s$accuracy), collapse = " | "), "\n") }
 cat("run:", run$dir, "\n")
