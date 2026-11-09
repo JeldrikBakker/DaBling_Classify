@@ -164,3 +164,58 @@ gpt-4o-mini, `classify_rag_v1.1`, 42 fixture dev records, full list of 8 classes
 442 tokens, $0.0016), the rest from the cache; outcomes coded 39 (all correct), none 3, invalid 0, http 0; 1 fingerprint.
 Token probabilities of the code: 38 × 1.000000, 1 × 0.999706 — constant on this fixture, so its coverage@95 means
 nothing. A rerun made 0 calls. The fixture is synthetic and easy; nothing here is a statement about RAG on real data.
+
+## RAG on Norway dev (part C3, 2026-11-09)
+
+**Labels:** openai gpt-4o-mini, prompt `classify_rag_v1.2` (rendering B), production policy, examples from the train
+core only, **contamination caveat: hosted model, public register — the model may have seen the register.** Dev sample
+of 500 records (seed 1), train core 359,559; paired, class-stratified bootstrap B = 1,000. Run
+`runs/dev/20261109_155626_7a6bb9`. Confidence signal: the token probability of the code (`prob`, chosen in the pilot);
+margin and self-reported score stored per call. Headline: "none" and every failure = error; next to it the labelled
+figure "with fallback to the previous step".
+
+| row | design row | candidate recall | top-1 | with fallback | macro-F1 | coverage@95 | calls (API) | tokens in + out (API) | $ |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | M2a_full cosine | — | 0.3560 | | 0.1696 | 0.0020 | | | |
+| 2 | fastText | — | 0.7000 | | 0.3395 | 0.1460 | | | |
+| 3 | logreg + fastText + kNN -> ensemble_select | — | 0.7100 | | 0.3384 | 0.4060 | | | |
+| 4 | register -> logreg | — | 0.6940 | | 0.3169 | 0.0800 | | | |
+| 5 | **R1** M2a_full cosine -> RAG (top 10) | 0.882 | 0.6320 | 0.6580 | 0.3357 | 0.0520 | 481 (+19 cached) | 728,024 + 12,972 | 0.117 |
+| 6 | **R2** register -> logreg -> RAG (< 0.8) | 0.911 (of the 314 routed) | 0.6880 | 0.6920 | 0.3572 | (cascade: not comparable) | 313 (+1) | 398,194 + 8,637 | 0.065 |
+| 7 | **R3** fastText -> RAG (top 10) — **incomplete** | 0.962 | (0.4900) | (0.6780) | (0.3016) | — | 331 (+55) | 424,423 + 8,966 | 0.069 |
+
+**R3 is incomplete:** the run's LLM budget (1,150 calls / 1.85M tokens on the 3-characters estimate, = the approved
+≈ 1,200 minus the pilot's 47) was used up after R1 and R2, which routed more records than expected (314 instead of
+≈ 200); 114 of R3's 500 records were **not called (budget)** and count as errors in its headline, so R3's headline and
+its paired differences are **not a measurement of R3**. On the 386 records it did call, R3's top-1 is 0.6347.
+
+Paired differences (top-1, 95 % CI): R1 vs fastText **−0.0680 [−0.1000, −0.0400]**; R1 vs M2a_full cosine +0.2760
+[+0.2260, +0.3220]; R2 vs fastText −0.0120 [−0.0420, +0.0160]; R2 vs ensemble_select −0.0220 [−0.0540, +0.0060], macro-F1
++0.0188 [+0.0003, +0.0411]. R2 against its own previous steps (row 4): on the 314 routed records (logreg score < 0.8) RAG
+is right on 173, logreg on about 176 (derived from rows 4 and 6, whose other stages are identical) — RAG does not beat the
+model whose uncertain records it receives.
+
+**Shortlist vs LLM (R1):** the M2a_full cosine has the correct class among its top 10 + example classes in 88.2 % of the
+records; RAG picks it in 63.2 / 88.2 = 72 % of those. fastText alone reaches 70.0 % without an LLM. With R3 incomplete,
+the split of the R1–R3 difference into shortlist and LLM is not yet measurable (R3's candidate recall is 0.962).
+
+**Confidence (coded answers):**
+
+| row | coded | correct | share prob = 1 | wrong at prob = 1 | AUC prob | AUC margin | AUC self | accuracy of the top 10 % / 25 % / 50 % by prob |
+|---|---|---|---|---|---|---|---|---|
+| R1 | 477 | 316 | 0.461 | 21 | 0.780 | 0.795 | 0.751 | 0.917 / 0.917 / 0.879 |
+| R2 | 310 | 173 | 0.310 | 12 | 0.730 | 0.739 | 0.671 | 0.935 / 0.910 / 0.729 |
+| R3 (386 called) | 365 | 245 | 0.474 | 14 | 0.795 | 0.805 | 0.771 | 0.892 / 0.891 / 0.907 |
+
+The scores rank right above wrong (AUC 0.73–0.81; margin slightly above prob in every row, self-reported lowest and
+coarse, 5–7 values), but **they saturate**: 31–47 % of the coded answers have probability exactly 1, and 12–21 wrong
+answers are among them, so the top of the ranking never reaches 95 % accuracy — coverage@95 is 0.05 for R1 (and not
+comparable for the cascade R2, per the reviewer's decision on cascades). **Finding: RAG with gpt-4o-mini gives a ranking
+but no routable confidence at 95 %**; the saturated top (≈ 90 % accuracy) is the limit.
+
+**64↔68** (10 true 64, 108 true 68 in the sample — small): RAG (R1, R2) lowers the over-prediction of 68 (predicted
+share 0.228 / 0.230 against fastText 0.242 and ensemble 0.254; true 0.216) and raises 64 recall in R2 (0.70 vs 0.60), with
+more 68 → 64 errors (6–7 vs 5).
+
+**Fingerprints:** 3 (R1), 4 (R2), 3 (R3) distinct `system_fingerprint`s over the run — the hosted model changed backend
+during the run; per call in `calls_row0*.parquet`.
