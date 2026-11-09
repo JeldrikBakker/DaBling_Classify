@@ -1,0 +1,1 @@
+{"status":200,"valid":true,"code":"62","reason":"The text describes IT consulting services.","conf":1,"raw":"{\"code\":\"62\",\"reason\":\"The text describes IT consulting services.\"}","error":null,"model_id":"gpt-4o-mini-2024-07-18","fingerprint":"fp_69b8a3704b","prompt_tokens":298,"completion_tokens":15,"duration_s":0.718,"prompt":"classify_rag_v1.1"}

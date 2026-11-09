@@ -1,0 +1,1 @@
+{"status":200,"valid":true,"code":"99","reason":"The text describes international assistance activities.","conf":1,"raw":"{\"code\":\"99\",\"reason\":\"The text describes international assistance activities.\"}","error":null,"model_id":"gpt-4o-mini-2024-07-18","fingerprint":"fp_69b8a3704b","prompt_tokens":374,"completion_tokens":15,"duration_s":0.942,"prompt":"classify_rag_v1.1"}
