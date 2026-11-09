@@ -157,3 +157,10 @@ tie-breaker.
 
 fastText varies between runs (0.7287, 0.7302, 0.7292 on this sample in three runs); the paired differences are within one
 run.
+
+## RAG on the synthetic fixture (part C2, 2026-11-09) — provider check, no method claim
+
+gpt-4o-mini, `classify_rag_v1.1`, 42 fixture dev records, full list of 8 classes: 24 calls according to the API (8,613 +
+442 tokens, $0.0016), the rest from the cache; outcomes coded 39 (all correct), none 3, invalid 0, http 0; 1 fingerprint.
+Token probabilities of the code: 38 × 1.000000, 1 × 0.999706 — constant on this fixture, so its coverage@95 means
+nothing. A rerun made 0 calls. The fixture is synthetic and easy; nothing here is a statement about RAG on real data.
