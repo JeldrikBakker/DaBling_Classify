@@ -7,6 +7,8 @@
 #       [--policy production] [--sample 10000] [--B 1000] [--oof-core 20000] [--seed 1] [--watch 64,68]
 #       [--provider openai --model gpt-4o-mini --llm-calls N --llm-tokens T]   (part C: rows with RAG)
 #       [--fixture]                                                           (the synthetic fixture project instead of --config)
+#       [--top-logprobs 5] [--rag-score prob|margin|self] [--first N]          (C3: alternatives per position; the confidence
+#                                                                             signal of RAG rows; the first N records of the dev sample)
 # RAG rows: the estimate is printed before the first call of every RAG step; the design's LLM budget (--llm-calls,
 # --llm-tokens; default 0 = estimate only, no call) is checked before every call; answers are cached in cache/llm.
 #
@@ -23,7 +25,7 @@ if ("--fixture" %in% args) { source(file.path(root, "tests", "testthat", "helper
 } else cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
 LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))          # USD per million tokens, list price as known when written (scripts/12c)
 if (!is.null(flag("provider"))) cfg$llm <- modifyList(cfg$llm %||% list(), list(provider = flag("provider"), model = flag("model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
-                                                                               logprobs = TRUE, price_per_mtok = LIST_PRICE[[flag("model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
+                                                                               logprobs = TRUE, top_logprobs = as.integer(flag("top-logprobs", "0")), price_per_mtok = LIST_PRICE[[flag("model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
 llm_calls <- as.numeric(flag("llm-calls", "0")); llm_tokens <- as.numeric(flag("llm-tokens", "0"))
 objective <- flag("objective", "top1"); policy <- flag("policy", cfg$policy$information %||% "research")
 sample_n <- if (identical(flag("sample", "10000"), "full")) NULL else as.integer(flag("sample", "10000")); B <- as.integer(flag("B", "1000"))
@@ -39,7 +41,9 @@ run <- start_run(cfg, method = "design_dev", mode = if (is.null(sample_n)) "full
 dir <- file.path(out_root, "runs", "dev", run$id); dir.create(dirname(dir), showWarnings = FALSE); file.rename(run$dir, dir); run$dir <- dir
 t <- proc.time()[["elapsed"]]; ctx <- design_ctx_dev(cfg, root, sample_n = sample_n, seed = as.integer(flag("seed", cfg$run$seed %||% 1L))); run <- log_stage(run, "context", proc.time()[["elapsed"]] - t)
 writeLines(vapply(p$rows, `[[`, "", "text"), file.path(run$dir, "rows.txt"))
-ctx$cfg$policy$information <- policy
+ctx$cfg$policy$information <- policy; ctx$rag_score <- flag("rag-score", "prob")
+if (!is.null(flag("first"))) { n1 <- as.integer(flag("first")); keep <- head(ctx$docs$doc_id, n1)      # the first N of the sample (in its order): a subset of the full run's records
+  ctx$docs <- ctx$docs[doc_id %in% keep]; ctx$truth <- ctx$truth[doc_id %in% keep]; ctx$meta <- ctx$meta[doc_id %in% keep]; cat(sprintf("first %d records of the dev sample\n", length(keep))) }
 if (uses_llm) { ctx$pcfg <- llm_resolve(ctx$cfg)
   ctx$llm_guard <- design_llm_guard(design_constraints(list(llm_calls = llm_calls, llm_tokens = llm_tokens)))     # one budget for the whole run
   ctx$on_rag_estimate <- function(est, plan) cat(sprintf("RAG estimate (before any call): %d prompts, %d cached, %d fresh calls, %.0f + %.0f tokens (%s), list price $%.4f; budget used so far %s calls / %s tokens of %s / %s\n",

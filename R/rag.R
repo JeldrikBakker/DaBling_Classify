@@ -20,7 +20,9 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
-RAG_PROMPT <- "classify_rag_v1.1"
+RAG_PROMPT <- "classify_rag_v1.2"                     # C3: + self-reported confidence (v1.1: code + reason)
+RAG_TOP_LOGPROBS <- 5L
+RAG_SCORES <- c(prob = "token probability of the code", margin = "margin best - second candidate (top logprobs)", self = "self-reported confidence / 100")
 RAG_K <- 10L
 RAG_EXAMPLES <- 3L
 RAG_INCLUDES_CHARS <- 240L
@@ -63,6 +65,36 @@ rag_logprob_conf <- function(content, logprobs) {
   exp(sum(lp[use]))
 }
 
+# the answer schema of v1.2: code (a candidate or "none"), confidence (integer; 0-100 is checked in R -- the strict JSON
+# schema mode does not take every range keyword), reason
+rag_schema <- function(cands) list(type = "object", properties = list(code = list(type = "string", enum = as.list(c(cands, "none"))), confidence = list(type = "integer"),
+                                                                       reason = list(type = "string")), required = list("code", "confidence", "reason"), additionalProperties = FALSE)
+
+# the margin between the chosen code and the best competing candidate, from the top logprobs: at the FIRST token of the
+# code value where an alternative token continues the code's prefix towards another candidate (or "none"), margin =
+# p(chosen token) - p(best such alternative). When no competing candidate is among the top alternatives at any code
+# position, margin = p(the first code token) and basis "no competitor among the top alternatives" (an upper bound).
+rag_margin <- function(content, logprobs, cands, code) {
+  na <- list(margin = NA_real_, p_second = NA_real_, basis = "no logprobs")
+  if (is.null(logprobs) || !length(logprobs) || is.na(code)) return(na)
+  tok <- vapply(logprobs, function(t) as.character(t$token %||% ""), ""); lp <- vapply(logprobs, function(t) as.numeric(t$logprob %||% NA), 0)
+  if (!identical(paste(tok, collapse = ""), content)) return(modifyList(na, list(basis = "logprobs do not cover the answer")))
+  m <- regexpr('"code"\\s*:\\s*"([^"]*)"', content, perl = TRUE); if (m < 0) return(modifyList(na, list(basis = "no code in the answer")))
+  a <- attr(m, "capture.start")[1]; b <- a + attr(m, "capture.length")[1] - 1L
+  end <- cumsum(nchar(tok)); start <- end - nchar(tok) + 1L; idx <- which(start <= b & end >= a)
+  others <- setdiff(c(cands, "none"), code); if (!length(idx)) return(modifyList(na, list(basis = "no code tokens")))
+  for (j in idx) {
+    pre_tok <- if (start[j] < a) substr(content, start[j], a - 1L) else ""          # characters of the token before the code value
+    done <- if (start[j] > a) substr(content, a, start[j] - 1L) else ""              # code characters before this token
+    alts <- Filter(function(x) !identical(x$token, tok[j]), logprobs[[j]]$top %||% list())
+    comp <- vapply(alts, function(x) { t <- x$token; if (nzchar(pre_tok)) { if (!startsWith(t, pre_tok)) return(NA_real_); t <- substring(t, nchar(pre_tok) + 1L) }
+      cp <- sub('".*$', "", paste0(done, t)); if (!nzchar(cp)) return(NA_real_)
+      if (any(startsWith(others, cp))) exp(as.numeric(x$logprob)) else NA_real_ }, 0)
+    if (length(comp) && any(!is.na(comp))) { p2 <- max(comp, na.rm = TRUE); return(list(margin = exp(lp[j]) - p2, p_second = p2, basis = "first token with a competing candidate")) } }
+  list(margin = exp(lp[idx[1]]), p_second = 0, basis = "no competitor among the top alternatives")
+}
+.rag_self <- function(x) { v <- suppressWarnings(as.numeric(x)); if (length(v) != 1L || is.na(v) || v < 0 || v > 100) NA_real_ else v / 100 }
+
 # the prompts of the documents, their candidates, cache keys and the estimate (no call)
 rag_plan <- function(ctx, docs, topk = NULL, pcfg, cache_dir = .rater_cache_dir()) {
   if (!nrow(docs)) return(data.table(doc_id = character(), system = character(), user = character(), cands = list(), cand_source = character(), n_examples = integer(),
@@ -87,7 +119,7 @@ rag_estimate <- function(plan, pcfg) {
 # the calls (cache first); returns one row per document with the outcome and a per-call log
 rag_run <- function(ctx, plan, pcfg, chat = NULL, guard = NULL, cache_dir = .rater_cache_dir()) {
   cfg <- ctx$cfg; if (is.null(chat)) { llm_assert_allowed(cfg, pcfg); chat <- function(s, u, sc) llm_chat(cfg, s, u, sc, "classification", pcfg) }
-  if (!nrow(plan)) { e <- data.table(doc_id = character(), code = character(), conf = numeric(), outcome = character(), from_cache = logical(), model_id = character(),
+  if (!nrow(plan)) { e <- data.table(doc_id = character(), code = character(), conf = numeric(), margin = numeric(), p_second = numeric(), margin_basis = character(), self_conf = numeric(), outcome = character(), from_cache = logical(), model_id = character(),
                                       fingerprint = character(), prompt_tokens = numeric(), completion_tokens = numeric(), duration_s = numeric(), status = character(), reason = character())
                      attr(e, "aborted") <- NA_character_; return(e) }
   out <- vector("list", nrow(plan)); aborted <- NA_character_
@@ -96,11 +128,14 @@ rag_run <- function(ctx, plan, pcfg, chat = NULL, guard = NULL, cache_dir = .rat
       if (!is.na(aborted)) { out[[i]] <- data.table(doc_id = p$doc_id, code = NA_character_, conf = NA_real_, outcome = "not called (aborted)", from_cache = FALSE); next }
       ok_budget <- tryCatch({ if (!is.null(guard)) guard$add(1, p$est_tokens); TRUE }, error = function(e) FALSE)
       if (!ok_budget) { out[[i]] <- data.table(doc_id = p$doc_id, code = NA_character_, conf = NA_real_, outcome = "not called (budget)", from_cache = FALSE); next }
-      r <- chat(p$system, p$user, .rater_schema(cands))
+      r <- chat(p$system, p$user, rag_schema(cands))
       parsed <- tryCatch(jsonlite::fromJSON(r$content %||% ""), error = function(e) NULL)
       valid <- isTRUE(r$status == 200L) && !is.null(parsed$code) && length(parsed$code) == 1L && parsed$code %in% c(cands, "none")
+      mg <- if (valid && !identical(parsed$code, "none")) rag_margin(r$content, r$logprobs, cands, parsed$code) else list(margin = NA_real_, p_second = NA_real_, basis = NA_character_)
       rec <- list(status = r$status, valid = valid, code = if (valid) parsed$code else NA, reason = as.character(parsed$reason %||% ""),
-                  conf = if (valid) rag_logprob_conf(r$content, r$logprobs) else NA_real_, raw = substr(r$content %||% "", 1, 500), error = r$metrics$error %||% NA,
+                  conf = if (valid) rag_logprob_conf(r$content, r$logprobs) else NA_real_, margin = mg$margin, p_second = mg$p_second, margin_basis = mg$basis,
+                  self_conf = if (valid) .rag_self(parsed$confidence) else NA_real_,
+                  logprobs = r$logprobs,                                             # raw, so every score can be recomputed without a call raw = substr(r$content %||% "", 1, 500), error = r$metrics$error %||% NA,
                   model_id = r$metrics$model_id %||% pcfg$model, fingerprint = as.character(r$metrics$fingerprint %||% NA),
                   prompt_tokens = r$metrics$prompt_tokens %||% NA, completion_tokens = r$metrics$completion_tokens %||% NA, duration_s = as.numeric(r$metrics$duration_s %||% 0),
                   prompt = RAG_PROMPT)
@@ -109,6 +144,8 @@ rag_run <- function(ctx, plan, pcfg, chat = NULL, guard = NULL, cache_dir = .rat
     }
     outcome <- if (!isTRUE(rec$status == 200L)) "http error" else if (!isTRUE(rec$valid)) "invalid" else if (identical(rec$code, "none")) "none" else "coded"
     out[[i]] <- data.table(doc_id = p$doc_id, code = if (identical(outcome, "coded")) as.character(rec$code) else NA_character_, conf = as.numeric(rec$conf %||% NA),
+                           margin = as.numeric(rec$margin %||% NA), p_second = as.numeric(rec$p_second %||% NA), margin_basis = as.character(rec$margin_basis %||% NA),
+                           self_conf = as.numeric(rec$self_conf %||% NA),
                            outcome = outcome, from_cache = !fresh, model_id = as.character(rec$model_id %||% NA), fingerprint = as.character(rec$fingerprint %||% NA),
                            prompt_tokens = as.numeric(rec$prompt_tokens %||% NA), completion_tokens = as.numeric(rec$completion_tokens %||% NA),
                            duration_s = as.numeric(rec$duration_s %||% 0), status = as.character(rec$status %||% NA), reason = substr(as.character(rec$reason %||% ""), 1, 200)) }

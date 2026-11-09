@@ -37,7 +37,7 @@ test_that("rendering B: the class's own top-level title, includes cut at 240; th
   if (!is.null(L$titles_top.nb)) { expect_identical(attr(d, "title_source"), "top-level title"); top <- unique(L$titles_top.nb$content, by = "div"); expect_identical(d$title, top$text[match(d$class, top$div)]) }
   L2 <- L; L2$titles_top.nb <- NULL; d2 <- rag_descriptions(CTX$cfg, L2); expect_identical(attr(d2, "title_source"), "class title, cut at 240"); expect_true(all(nchar(d2$title) <= 240))
   a <- load_prompt(.prompt_path("classify_rag_v1.0")); b <- load_prompt(.prompt_path("classify_rag_v1.1")); expect_identical(a$system, b$system); expect_identical(a$user, b$user)
-  expect_identical(b$version, RAG_PROMPT)
+  expect_identical(b$version, "classify_rag_v1.1")                                                         # C3: the block now uses v1.2 (tested below)
 })
 
 test_that("the reference set of a design context is the TRAIN CORE only (no dev record, no dev label), and the containment rule holds", {
@@ -97,4 +97,37 @@ test_that("the same RAG row runs on ESCO without a code change (fake provider, 2
   ctx <- with_llm(suppressWarnings(design_ctx_dev(cfg, root, sample_n = 20L)), fake()); ctx$cfg$policy$information <- "production"
   x <- design_exec_row(design_parse_row("logreg -> RAG (top 10)", "production"), ctx)
   expect_equal(nrow(x$notes$rag$per_call), 20L); expect_true(x$notes$rag$candidate_recall >= 0); expect_false(any(x$notes$rag$per_call$doc_id %in% ctx$core$doc_id))
+})
+
+test_that("C3: the margin from the top logprobs at the first token with a competing candidate; the self-reported confidence; schema v1.2", {
+  lpt <- function(tok, p, top = list()) list(token = tok, logprob = log(p), top = lapply(names(top), function(t) list(token = t, logprob = log(top[[t]]))))
+  ans <- function(code) sprintf('{"code":"%s","confidence":90,"reason":"r"}', code)
+  # one code token, a competing candidate among the alternatives
+  lp <- list(lpt('{"code":"', 1), lpt("47", 0.7, list("47" = 0.7, "46" = 0.2, "x" = 0.05)), lpt('","confidence":90,"reason":"r"}', 1))
+  m <- rag_margin(ans("47"), lp, c("46", "47", "56"), "47"); expect_equal(m$margin, 0.5); expect_equal(m$p_second, 0.2); expect_identical(m$basis, "first token with a competing candidate")
+  # two code tokens: the first ("4") has no competitor that continues to another candidate, the second does ("6" -> 46)
+  lp2 <- list(lpt('{"code":"', 1), lpt("4", 0.9, list("4" = 0.9, "9" = 0.05)), lpt("7", 0.6, list("7" = 0.6, "6" = 0.3)), lpt('","confidence":90,"reason":"r"}', 1))
+  m2 <- rag_margin(ans("47"), lp2, c("46", "47"), "47"); expect_equal(m2$margin, 0.3); expect_equal(m2$p_second, 0.3)
+  # a token that carries the opening quote: alternatives must carry the same prefix
+  lp3 <- list(lpt('{"code', 1), lpt('":"47', 0.8, list('":"47' = 0.8, '":"none' = 0.15)), lpt('","confidence":90,"reason":"r"}', 1))
+  m3 <- rag_margin(ans("47"), lp3, c("46", "47"), "47"); expect_equal(m3$margin, 0.65)                     # "none" is a competitor too
+  # no competitor among the alternatives: an upper bound, labelled
+  lp4 <- list(lpt('{"code":"', 1), lpt("47", 0.97, list("47" = 0.97, "x" = 0.01)), lpt('","confidence":90,"reason":"r"}', 1))
+  m4 <- rag_margin(ans("47"), lp4, c("46", "47"), "47"); expect_equal(m4$margin, 0.97); expect_identical(m4$basis, "no competitor among the top alternatives")
+  expect_identical(rag_margin(ans("47"), NULL, "47", "47")$basis, "no logprobs"); expect_identical(rag_margin("{}", lp4, "47", "47")$basis, "logprobs do not cover the answer")
+  expect_equal(.rag_self(90), 0.9); expect_true(is.na(.rag_self(150))); expect_true(is.na(.rag_self("x"))); expect_true(is.na(.rag_self(NULL)))
+  sc <- rag_schema(c("01", "02")); expect_setequal(unlist(sc$required), c("code", "confidence", "reason")); expect_identical(sc$properties$confidence$type, "integer")
+  expect_identical(RAG_PROMPT, "classify_rag_v1.2"); expect_match(load_prompt(.prompt_path(RAG_PROMPT))$system, '"confidence" \\(an integer from 0 to 100')
+  expect_identical(load_prompt(.prompt_path("classify_rag_v1.0"))$system, load_prompt(.prompt_path("classify_rag_v1.1"))$system)   # the rater's v1.0 untouched
+  # in a row: all three scores per call; the chosen signal (--rag-score) becomes the contract score
+  ctx <- with_llm(CTX, function(s, u, sc) { code <- unlist(sc$properties$code$enum)[1]
+    tk <- c('{"code":"', code, '","confidence":', '80', ',"reason":"r"}'); top2 <- unlist(sc$properties$code$enum)[2]
+    list(status = 200L, content = paste(tk, collapse = ""), logprobs = lapply(tk, function(t) list(token = t, logprob = if (t == code) log(0.6) else 0,
+         top = if (t == code) list(list(token = code, logprob = log(0.6)), list(token = top2, logprob = log(0.3))) else list())),
+         metrics = list(model_id = "fake", fingerprint = "fp", prompt_tokens = 10, completion_tokens = 5, duration_s = 0)) })
+  r <- design_parse_row("stemming -> tf-idf(max over codes) -> RAG (top 5)", "production")
+  x <- design_exec_row(r, ctx); pc <- x$notes$rag$per_call[outcome == "coded"]
+  expect_equal(unique(round(pc$conf, 6)), 0.6); expect_equal(unique(round(pc$margin, 6)), 0.3); expect_equal(unique(pc$self_conf), 0.8); expect_true(all(c("true_code", "correct") %in% names(pc)))
+  ctx$rag_score <- "self"; expect_equal(unique(design_exec_row(r, ctx)$pred[rank == 1L & !is.na(code)]$score), 0.8)
+  ctx$rag_score <- "margin"; expect_equal(unique(round(design_exec_row(r, ctx)$pred[rank == 1L & !is.na(code)]$score, 6)), 0.3)
 })
