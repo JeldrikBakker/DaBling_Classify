@@ -22,6 +22,7 @@ suppressMessages({library(data.table)})
 
 RAG_PROMPT <- "classify_rag_v1.2"                     # C3: + self-reported confidence (v1.1: code + reason)
 RAG_TOP_LOGPROBS <- 5L
+RAG_DEFAULT_SCORE <- "margin"                             # reviewer 2026-11-10: the margin, consistently best in C3 (prob and self reported next to it)
 RAG_SCORES <- c(prob = "token probability of the code", margin = "margin best - second candidate (top logprobs)", self = "self-reported confidence / 100")
 RAG_K <- 10L
 RAG_EXAMPLES <- 3L
@@ -129,6 +130,8 @@ rag_run <- function(ctx, plan, pcfg, chat = NULL, guard = NULL, cache_dir = .rat
       ok_budget <- tryCatch({ if (!is.null(guard)) guard$add(1, p$est_tokens); TRUE }, error = function(e) FALSE)
       if (!ok_budget) { out[[i]] <- data.table(doc_id = p$doc_id, code = NA_character_, conf = NA_real_, outcome = "not called (budget)", from_cache = FALSE); next }
       r <- chat(p$system, p$user, rag_schema(cands))
+      if (!is.null(guard)) { act <- sum(c(as.numeric(r$metrics$prompt_tokens %||% NA), as.numeric(r$metrics$completion_tokens %||% NA)))
+        guard$settle(p$est_tokens, if (is.na(act)) NA_real_ else act) }                # the budget counts the API's tokens, not the estimate
       parsed <- tryCatch(jsonlite::fromJSON(r$content %||% ""), error = function(e) NULL)
       valid <- isTRUE(r$status == 200L) && !is.null(parsed$code) && length(parsed$code) == 1L && parsed$code %in% c(cands, "none")
       mg <- if (valid && !identical(parsed$code, "none")) rag_margin(r$content, r$logprobs, cands, parsed$code) else list(margin = NA_real_, p_second = NA_real_, basis = NA_character_)

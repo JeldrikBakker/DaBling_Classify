@@ -408,6 +408,9 @@ design_llm_guard <- function(constraints) {
            stop(sprintf("LLM BUDGET: the design allows %s calls / %s tokens; this would make %s / %s -- the run stops", constraints$llm_calls, constraints$llm_tokens,
                         used[["calls"]] + calls, used[["tokens"]] + tokens), call. = FALSE)
          used[["calls"]] <<- used[["calls"]] + calls; used[["tokens"]] <<- used[["tokens"]] + tokens; invisible(used) },
+       # reviewer 2026-11-10: after a call, the reserved estimate is replaced by the tokens the API reported (when it
+       # reported them), so the budget is checked against actual tokens of the calls made + the estimate of the next one
+       settle = function(reserved, actual) { if (length(actual) == 1L && !is.na(actual)) used[["tokens"]] <<- used[["tokens"]] - reserved + actual; invisible(used) },
        used = function() used)
 }
 

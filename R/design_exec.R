@@ -275,7 +275,7 @@ design_rag_step <- function(b, cur, ctx, ids) {
     o <- setdiff(unique(c(ord, plan$cands[[match(d, plan$doc_id)]])), coded$code[j]); if (!length(o)) return(NULL)
     data.table(doc_id = d, code = o, score = 1e-6 * rev(seq_along(o)) / length(o), rank = seq_along(o) + 1L) }), fill = TRUE)
   if (!nrow(rest)) rest <- data.table(doc_id = character(), code = character(), score = numeric(), rank = integer())
-  sc_col <- c(prob = "conf", margin = "margin", self = "self_conf")[[ctx$rag_score %||% "prob"]]          # C3: which score is the confidence signal
+  sc_col <- c(prob = "conf", margin = "margin", self = "self_conf")[[ctx$rag_score %||% RAG_DEFAULT_SCORE]]          # C3: which score is the confidence signal
   sv <- coded[[sc_col]]
   pr <- rbind(coded[, .(doc_id, code, score = ifelse(is.na(sv), 1, sv), rank = 1L)], rest,
               data.table(doc_id = res[outcome != "coded"]$doc_id, code = NA_character_, score = 0, rank = 1L))
@@ -286,8 +286,9 @@ design_rag_step <- function(b, cur, ctx, ids) {
   rec <- if (!is.null(ctx$truth) && nrow(plan)) { y <- ctx$truth$true_code[match(plan$doc_id, ctx$truth$doc_id)]; mean(mapply(function(c, t) t %in% c, plan$cands, y)) } else NA_real_
   cost <- rag_cost(res, pcfg, est)
   if (!is.null(ctx$truth) && nrow(res)) res[, `:=`(true_code = ctx$truth$true_code[match(doc_id, ctx$truth$doc_id)])][, correct := !is.na(code) & code == true_code]
+  if (nrow(res)) res[, candidates := vapply(plan$cands[match(doc_id, plan$doc_id)], paste, "", collapse = ";")]      # the prompt is fixed by the candidate set (+ examples)
   list(pred = head, fallback = fallback, route = route, role = role, kept_share = kept,
        notes = list(cost = cost, candidate_recall = rec, candidates_mean = mean(lengths(plan$cands)), examples_mean = mean(plan$n_examples),
                     cand_source = as.list(table(plan$cand_source)), outcomes = as.list(table(res$outcome)), per_call = res, reference_set = rag_reference_index(ctx)$set,
-                    prompt = RAG_PROMPT, score = ctx$rag_score %||% "prob", contamination = RAG_CONTAMINATION, policy = ctx$cfg$policy$information %||% NA_character_))
+                    prompt = RAG_PROMPT, score = ctx$rag_score %||% RAG_DEFAULT_SCORE, contamination = RAG_CONTAMINATION, policy = ctx$cfg$policy$information %||% NA_character_))
 }

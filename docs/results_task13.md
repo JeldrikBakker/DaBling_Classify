@@ -219,3 +219,8 @@ more 68 → 64 errors (6–7 vs 5).
 
 **Fingerprints:** 3 (R1), 4 (R2), 3 (R3) distinct `system_fingerprint`s over the run — the hosted model changed backend
 during the run; per call in `calls_row0*.parquet`.
+
+**Reviewer decisions after C3 (2026-11-10):** the **margin** is the default confidence signal of RAG rows (best in every
+C3 row; prob and self reported next to it; the self-reported score is coarse, 5–7 values, and ranks lowest). Report
+findings: **RAG ranks but does not route at 95 %**; **on logreg's uncertain records the LLM does exactly as well as
+logreg itself** (173 vs ≈ 176 right of 314). The R1–R3 split (shortlist vs LLM) waits for the completion of R3.

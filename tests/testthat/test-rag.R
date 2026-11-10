@@ -131,3 +131,14 @@ test_that("C3: the margin from the top logprobs at the first token with a compet
   ctx$rag_score <- "self"; expect_equal(unique(design_exec_row(r, ctx)$pred[rank == 1L & !is.na(code)]$score), 0.8)
   ctx$rag_score <- "margin"; expect_equal(unique(round(design_exec_row(r, ctx)$pred[rank == 1L & !is.na(code)]$score, 6)), 0.3)
 })
+
+test_that("C3b: the budget counts the API's tokens of the calls made + the estimate of the next; the margin is the default signal", {
+  g <- design_llm_guard(design_constraints(list(llm_calls = 10, llm_tokens = 1000)))
+  g$add(1, 600); g$settle(600, 200); expect_equal(g$used()[["tokens"]], 200)            # the estimate replaced by the API count
+  g$add(1, 600); expect_equal(g$used()[["tokens"]], 800); g$settle(600, NA); expect_equal(g$used()[["tokens"]], 800)   # no API count: the estimate stays
+  expect_error(g$add(1, 300), "LLM BUDGET")
+  ctx <- with_llm(CTX, fake(), calls = 100, tokens = 5000)                                   # estimates ~400/call would stop after ~12; the API's 320 each allows more
+  r <- design_parse_row("stemming -> tf-idf(max over codes) -> RAG (top 5)", "production"); x <- design_exec_row(r, ctx)
+  expect_equal(ctx$llm_guard$used()[["tokens"]], 320 * x$notes$rag$cost$calls); expect_identical(x$notes$rag$score, "margin"); expect_identical(RAG_DEFAULT_SCORE, "margin")
+  expect_true("candidates" %in% names(x$notes$rag$per_call))
+})

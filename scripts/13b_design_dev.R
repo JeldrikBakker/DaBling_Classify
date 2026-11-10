@@ -41,7 +41,7 @@ run <- start_run(cfg, method = "design_dev", mode = if (is.null(sample_n)) "full
 dir <- file.path(out_root, "runs", "dev", run$id); dir.create(dirname(dir), showWarnings = FALSE); file.rename(run$dir, dir); run$dir <- dir
 t <- proc.time()[["elapsed"]]; ctx <- design_ctx_dev(cfg, root, sample_n = sample_n, seed = as.integer(flag("seed", cfg$run$seed %||% 1L))); run <- log_stage(run, "context", proc.time()[["elapsed"]] - t)
 writeLines(vapply(p$rows, `[[`, "", "text"), file.path(run$dir, "rows.txt"))
-ctx$cfg$policy$information <- policy; ctx$rag_score <- flag("rag-score", "prob")
+ctx$cfg$policy$information <- policy; ctx$rag_score <- flag("rag-score", RAG_DEFAULT_SCORE)
 if (!is.null(flag("first"))) { n1 <- as.integer(flag("first")); keep <- head(ctx$docs$doc_id, n1)      # the first N of the sample (in its order): a subset of the full run's records
   ctx$docs <- ctx$docs[doc_id %in% keep]; ctx$truth <- ctx$truth[doc_id %in% keep]; ctx$meta <- ctx$meta[doc_id %in% keep]; cat(sprintf("first %d records of the dev sample\n", length(keep))) }
 if (uses_llm) { ctx$pcfg <- llm_resolve(ctx$cfg)
