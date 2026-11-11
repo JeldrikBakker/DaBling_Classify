@@ -1,0 +1,111 @@
+name: esco_smoke_winner
+project: esco_isco
+objective: top1
+policy: research
+constraints:
+  time_budget_min: 20.0
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0.0
+  llm_tokens: 0.0
+splits:
+  version: canonical
+  manifest_sha256: 2306138233eb514e51cdcf288c984ebfa91e74e1cfef1bf43ce7347414667acf
+layers: []
+seed: 1
+text: logreg + fastText + kNN -> stack
+rows:
+- row: 1
+  text: logreg + fastText + kNN -> stack
+  canonical: logreg + fastText + kNN -> stack
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - stack
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - stack
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+ablation: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-11 17:26:29
+git_commit: b3f6095a1b7800334e4a9d7a2d04187614aff872
+content_sha256: 8fd862dc254e672d26dfb32272fd6436d401a693008b4293c9cfc34ec23b115f

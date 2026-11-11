@@ -1,0 +1,1194 @@
+name: esco_smoke_search
+project: esco_isco
+objective: top1
+policy: research
+constraints:
+  time_budget_min: 20.0
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0.0
+  llm_tokens: 0.0
+splits:
+  version: canonical
+  manifest_sha256: 2306138233eb514e51cdcf288c984ebfa91e74e1cfef1bf43ce7347414667acf
+layers:
+  titles:
+    titles.en:
+      version: 1
+      seen: yes
+      content_sha256: 0691eb10aae203306b2e8eef3fec006fd372864508bd2f8c02c86c7e30ef637f
+  llm_keywords:
+    llm_keywords:
+      version: 2
+      seen: yes
+      content_sha256: 4335c3d43787033281462db4e16866d8c2866fa5ff79b946fee30d8b71209e33
+  llm_typical:
+    llm_typical:
+      version: 2
+      seen: yes
+      content_sha256: 8f78f8ced6427a99c8e1a607dee751582fa26f68ee32a8929604669293b029b2
+seed: 1
+text: |-
+  tf-idf
+  tf-idf(max over codes)
+  stemming -> tf-idf(max over codes)
+  stemming -> layers[titles+llm_keywords] -> tf-idf(max over codes)
+  stemming -> layers[titles+llm_typical] -> tf-idf(max over codes)
+  stemming -> layers[titles+llm_keywords] -> BM25
+  logreg
+  fastText
+  kNN
+  logreg + fastText + kNN -> vote
+  logreg + fastText + kNN -> RRF
+  logreg + fastText + kNN -> stack
+  logreg + fastText + kNN -> rerank(model)
+  fastText + kNN -> stack
+  fastText -> prior_adjust
+  logreg + fastText + kNN -> stack -> prior_adjust
+rows:
+- row: 1
+  text: tf-idf
+  canonical: tf-idf -> cosine
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M1_nb
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 11.352
+  last_mode: sample
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - tfidf
+    - cosine
+    kind:
+    - representation
+    - method
+    label:
+    - tf-idf
+    - cosine
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - no
+    fit_on:
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 2
+  text: tf-idf(max over codes)
+  canonical: tf-idf -> cosine(max over codes)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M1_nb_maxcode
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - tfidf
+    - cosine
+    kind:
+    - representation
+    - method
+    label:
+    - tf-idf
+    - cosine(max over codes)
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - no
+    fit_on:
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 3
+  text: stemming -> tf-idf(max over codes)
+  canonical: stemming -> tf-idf -> cosine(max over codes)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M1_stem_maxcode
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 11.563
+  last_mode: full
+  steps:
+    stage:
+    - 1
+    - 2
+    - 3
+    block:
+    - stemming
+    - tfidf
+    - cosine
+    kind:
+    - preprocessing
+    - representation
+    - method
+    label:
+    - stemming
+    - tf-idf
+    - cosine(max over codes)
+    condition:
+    - ''
+    - ''
+    - ''
+    learns:
+    - no
+    - yes
+    - no
+    fit_on:
+    - '-'
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - preprocess.R
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - SnowballC
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 4
+  text: stemming -> layers[titles+llm_keywords] -> tf-idf(max over codes)
+  canonical: stemming -> layers[titles+llm_keywords] -> tf-idf -> cosine(max over
+    codes)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M2a_kw_maxcode
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 11.837
+  last_mode: full
+  steps:
+    stage:
+    - 1
+    - 2
+    - 3
+    - 4
+    block:
+    - stemming
+    - layers
+    - tfidf
+    - cosine
+    kind:
+    - preprocessing
+    - layers
+    - representation
+    - method
+    label:
+    - stemming
+    - layers[titles+llm_keywords]
+    - tf-idf
+    - cosine(max over codes)
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - no
+    - no
+    - yes
+    - no
+    fit_on:
+    - '-'
+    - '-'
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - preprocess.R
+    - layers.R
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - SnowballC
+    - data.table
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 5
+  text: stemming -> layers[titles+llm_typical] -> tf-idf(max over codes)
+  canonical: stemming -> layers[titles+llm_typical] -> tf-idf -> cosine(max over codes)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    - 3
+    - 4
+    block:
+    - stemming
+    - layers
+    - tfidf
+    - cosine
+    kind:
+    - preprocessing
+    - layers
+    - representation
+    - method
+    label:
+    - stemming
+    - layers[titles+llm_typical]
+    - tf-idf
+    - cosine(max over codes)
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - no
+    - no
+    - yes
+    - no
+    fit_on:
+    - '-'
+    - '-'
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - preprocess.R
+    - layers.R
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - SnowballC
+    - data.table
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 6
+  text: stemming -> layers[titles+llm_keywords] -> BM25
+  canonical: stemming -> layers[titles+llm_keywords] -> BM25
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    - 3
+    block:
+    - stemming
+    - layers
+    - bm25
+    kind:
+    - preprocessing
+    - layers
+    - method
+    label:
+    - stemming
+    - layers[titles+llm_keywords]
+    - BM25
+    condition:
+    - ''
+    - ''
+    - ''
+    learns:
+    - no
+    - no
+    - yes
+    fit_on:
+    - '-'
+    - '-'
+    - train
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - preprocess.R
+    - layers.R
+    - methods_b.R, method_tfidf_cosine.R, layers.R
+    packages:
+    - SnowballC
+    - data.table
+    - Matrix, text2vec, stopwords
+- row: 7
+  text: logreg
+  canonical: logreg
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M0b_tfidf_logreg
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 12.9
+  last_mode: full
+  steps:
+    stage: 1
+    block: logreg
+    kind: method
+    label: logreg
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: top1
+    tunable: top1 / macro_f1
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: method_tfidf_logreg.R
+    packages: text2vec, Matrix, LiblineaR
+- row: 8
+  text: fastText
+  canonical: fastText
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M3_fasttext
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage: 1
+    block: fasttext
+    kind: method
+    label: fastText
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: top1
+    tunable: top1
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: method_fasttext.R
+    packages: fastText
+- row: 9
+  text: kNN
+  canonical: tf-idf -> kNN
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - tfidf
+    - knn
+    kind:
+    - representation
+    - method
+    label:
+    - tf-idf
+    - kNN
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - methods_b.R, method_tfidf_cosine.R
+    packages:
+    - text2vec, Matrix
+    - Matrix, text2vec, stopwords
+- row: 10
+  text: logreg + fastText + kNN -> vote
+  canonical: logreg + fastText + kNN -> vote
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - vote
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - vote
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - no
+    fit_on:
+    - train
+    - train
+    - train
+    - '-'
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table
+- row: 11
+  text: logreg + fastText + kNN -> RRF
+  canonical: logreg + fastText + kNN -> RRF
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - rrf
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - RRF
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - no
+    fit_on:
+    - train
+    - train
+    - train
+    - '-'
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table
+- row: 12
+  text: logreg + fastText + kNN -> stack
+  canonical: logreg + fastText + kNN -> stack
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - stack
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - stack
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+- row: 13
+  text: logreg + fastText + kNN -> rerank(model)
+  canonical: logreg + fastText + kNN -> rerank(model)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - rerank
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - rerank(model)
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+- row: 14
+  text: fastText + kNN -> stack
+  canonical: fastText + kNN -> stack
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 2
+    block:
+    - fasttext
+    - knn
+    - stack
+    kind:
+    - method
+    - method
+    - combiner
+    label:
+    - fastText
+    - kNN
+    - stack
+    condition:
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+- row: 15
+  text: fastText -> prior_adjust
+  canonical: fastText -> prior_adjust
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - fasttext
+    - prior_adjust
+    kind:
+    - method
+    - method
+    label:
+    - fastText
+    - prior_adjust
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    fit_on:
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    tunable:
+    - top1
+    - top1 / macro_f1
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - method_fasttext.R
+    - design_exec.R, metrics.R
+    packages:
+    - fastText
+    - data.table
+- row: 16
+  text: logreg + fastText + kNN -> stack -> prior_adjust
+  canonical: logreg + fastText + kNN -> stack -> prior_adjust
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    - 3
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - stack
+    - prior_adjust
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    - method
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - stack
+    - prior_adjust
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    - top1
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    - top1 / macro_f1
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    - design_exec.R, metrics.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+    - data.table
+ablation:
+- rows:
+  - 5
+  - 6
+  differ: 3
+  message: 'rows 5 and 6 differ in 3 building blocks: their difference is not attributable
+    to one of them'
+  intermediate:
+  - stemming -> tf-idf -> cosine(max over codes)
+  - stemming -> layers[titles+llm_keywords] -> tf-idf -> cosine(max over codes)
+- rows:
+  - 15
+  - 16
+  differ: 2
+  message: 'rows 15 and 16 differ in 2 building blocks: their difference is not attributable
+    to one of them'
+  intermediate: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-11 17:25:50
+git_commit: b3f6095a1b7800334e4a9d7a2d04187614aff872
+content_sha256: 8ca39cf807a1036910e464f00447690c07317608bbc1e3bca0a75cdb66bc7bec

@@ -1,0 +1,111 @@
+name: nor_search_winner
+project: norway_nace
+objective: top1
+policy: research
+constraints:
+  time_budget_min: 90.0
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0.0
+  llm_tokens: 0.0
+splits:
+  version: canonical
+  manifest_sha256: 7c3965b3672be6e3b09fc6db1b522be99f2ebe9e128fe9a11c081e25993240d5
+layers: []
+seed: 1
+text: logreg + fastText + kNN -> rerank(model)
+rows:
+- row: 1
+  text: logreg + fastText + kNN -> rerank(model)
+  canonical: logreg + fastText + kNN -> rerank(model)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 1
+    - 1
+    - 2
+    block:
+    - logreg
+    - fasttext
+    - knn
+    - rerank
+    kind:
+    - method
+    - method
+    - method
+    - combiner
+    label:
+    - logreg
+    - fastText
+    - kNN
+    - rerank(model)
+    condition:
+    - ''
+    - ''
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    - train
+    - dev (cross-fitted in K folds)
+    tunes_on_dev:
+    - top1
+    - top1
+    - .na.character
+    - .na.character
+    tunable:
+    - top1 / macro_f1
+    - top1
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - method_tfidf_logreg.R
+    - method_fasttext.R
+    - methods_b.R, method_tfidf_cosine.R
+    - design_exec.R
+    packages:
+    - text2vec, Matrix, LiblineaR
+    - fastText
+    - Matrix, text2vec, stopwords
+    - data.table, LiblineaR
+ablation: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-11 19:19:07
+git_commit: b3f6095a1b7800334e4a9d7a2d04187614aff872
+content_sha256: ee39808bb88953c9423ef000af2060154de20bb941f59f4b98958c33a16bc7a2

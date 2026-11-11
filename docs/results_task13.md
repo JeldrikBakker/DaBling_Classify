@@ -287,3 +287,20 @@ ensemble 0.263, **+ prior_adjust 0.239** (true 0.204); 64 recall ensemble 0.427 
 returns to fastText's 124) and brings the predicted shares closer to the true ones (total-variation distance 0.068 →
 0.052): the aggregate block in the making. On fastText alone the top-1 gain is nil; the gain is in the smaller classes
 (macro-F1).
+
+## Automatic search on Norway dev (part D2, 2026-11-11)
+
+`runs/search/norway_nace/nor_search/20261111_172745`: successive halving (ASHA-style), objective top-1, research policy,
+20 candidates (built blocks, seen layers; no RAG: LLM budget 0), fidelity = train records 5,000 → 15,000 → 45,000 →
+135,000 → 359,559 (eta 3), every rung on the same 5,000 dev records, fastText thread = 1. 32 evaluations, 6,682 s.
+
+| rung | train records | candidates | best | top-1 |
+|---|---|---|---|---|
+| 1 | 5,000 | 20 | stack -> prior_adjust | 0.6088 |
+| 2 | 15,000 | 7 | rerank(model) | 0.6688 |
+| 3 | 45,000 | 3 | rerank(model) | 0.7058 |
+| 4 | 135,000 | 1 | rerank(model) | 0.7204 |
+| 5 | 359,559 | 1 | **logreg + fastText + kNN -> rerank(model)** | **0.7358** |
+
+BBC-CV on rung 3: 0.7055 [0.6897, 0.7220] against the naive 0.7058. The winner is a saved design row; it reaches a
+test figure only by promotion. Note: the label-free row with data terms (0.563 at rung 1) uses train labels.
