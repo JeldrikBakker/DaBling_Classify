@@ -27,7 +27,7 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 `%|na|%` <- function(a, b) if (is.null(a) || all(is.na(a))) b else a
-SEARCH_DEFAULTS <- list(r_min = 5000L, eta = 3L, eval_n = 5000L, time_budget_min = 60, B = 1000L)
+SEARCH_DEFAULTS <- list(r_min = 5000L, eta = 3L, eval_n = 5000L, time_budget_min = 60, B = 1000L, min_candidates_top = 2L)
 SEARCH_EXCLUDED <- c(ensemble_select = "its out-of-fold cross-fit per candidate and rung is too costly for a search",
                      tiebreak = "a negative result (task 13 part B2): registered, in no preset, not searched",
                      `rerank(llm)` = "LLM reranking was left out of part C")
@@ -90,6 +90,7 @@ bbc_estimate <- function(pred_list, truth, valid, objective = "top1", B = 1000L,
 
 design_search <- function(cfg, root, name, objective = "top1", policy = cfg$policy$information %||% "research", constraints = list(),
                           r_min = SEARCH_DEFAULTS$r_min, eta = SEARCH_DEFAULTS$eta, eval_n = SEARCH_DEFAULTS$eval_n, seed = cfg$run$seed %||% 1L,
+                          min_candidates_top = SEARCH_DEFAULTS$min_candidates_top,
                           rows = NULL, bbc = FALSE, B = SEARCH_DEFAULTS$B, ctx = NULL, out_dir = NULL, progress = function(...) invisible()) {
   cons <- design_constraints(modifyList(list(time_budget_min = SEARCH_DEFAULTS$time_budget_min), constraints))
   cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = 1L))                       # part D rule: deterministic fastText
@@ -108,9 +109,18 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
   log <- list(); curve <- list(); preds <- list(); stopped <- NA_character_; n_eval <- 0L; reached <- 0L
   for (k in seq_along(rungs)) { r <- rungs[k]
     set.seed(seed + k); ctx_r <- ctx; ctx_r$core <- if (r < nrow(core_all)) core_all[sort(sample(.N, r))] else core_all; ctx_r$cache <- new.env()
-    res_k <- list()
+    res_k <- list(); prev <- if (k > 1L) log[[k - 1L]] else NULL
     for (cid in alive) {
       if (el() >= budget_s) { stopped <- sprintf("time budget (%s min) spent before %s at rung %d", cons$time_budget_min, cid, k); break }
+      # D2b (reviewer 2026-11-11): skip a candidate whose projected time (its previous rung x eta) exceeds the remaining
+      # budget -- the budget bounds the end, not only the start. The members' fits are shared within a rung, so the
+      # FIRST candidate of a rung pays them all: its projection is eta x the previous rung's summed seconds
+      if (!is.null(prev)) { first <- !length(res_k); own <- prev[candidate == cid]$seconds
+        proj <- eta * if (first) sum(prev[candidate %in% alive]$seconds, na.rm = TRUE) else (own %||% 0)
+        if (length(proj) && is.finite(proj) && el() + proj > budget_s) {
+          res_k[[cid]] <- data.table(candidate = cid, text = cand$text[cand$candidate == cid], rung = k, fidelity = r, dev_n = nrow(ctx$docs), objective = NA_real_, top1 = NA_real_, macro_f1 = NA_real_,
+                                     seconds = 0, error = sprintf("skipped: projected over budget (%.0f s projected, %.0f s left)", proj, budget_s - el()))
+          next } }
       txt <- cand$text[cand$candidate == cid]; progress(sprintf("rung %d/%d (%d train records): %s", k, length(rungs), r, txt), el(), budget_s)
       job_progress(stage = sprintf("search rung %d/%d (%d train records): %s", k, length(rungs), r, txt), progress = min(1, el() / budget_s))
       te <- proc.time()[["elapsed"]]
@@ -127,8 +137,11 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
     rk <- rbindlist(res_k, fill = TRUE); if (!nrow(rk)) break
     reached <- k; rk[, promoted := FALSE]
     done <- rk[!is.na(objective)][order(-objective, candidate)]
-    nxt <- if (k < length(rungs) && is.na(stopped)) head(done$candidate, max(1L, ceiling(length(alive) / eta))) else character()
-    rk[candidate %in% nxt, promoted := TRUE]; log[[k]] <- rk
+    # D2b: at least min_candidates_top go on (default 2), so the top rungs stay a comparison and BBC-CV has something to correct
+    nxt <- if (k < length(rungs) && is.na(stopped)) head(done$candidate, max(as.integer(min_candidates_top), ceiling(length(alive) / eta), 1L)) else character()
+    rk[candidate %in% nxt, promoted := TRUE]
+    ne <- sum(!is.na(rk$objective)); rk[, selection := if (ne > 1L) sprintf("selection among %d", ne) else if (ne == 1L) "learning curve (1 candidate): no selection" else "no evaluation"]
+    log[[k]] <- rk
     if (!is.na(stopped) || !length(nxt)) break
     alive <- nxt }                                              # a single survivor still climbs to the top rung (its full-fidelity figure)
   lg <- rbindlist(log, fill = TRUE); cv <- rbindlist(curve, fill = TRUE)
@@ -137,7 +150,8 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
                winner = NULL, failures = if (nrow(lg)) lg[!is.na(error), .(candidate, text, rung, error)] else NULL)
     jsonlite::write_json(sm, file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
     return(list(dir = dir, log = lg, curve = cv, winner = NULL, bbc = NULL, summary = sm)) }
-  top <- lg[rung == max(rung) & !is.na(objective)][order(-objective, candidate)]
+  top <- lg[!is.na(objective)][rung == max(rung)][order(-objective, candidate)]          # the highest rung that was evaluated (skips do not count)
+  reached <- max(lg[!is.na(objective)]$rung)
   winner <- top[1]
   arrow::write_parquet(lg, file.path(dir, "log.parquet")); arrow::write_parquet(cv, file.path(dir, "curve.parquet"))
   bb <- NULL
@@ -147,12 +161,14 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
   # the winner as a normal row of a saved design
   wd <- design_new(ctx$cfg, root, paste0(name, "_winner"), winner$text, objective = objective, policy = policy, constraints = cons)
   wfile <- if (isTRUE(wd$ok)) design_save(wd, ctx$cfg, root) else NA_character_
-  sm <- list(name = name, objective = objective, policy = policy, parameters = list(r_min = r_min, eta = eta, rungs = rungs, eval_n = nrow(ctx$docs), seed = seed, time_budget_min = cons$time_budget_min,
+  sm <- list(name = name, objective = objective, policy = policy, parameters = list(r_min = r_min, eta = eta, min_candidates_top = as.integer(min_candidates_top), rungs = rungs, eval_n = nrow(ctx$docs), seed = seed, time_budget_min = cons$time_budget_min,
                                                                                     llm_calls = cons$llm_calls, scheduler = "synchronous successive halving (ASHA-style)"),
              space = list(candidates = length(space), rows = space, dropped = attr(space, "dropped") %||% character(), excluded = as.list(attr(space, "excluded") %||% SEARCH_EXCLUDED)),
              search_design = dfile, evaluations = n_eval, seconds = el(), stopped = stopped, highest_rung = reached,
              winner = list(candidate = winner$candidate, text = winner$text, rung = winner$rung, fidelity = winner$fidelity, objective = winner$objective, design = wfile,
-                           warning = sprintf("chosen from %d candidates on dev: expect the test figure to be lower", length(space))),
+                           warning = sprintf("chosen from %d candidates on dev: expect the test figure to be lower", length(space)),
+                           excluded = as.list(attr(space, "excluded") %||% SEARCH_EXCLUDED),
+                           note = sprintf("the best within the search space; not searched: %s", paste(names(attr(space, "excluded") %||% SEARCH_EXCLUDED), collapse = ", "))),
              bbc = bb, failures = lg[!is.na(error), .(candidate, text, rung, error)])
   jsonlite::write_json(sm, file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
   list(dir = dir, log = lg, curve = cv, winner = winner, bbc = bb, summary = sm)

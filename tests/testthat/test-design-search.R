@@ -63,3 +63,17 @@ test_that("BBC-CV: below the naive best among equal candidates; close to the bes
   out <- tempfile("srch4"); s <- design_search(P$cfg, P$root, "fxsearch4", rows = c("majority", "tf-idf", "logreg"), r_min = 60L, eta = 3L, ctx = CTX, out_dir = out, bbc = TRUE, B = 100L)
   expect_false(is.null(s$bbc)); expect_match(s$bbc$method, "BBC-CV"); expect_true(s$bbc$candidates >= 2L)
 })
+
+test_that("D2b: at least min_candidates_top per rung (a single candidate is named a learning curve); a projected overrun is skipped and logged", {
+  rows <- c("majority", "tf-idf", "tf-idf(max over codes)", "stemming -> tf-idf(max over codes)", "logreg", "kNN")
+  s <- design_search(P$cfg, P$root, "fxs_min", rows = rows, r_min = 60L, eta = 3L, ctx = CTX, out_dir = tempfile("smin"))
+  lg <- s$log; expect_equal(s$summary$parameters$min_candidates_top, 2L)
+  expect_equal(lg[rung == max(rung), .N], 2L); expect_true(all(grepl("^selection among", lg$selection)))
+  s1 <- design_search(P$cfg, P$root, "fxs_min1", rows = rows, r_min = 60L, eta = 3L, ctx = CTX, out_dir = tempfile("smin1"), min_candidates_top = 1L)
+  expect_equal(s1$log[rung == max(rung), .N], 1L); expect_match(s1$log[rung == max(rung)]$selection[1], "learning curve \\(1 candidate\\): no selection")
+  expect_match(s$summary$winner$note, "not searched: ensemble_select, tiebreak"); expect_true("ensemble_select" %in% names(s$summary$winner$excluded))
+  # eta 1000: the second rung is the whole core and every projection (1000 x the first rung's seconds) exceeds a 12-second budget
+  sk <- design_search(P$cfg, P$root, "fxs_skip", rows = c("logreg", "kNN", "tf-idf"), r_min = 6L, eta = 1000L, ctx = CTX, out_dir = tempfile("sskip"), constraints = list(time_budget_min = 0.2))
+  r2 <- sk$log[rung == 2]; expect_gt(nrow(r2), 0L); expect_true(all(grepl("^skipped: projected over budget", r2$error))); expect_true(all(is.na(r2$objective)))
+  expect_identical(sk$winner$rung, 1L)                                                           # the winner from the last evaluated rung
+})
