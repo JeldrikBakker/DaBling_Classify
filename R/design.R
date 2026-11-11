@@ -76,12 +76,17 @@ DESIGN_BLOCKS <- list(
                          note = "rerank(model): pointwise logistic reranker with ranks, votes and the train prior, cross-fitted in K folds within dev; rerank(llm): LLM calls (part C)"),
   ensemble_select = .blk("combiner", c("ensemble_select", "ensemble select", "ensemble selection"), learns = "out-of-fold", tunes = c("top1", "macro_f1"), part = "13B",
                          declares = list(files = c("design_exec.R", "crossfit.R"), packages = "data.table"), note = "Caruana hill-climbing on out-of-fold predictions of the train core"),
+  # prior_adjust (part D1): a post step -- scores corrected towards the train class shares, alpha tuned on dev
+  prior_adjust    = .blk("method", c("prior_adjust", "prior adjust", "prior"), learns = "dev", tunes = c("top1", "macro_f1"), part = "13D",
+                         declares = list(files = c("design_exec.R", "metrics.R"), packages = "data.table"),
+                         note = "s'(c) = s(c) * (train share / predicted share)^alpha; alpha tuned on dev (grid 0-2, start 0.5); needs labels; shares before / after reported"),
   # the top-2 tie-breaker (a post step on the previous scorer: no condition, not first)
   tiebreak        = .blk("method", c("tiebreak", "tie-break", "tiebreaker"), part = "13B", declares = list(files = c("design_exec.R", "layers.R", "method_tfidf_cosine.R"), packages = c("data.table", "text2vec", "Matrix")),
                          note = "top-2 classes that are neighbours (seen neighbour map) and closer than delta: re-scored on the neighbours' own seen layers"))
 # layer aliases of the grammar (the ids themselves are always accepted): notes = the includes part of the notes,
 # llm = the LLM keywords and typical descriptions; titles.default / titles.second = the configured title variants
 # methods that build their own document representation: a representation step before them is explained, not guessed
+DESIGN_POST_BLOCKS <- c("tiebreak", "prior_adjust")          # steps that act on the previous scorer's ranking
 DESIGN_OWN_REPRESENTATION <- c("logreg", "fasttext", "register", "bm25", "majority")
 DESIGN_LAYER_ALIASES <- list(notes = "notes_includes", llm = c("llm_keywords", "llm_typical"))
 
@@ -205,11 +210,11 @@ design_parse_row <- function(text, policy = "research") {
       if (identical(b$id, "rerank") && !length(b$args$positional) && !length(b$args$named)) errs <- c(errs, "rerank needs its reranker: rerank(model) or rerank(llm)")
       if (identical(b$id, "cosine")) { a <- b$args$positional
         if (length(a) && !all(a %in% c("max over codes", "one vector"))) errs <- c(errs, sprintf("cosine/tf-idf takes (max over codes) or (one vector), not (%s)", paste(a, collapse = ", "))) } } }
-  for (i in seq_along(stages)) for (b in stages[[i]]$branches) if (identical(b$id, "tiebreak")) {
-    if (length(stages[[i]]$branches) > 1L) errs <- c(errs, "tiebreak follows one scorer, not a branch of '+'")
-    else if (i == 1L || !all(kinds[[i - 1L]] %in% c("method", "combiner"))) errs <- c(errs, "tiebreak re-orders the top 2 of the step before it: write <scorer> -> tiebreak")
-    if (!is.null(b$cond)) errs <- c(errs, "tiebreak takes no condition (it acts on neighbouring top-2 classes closer than delta: tiebreak(delta = 0.1))") }
-  if (identical(ids[[1]], "tiebreak")) first_scorer <- NA_integer_
+  for (i in seq_along(stages)) for (b in stages[[i]]$branches) if (b$id %in% DESIGN_POST_BLOCKS) {
+    if (length(stages[[i]]$branches) > 1L) errs <- c(errs, sprintf("%s follows one scorer, not a branch of '+'", b$id))
+    else if (i == 1L || !all(kinds[[i - 1L]] %in% c("method", "combiner"))) errs <- c(errs, if (identical(b$id, "tiebreak")) "tiebreak re-orders the top 2 of the step before it: write <scorer> -> tiebreak" else sprintf("%s corrects the scores of the step before it: write <scorer> -> %s", b$id, b$id))
+    if (!is.null(b$cond)) errs <- c(errs, if (identical(b$id, "tiebreak")) "tiebreak takes no condition (it acts on neighbouring top-2 classes closer than delta: tiebreak(delta = 0.1))" else sprintf("%s takes no condition", b$id)) }
+  if (ids[[1]][1] %in% DESIGN_POST_BLOCKS) first_scorer <- NA_integer_
   if (is.na(first_scorer)) errs <- c(errs, "the row has no method: it needs at least one scorer (e.g. majority, logreg, tf-idf)")
   # preprocessing and layers act on the class-text and tf-idf scorers (cosine, BM25, kNN); before methods with their own
   # representation only they would do nothing -- explained, not ignored
@@ -218,7 +223,7 @@ design_parse_row <- function(text, policy = "research") {
     errs <- c(errs, sprintf("'%s' acts on the class-text and tf-idf scorers (tf-idf / cosine, BM25, kNN); %s builds its own representation", ids[[min(pre)]][1],
                             paste(unique(unlist(ids)[unlist(ids) %in% DESIGN_OWN_REPRESENTATION]), collapse = ", ")))
   # cascades: method -> method needs a condition; register -> B gets (not found) implicitly
-  for (i in seq_along(stages)[-1L]) if (identical(kinds[[i]], "method") && !identical(ids[[i]], "tiebreak") && all(kinds[[i - 1L]] %in% c("method", "combiner"))) {
+  for (i in seq_along(stages)[-1L]) if (identical(kinds[[i]], "method") && !all(ids[[i]] %in% DESIGN_POST_BLOCKS) && all(kinds[[i - 1L]] %in% c("method", "combiner"))) {
     b <- stages[[i]]$branches[[1]]
     if (is.null(b$cond)) {
       if (all(ids[[i - 1L]] == "register")) { stages[[i]]$branches[[1]]$cond <- list(type = "not_found", implicit = TRUE) }

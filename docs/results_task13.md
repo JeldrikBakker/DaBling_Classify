@@ -260,3 +260,30 @@ does not route at 95 %.
 
 **64↔68** (10 true 64, 108 true 68): R3 predicted share of 68 0.244 (fastText 0.250, true 0.216), 64 recall 0.60 (as
 fastText), 64 → 68 2 and 68 → 64 4 (fastText 2 and 5) — no change worth a claim at this n.
+
+## prior_adjust on Norway dev (part D1, 2026-11-11)
+
+`runs/dev/20261111_121128_ae398e`: dev sample 10,000 (seed 1), train core 359,559, fastText **thread = 1** (part-D rule),
+objective top-1, paired bootstrap B = 1,000; `prior_adjust` = p'(c) ∝ p(c) · (train share / predicted share)^alpha,
+renormalised per record, alpha tuned on dev on top-1 (grid 0–2, start 0.5; the figure is 2-fold cross-fitted).
+Coverage@95 now per stage (here: one stage per row); routing with per-class thresholds (target 0.95; classes under 50
+dev records on the global threshold; cross-fitted).
+
+| row | top-1 | macro-F1 | coverage@95 | auto share (per-class thresholds) | alpha | TV(predicted, true shares) before → after |
+|---|---|---|---|---|---|---|
+| fastText | 0.7276 | 0.4906 | 0.3402 | 0.3808 | | |
+| fastText -> prior_adjust | 0.7278 | 0.5067 | 0.3427 | 0.3746 | 0.5 (folds 0.5 / 1.5) | 0.0644 → 0.0527 |
+| ensemble_select | 0.7375 | 0.5086 | 0.4504 | 0.4590 | | |
+| ensemble_select -> prior_adjust | **0.7407** | **0.5309** | 0.4484 | **0.4648** | 1.5 (folds 1.5 / 1.5) | 0.0684 → 0.0525 |
+
+Paired: `fastText -> prior_adjust` vs fastText top-1 +0.0002 [−0.0023, +0.0029], **macro-F1 +0.0161 [+0.0025,
++0.0264]**; `ensemble -> prior_adjust` vs ensemble top-1 +0.0032 [−0.0004, +0.0069], **macro-F1 +0.0223 [+0.0055,
++0.0412]**; vs fastText +0.0131 [+0.0091, +0.0176] top-1, +0.0403 [+0.0229, +0.0560] macro-F1. Sweep (all dev, top-1):
+fastText flat (0.7269–0.7292, best 0.5); ensemble rising to alpha 1.5 (0.7375 → 0.7407), down at 2 (0.7356).
+
+**64↔68 and the class shares** (316 true 64, 2,040 true 68): predicted share of 68 — fastText 0.250, + prior_adjust 0.248;
+ensemble 0.263, **+ prior_adjust 0.239** (true 0.204); 64 recall ensemble 0.427 → 0.478; 64 → 68 errors ensemble 146 →
+**123**, 68 → 64 46 → 56. The correction moves the ensemble back from its pull into the large class (its 64 → 68 count
+returns to fastText's 124) and brings the predicted shares closer to the true ones (total-variation distance 0.068 →
+0.052): the aggregate block in the making. On fastText alone the top-1 gain is nil; the gain is in the smaller classes
+(macro-F1).

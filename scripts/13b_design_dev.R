@@ -26,7 +26,7 @@ if ("--fixture" %in% args) { source(file.path(root, "tests", "testthat", "helper
 LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))          # USD per million tokens, list price as known when written (scripts/12c)
 if (!is.null(flag("provider"))) cfg$llm <- modifyList(cfg$llm %||% list(), list(provider = flag("provider"), model = flag("model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
                                                                                logprobs = TRUE, top_logprobs = as.integer(flag("top-logprobs", "0")), price_per_mtok = LIST_PRICE[[flag("model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
-if (!is.null(flag("m3-thread"))) cfg$m3$thread <- as.integer(flag("m3-thread"))      # C3c / part D rule: thread = 1 = a deterministic fastText fit
+cfg$m3$thread <- as.integer(flag("m3-thread", "1"))      # part D rule: design rows fit fastText with thread = 1 (deterministic); --m3-thread overrides
 llm_calls <- as.numeric(flag("llm-calls", "0")); llm_tokens <- as.numeric(flag("llm-tokens", "0"))
 objective <- flag("objective", "top1"); policy <- flag("policy", cfg$policy$information %||% "research")
 sample_n <- if (identical(flag("sample", "10000"), "full")) NULL else as.integer(flag("sample", "10000")); B <- as.integer(flag("B", "1000"))
@@ -63,7 +63,9 @@ for (i in seq_along(p$rows)) { r <- p$rows[[i]]; t <- proc.time()[["elapsed"]]; 
   tb <- build_eval_table(x$pred, ctx$truth, ctx$meta, c(1L, 5L, 10L)); dd[[id]] <- tb
   m <- as.list(fast_weighted_metrics(tb[true %in% valid], valid))
   res[[id]] <- c(list(row = r$text, canonical = r$canonical, seconds = round(proc.time()[["elapsed"]] - t, 1)), m,
-                 list(coverage95 = cov95(tb[true %in% valid]), abstain = mean(is.na(tb$pred1)), acc_seen = tb[seen_in_train == TRUE, mean(hit1)], acc_unseen = tb[seen_in_train == FALSE, mean(hit1)]))
+                 list(coverage95 = (sc <- design_stage_coverage(tb[true %in% valid], x$owner, ctx$cfg, ctx$docs))$coverage95,     # part D1: per-stage calibration
+                      routing = (rt <- design_routing(tb[true %in% valid], sc$calibrated, ctx$cfg, ctx$docs))[c("per_class_thresholds", "global_threshold", "target", "min_n")],
+                      coverage95_single_calibration = cov95(tb[true %in% valid]), abstain = mean(is.na(tb$pred1)), acc_seen = tb[seen_in_train == TRUE, mean(hit1)], acc_unseen = tb[seen_in_train == FALSE, mean(hit1)]))
   if (!is.null(x$notes$rag)) { rn <- x$notes$rag
     fb <- build_eval_table(x$pred_fallback %||% x$pred, ctx$truth, ctx$meta, c(1L, 5L, 10L)); mf <- as.list(fast_weighted_metrics(fb[true %in% valid], valid))
     res[[id]]$rag <- list(candidate_recall = rn$candidate_recall, candidates_mean = rn$candidates_mean, examples_mean = rn$examples_mean, outcomes = rn$outcomes,
@@ -77,7 +79,10 @@ for (i in seq_along(p$rows)) { r <- p$rows[[i]]; t <- proc.time()[["elapsed"]]; 
                 rn$cost$cost_usd %||% NA, rn$cost$fingerprints$distinct)) }
   stages[[id]] <- x$stages; notes[[id]] <- c(x$notes, if (!is.null(oof)) list(oof_dirs = oof$dirs, oof_members = oof$members))
   run <- log_stage(run, id, proc.time()[["elapsed"]] - t)
-  cat(sprintf("%s  acc %.4f  macroF1 %.4f  top5 %.4f  cov95 %.4f  (%.0fs)  %s\n", id, m$accuracy, m$macro_f1, m$top5, res[[id]]$coverage95, res[[id]]$seconds, r$text)) }
+  cat(sprintf("%s  acc %.4f  macroF1 %.4f  top5 %.4f  cov95 %.4f (per stage; single calibration %.4f)  routed auto %.4f at %.4f (per-class thresholds)  (%.0fs)  %s\n", id, m$accuracy, m$macro_f1, m$top5,
+              res[[id]]$coverage95, res[[id]]$coverage95_single_calibration, res[[id]]$routing$per_class_thresholds$coverage, res[[id]]$routing$per_class_thresholds$auto_accuracy %||% NA, res[[id]]$seconds, r$text))
+  if (!is.null(x$notes$prior_adjust)) { pa <- x$notes$prior_adjust; cat(sprintf("%s  prior_adjust: alpha %s (%s; per fold %s); TV(predicted, true dev shares) %.4f -> %.4f\n", id, pa$alpha, pa$tuned, paste(pa$alpha_per_fold, collapse = "/"), pa$tv_before, pa$tv_after))
+    if (!is.null(pa$sweep)) cat(sprintf("%s  sweep (all dev, %s): %s\n", id, objective, paste(sprintf("%s:%.4f", pa$sweep$alpha, pa$sweep$value), collapse = " "))) } }
 # watched classes (--watch 64,68): true and predicted share, recall, and the confusions between them, per row
 watch <- strsplit(flag("watch", ""), ",")[[1]]
 wb <- if (length(watch)) rbindlist(lapply(names(dd), function(id) { d <- dd[[id]][true %in% valid]

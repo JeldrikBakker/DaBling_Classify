@@ -214,7 +214,16 @@ design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NUL
     if (identical(b$id, "tiebreak")) { tb <- design_tiebreak(cur, docs, ctx, as.numeric(b$args$named$delta %||% DESIGN_TIEBREAK_DELTA)); cur <- tb$pred
       notes$tiebreak <- list(candidates = tb$candidates, swapped = tb$swapped, layer = tb$layer, tiebreak_layers = tb$tiebreak_layers %||% NA_character_, delta = as.numeric(b$args$named$delta %||% DESIGN_TIEBREAK_DELTA))
       stages[[length(stages) + 1L]] <- data.table(stage = i, block = "tiebreak", method = tb$layer, role = "tiebreak", docs = tb$candidates, share = tb$candidates / length(ids), accuracy = acc_of(cur, ids), fit_s = 0, predict_s = 0); next }
-    if (identical(b$id, "rag")) { rg <- design_rag_step(b, cur, ctx, ids)
+    if (identical(b$id, "prior_adjust")) { pa <- design_prior_adjust(cur, ctx, ids, alpha = b$args$named$alpha, objective = objective); cur <- pa$pred; notes$prior_adjust <- pa$notes
+      stages[[length(stages) + 1L]] <- data.table(stage = i, block = "prior_adjust", method = sprintf("alpha %s", format(pa$notes$alpha)), role = "post step", docs = length(ids), share = 1,
+                                                  accuracy = acc_of(cur, ids), fit_s = 0, predict_s = 0); next }
+    if (identical(b$id, "rag")) {
+      # part D rule: a RAG row stores the previous step's predictions in its run folder; a rerun of that folder reads them
+      # (so the shortlist, the prompts and the cache hits are identical)
+      if (!is.null(ctx$row_dir) && !is.null(cur)) { pf <- file.path(ctx$row_dir, sprintf("previous_step_s%02d.parquet", i))
+        if (file.exists(pf) && !isFALSE(ctx$reuse_previous)) { cur <- as.data.table(arrow::read_parquet(pf)); notes$previous_step <- list(file = basename(pf), reused = TRUE) }
+        else { arrow::write_parquet(cur[, .(doc_id, code, score, rank)], pf); notes$previous_step <- list(file = basename(pf), reused = FALSE) } }
+      rg <- design_rag_step(b, cur, ctx, ids)
       cur <- rg$pred; fallback <- rg$fallback; notes$rag <- rg$notes
       stages[[length(stages) + 1L]] <- data.table(stage = i, block = "rag", method = paste0("llm:", rg$notes$cost$model), role = rg$role, docs = length(rg$route),
                                                   share = length(rg$route) / length(ids), accuracy = acc_of(cur, rg$route), candidate_recall = rg$notes$candidate_recall,
@@ -235,9 +244,10 @@ design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NUL
   if (!is.null(fallback) && !identical(row$stages[[length(row$stages)]]$branches[[1]]$id, "rag")) { notes$rag$fallback_note <- "steps after RAG: no fallback figure"; fallback <- NULL }
   # per stage: the documents it DECIDES in the end (a cascade stage keeps what no later stage takes), share and accuracy there
   st <- rbindlist(stages, fill = TRUE); st[, `:=`(sid = seq_len(.N), reaches = docs, reaches_share = share)]
-  for (j in st$sid[!st$role %in% c("member", "tiebreak")]) { sel <- ids[owner == j]
+  for (j in st$sid[!st$role %in% c("member", "tiebreak", "post step")]) { sel <- ids[owner == j]
     set(st, j, "docs", length(sel)); set(st, j, "share", length(sel) / length(ids)); set(st, j, "accuracy", acc_of(cur, sel)) }
-  list(pred = cur[, .(doc_id, code, score, rank)], pred_fallback = fallback, stages = st, notes = notes, seconds = proc.time()[["elapsed"]] - t0)
+  list(pred = cur[, .(doc_id, code, score, rank)], pred_fallback = fallback, stages = st, notes = notes, owner = data.table(doc_id = ids, sid = owner),
+       seconds = proc.time()[["elapsed"]] - t0)
 }
 
 # out-of-fold predictions of the parallel members of a row on the train core (for ensemble_select): crossfit_run() of
@@ -294,4 +304,50 @@ design_rag_step <- function(b, cur, ctx, ids) {
        notes = list(cost = cost, candidate_recall = rec, candidates_mean = mean(lengths(plan$cands)), examples_mean = mean(plan$n_examples),
                     cand_source = as.list(table(plan$cand_source)), outcomes = as.list(table(res$outcome)), per_call = res, reference_set = rag_reference_index(ctx)$set,
                     prompt = RAG_PROMPT, score = ctx$rag_score %||% RAG_DEFAULT_SCORE, contamination = RAG_CONTAMINATION, policy = ctx$cfg$policy$information %||% NA_character_))
+}
+
+# ---- prior_adjust (part D1, reviewer 2026-11-11) -----------------------------------------------------------------------------
+# Scores corrected towards the gap between the predicted and the true class share: s'(c) = s(c) * (pi_train(c) /
+# pi_pred(c))^alpha, pi_train = the class shares of the TRAIN core's labels (needs labels), pi_pred = the previous step's
+# top-1 shares on the scored documents (no label: the documents' own predictions; +1 smoothing). alpha is a declared
+# tuning parameter, tuned on dev on the design's objective (grid DESIGN_PRIOR_GRID, start 0.5): the reported dev figure is
+# 2-fold cross-fitted (alpha chosen on one half, applied to the other); the alpha fitted on all of dev is the one a later
+# test run uses. Predicted class shares before and after (and the true dev shares) are reported -- the aggregate block.
+DESIGN_PRIOR_GRID <- c(0, 0.25, 0.5, 0.75, 1, 1.5, 2)
+.prior_apply <- function(cur, w, ids, alpha) {
+  if (identical(alpha, 0)) return(cur)
+  # p'(c) proportional to p(c) * w(c)^alpha, renormalised over the record's candidates (the prior-shift correction): the
+  # adjusted scores stay on one probability scale, also when the two cross-fitted dev halves get different alphas
+  d <- copy(cur[!is.na(code)]); d[, score := pmax(score, 0) * (w[code] %||% 1)^alpha][is.na(score), score := 0]
+  d[, score := { t <- sum(score); if (t > 0) score / t else score }, by = doc_id]
+  .fill_missing(.rerank(d[, .(doc_id, code, score)]), ids)
+}
+.obj_value <- function(p, lab, valid, objective) {
+  t1 <- p[rank == 1L]; y <- lab$true_code[match(t1$doc_id, lab$doc_id)]; k <- y %in% valid; pr <- ifelse(is.na(t1$code), "", t1$code)
+  if (identical(objective, "macro_f1")) .macro_f1_vec(pr[k], y[k], valid) else mean(pr[k] == y[k])
+}
+design_prior_adjust <- function(cur, ctx, ids, alpha = NULL, objective = "top1") {
+  if (is.null(cur)) stop("PRIOR: prior_adjust corrects the scores of the step before it: write <scorer> -> prior_adjust", call. = FALSE)
+  if (identical(objective, "coverage95")) stop("TUNE: prior_adjust tunes alpha on top1 / macro_f1, not on coverage95", call. = FALSE)
+  tr <- prop.table(table(ctx$core$label)); cls <- names(tr)
+  t1 <- cur[rank == 1L & !is.na(code)]; pc <- table(factor(t1$code, levels = cls)); pp <- (as.numeric(pc) + 1) / (sum(pc) + length(cls))
+  w <- stats::setNames(as.numeric(tr) / pp, cls)
+  lab <- ctx$truth; valid <- ctx$valid
+  shares <- function(p) { x <- p[rank == 1L & !is.na(code)]; as.list(prop.table(table(factor(x$code, levels = cls)))) }
+  if (!is.null(alpha)) { a <- as.numeric(alpha); out <- .prior_apply(cur, w, ids, a); sweep <- NULL; tuned <- "fixed (row argument)"; folds_alpha <- NULL }
+  else {
+    if (is.null(lab)) stop("PRIOR: tuning alpha needs dev labels", call. = FALSE)
+    sweep <- data.table(alpha = DESIGN_PRIOR_GRID, value = vapply(DESIGN_PRIOR_GRID, function(a) .obj_value(.prior_apply(cur, w, ids, a), lab, valid, objective), 0))
+    a <- sweep$alpha[which.max(sweep$value)]                                  # all of dev: the alpha a later run uses
+    f <- .cv_folds(ctx$cfg, ctx$docs[match(ids, doc_id)], 2L); out <- list(); folds_alpha <- c()
+    for (j in 1:2) { tr_ids <- ids[f != j]; te_ids <- ids[f == j]
+      v <- vapply(DESIGN_PRIOR_GRID, function(x) .obj_value(.prior_apply(cur[doc_id %in% tr_ids], w, tr_ids, x), lab[doc_id %in% tr_ids], valid, objective), 0)
+      aj <- DESIGN_PRIOR_GRID[which.max(v)]; folds_alpha <- c(folds_alpha, aj); out[[j]] <- .prior_apply(cur[doc_id %in% te_ids], w, te_ids, aj) }
+    out <- rbindlist(out)[order(match(doc_id, ids), rank)]; tuned <- sprintf("tuned on dev on %s (2-fold cross-fitted figure)", objective) }
+  true_dev <- if (!is.null(lab)) as.list(prop.table(table(factor(lab$true_code[lab$doc_id %in% ids], levels = cls)))) else NULL
+  tv <- function(a, b) if (is.null(b)) NA_real_ else 0.5 * sum(abs(unlist(a) - unlist(b)))
+  before <- shares(cur); after <- shares(out)
+  list(pred = out, notes = list(alpha = a, tuned = tuned, alpha_per_fold = folds_alpha, grid = DESIGN_PRIOR_GRID, sweep = sweep, train_prior = as.list(tr),
+                                shares_before = before, shares_after = after, shares_true_dev = true_dev,
+                                tv_before = tv(before, true_dev), tv_after = tv(after, true_dev)))
 }
