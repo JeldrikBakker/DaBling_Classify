@@ -26,6 +26,7 @@ if ("--fixture" %in% args) { source(file.path(root, "tests", "testthat", "helper
 LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))          # USD per million tokens, list price as known when written (scripts/12c)
 if (!is.null(flag("provider"))) cfg$llm <- modifyList(cfg$llm %||% list(), list(provider = flag("provider"), model = flag("model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
                                                                                logprobs = TRUE, top_logprobs = as.integer(flag("top-logprobs", "0")), price_per_mtok = LIST_PRICE[[flag("model", "gpt-4o-mini")]] %||% list(input = NA_real_, output = NA_real_)))
+if (!is.null(flag("m3-thread"))) cfg$m3$thread <- as.integer(flag("m3-thread"))      # C3c / part D rule: thread = 1 = a deterministic fastText fit
 llm_calls <- as.numeric(flag("llm-calls", "0")); llm_tokens <- as.numeric(flag("llm-tokens", "0"))
 objective <- flag("objective", "top1"); policy <- flag("policy", cfg$policy$information %||% "research")
 sample_n <- if (identical(flag("sample", "10000"), "full")) NULL else as.integer(flag("sample", "10000")); B <- as.integer(flag("B", "1000"))
@@ -46,6 +47,7 @@ if (!is.null(flag("first"))) { n1 <- as.integer(flag("first")); keep <- head(ctx
   ctx$docs <- ctx$docs[doc_id %in% keep]; ctx$truth <- ctx$truth[doc_id %in% keep]; ctx$meta <- ctx$meta[doc_id %in% keep]; cat(sprintf("first %d records of the dev sample\n", length(keep))) }
 if (uses_llm) { ctx$pcfg <- llm_resolve(ctx$cfg)
   ctx$llm_guard <- design_llm_guard(design_constraints(list(llm_calls = llm_calls, llm_tokens = llm_tokens)))     # one budget for the whole run
+  ctx$llm_budget_calls <- llm_calls; ctx$rag_all_or_nothing <- "--rag-all-or-nothing" %in% args
   ctx$on_rag_estimate <- function(est, plan) cat(sprintf("RAG estimate (before any call): %d prompts, %d cached, %d fresh calls, %.0f + %.0f tokens (%s), list price $%.4f; budget used so far %s calls / %s tokens of %s / %s\n",
     est$prompts, est$cached, est$calls, est$tokens_in, est$tokens_out, est$rule, est$cost_usd %||% NA, ctx$llm_guard$used()[["calls"]], ctx$llm_guard$used()[["tokens"]], llm_calls, llm_tokens)) }
 valid <- ctx$valid; dd <- list(); res <- list(); stages <- list(); notes <- list()

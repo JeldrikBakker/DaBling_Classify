@@ -269,6 +269,9 @@ design_rag_step <- function(b, cur, ctx, ids) {
   pcfg <- ctx$pcfg %||% llm_resolve(ctx$cfg); cdir <- ctx$llm_cache_dir %||% .rater_cache_dir()
   plan <- rag_plan(ctx, ctx$docs[doc_id %in% route][order(match(doc_id, route))], topk, pcfg, cache_dir = cdir); est <- rag_estimate(plan, pcfg)
   if (is.function(ctx$on_rag_estimate)) ctx$on_rag_estimate(est, plan)
+  # all or nothing (C3c): a step that needs more fresh calls than the budget leaves makes no call at all
+  if (isTRUE(ctx$rag_all_or_nothing) && !is.null(ctx$llm_guard)) { left <- ctx$llm_budget_calls - ctx$llm_guard$used()[["calls"]]
+    if (est$calls > left) stop(sprintf("LLM BUDGET (all or nothing): this RAG step needs %d fresh calls, the budget leaves %d -- no call made", est$calls, left), call. = FALSE) }
   res <- rag_run(ctx, plan, pcfg, chat = ctx$chat, guard = ctx$llm_guard, cache_dir = cdir)
   coded <- res[outcome == "coded"]
   rest <- rbindlist(lapply(seq_len(nrow(coded)), function(j) { d <- coded$doc_id[j]; ord <- topk[[d]] %||% plan$cands[[match(d, plan$doc_id)]]

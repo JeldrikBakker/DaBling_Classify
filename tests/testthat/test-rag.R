@@ -142,3 +142,9 @@ test_that("C3b: the budget counts the API's tokens of the calls made + the estim
   expect_equal(ctx$llm_guard$used()[["tokens"]], 320 * x$notes$rag$cost$calls); expect_identical(x$notes$rag$score, "margin"); expect_identical(RAG_DEFAULT_SCORE, "margin")
   expect_true("candidates" %in% names(x$notes$rag$per_call))
 })
+
+test_that("C3c: all or nothing -- a RAG step that needs more fresh calls than the budget leaves makes no call", {
+  ctx <- with_llm(CTX, fake(), calls = 5); ctx$llm_budget_calls <- 5; ctx$rag_all_or_nothing <- TRUE
+  expect_error(design_exec_row(design_parse_row("stemming -> tf-idf(max over codes) -> RAG (top 5)", "production"), ctx), "all or nothing")
+  expect_equal(attr(ctx$chat, "env")$n, 0L)
+})
