@@ -224,3 +224,39 @@ during the run; per call in `calls_row0*.parquet`.
 C3 row; prob and self reported next to it; the self-reported score is coarse, 5–7 values, and ranks lowest). Report
 findings: **RAG ranks but does not route at 95 %**; **on logreg's uncertain records the LLM does exactly as well as
 logreg itself** (173 vs ≈ 176 right of 314). The R1–R3 split (shortlist vs LLM) waits for the completion of R3.
+
+## R3 completed with a deterministic fastText fit (part C3d, 2026-11-11)
+
+`runs/dev/20261111_113102_ffcb2d`: the same 500 dev records (seed 1), fastText with **thread = 1** (top-1 0.700, as the
+multithreaded fits 0.696–0.700), `fastText -> RAG (top 10)`, margin as the signal; labels as above (gpt-4o-mini,
+production policy, contamination caveat). **API: 347 calls, 443,004 + 9,460 tokens, list price $0.072**; 153 answers
+from the cache (136 from earlier runs, 17 prompts repeated within the run); outcomes **coded 480, none 20**, invalid 0,
+HTTP errors 0; 7 distinct fingerprints over the 500 answers (441 under one).
+
+| row | candidate recall | top-1 | with fallback | macro-F1 | vs fastText top-1 [95 % CI] | vs fastText macro-F1 [95 % CI] |
+|---|---|---|---|---|---|---|
+| fastText (thread = 1) | — | 0.7000 | | 0.3406 | | |
+| **R3** fastText -> RAG (top 10) | 0.964 | 0.6460 | 0.6820 | 0.3527 | **−0.0540 [−0.0920, −0.0220]** | +0.0121 [−0.0159, +0.0394] |
+| R1 (C3) M2a_full -> RAG (top 10) | 0.882 | 0.6320 | 0.6580 | 0.3357 | −0.0680 [−0.1000, −0.0400] (C3 run) | |
+
+**Shortlist vs LLM (R1 → R3).** Every correct RAG answer is a candidate, so top-1 = candidate recall × the share of the
+records with the true class among the candidates on which the LLM picks it ("pick rate"):
+
+| row | candidate recall | pick rate | top-1 |
+|---|---|---|---|
+| R1 | 0.882 | 316 / 441 = 0.717 | 0.632 |
+| R3 | 0.964 | 323 / 482 = 0.670 | 0.646 |
+
+The difference R3 − R1 = +0.014 splits into **shortlist +0.057** (the better candidates: 0.082 more recall at R1's pick
+rate 0.717 = +0.059, or at R3's 0.670 = +0.055) and **LLM −0.043** (a lower pick rate on R3's candidates: −0.047 × 0.882
+= −0.041, or × 0.964 = −0.045); midpoints of the two orders. The shortlist gains what the LLM gives back: with fastText's
+candidates — which contain the classes fastText itself confuses — the LLM picks the right one less often (0.670) than
+fastText's own rank 1 does within the same candidates (0.700 / 0.964 ≈ 0.726). Paired R3 − R1 is not available (two
+runs; same records, different first steps).
+
+**Confidence (R3, 480 coded, 323 correct):** AUC margin 0.766, prob 0.746, self-reported 0.753 (6 distinct values); 46 %
+of the answers at probability 1 with 25 wrong among them; coverage@95 (margin) 0.000. The C3 finding holds: RAG ranks but
+does not route at 95 %.
+
+**64↔68** (10 true 64, 108 true 68): R3 predicted share of 68 0.244 (fastText 0.250, true 0.216), 64 recall 0.60 (as
+fastText), 64 → 68 2 and 68 → 64 4 (fastText 2 and 5) — no change worth a claim at this n.
