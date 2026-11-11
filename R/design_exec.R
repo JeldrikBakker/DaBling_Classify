@@ -58,7 +58,8 @@ design_ctx_dev <- function(cfg, root, sample_n = NULL, seed = cfg$run$seed %||% 
     return(list(method = get_method(hit), id = hit, cfg = cfg))
   }
   id <- switch(b$id, majority = "M0a_majority", logreg = "M0b_tfidf_logreg", fasttext = "M3_fasttext", register = "B_register", bm25 = "B_bm25", knn = "B_knn",
-               stop(sprintf("DESIGN: '%s' is not built yet (%s)", b$id, DESIGN_BLOCKS[[b$id]]$part), call. = FALSE))
+               { pm <- DESIGN_BLOCKS[[b$id]]$method %||% NA_character_                      # part D3: a user-added method (plugin)
+                 if (!is.na(pm) && exists(pm, envir = method_registry)) pm else stop(sprintf("DESIGN: '%s' is not built yet (%s)", b$id, DESIGN_BLOCKS[[b$id]]$part), call. = FALSE) })
   if (identical(id, "M3_fasttext") && !identical(cfg$.tune_metric, "top1"))
     stop(sprintf("TUNE: fastText's dev grid records the accuracy only; it cannot tune on '%s'", cfg$.tune_metric), call. = FALSE)
   if (b$id %in% c("bm25", "knn")) { sig <- .design_row_signature(list(stages = c(context, list(list(branches = list(list(id = "cosine", kind = "method", args = list(positional = character(), named = list()), layers = character(), cond = NULL)))))), cfg)

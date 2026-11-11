@@ -13,6 +13,7 @@ args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
 suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); load_engine(getwd()) }))
 root <- getwd(); cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
+invisible(plugins_load(getwd()))      # part D3: user-added methods in methods/ (validated on the fixture, cached by file hash)
 if (!is.null(flag("provider"))) cfg$llm <- modifyList(cfg$llm %||% list(), list(provider = flag("provider"), model = flag("model", "gpt-4o-mini"), max_tokens = 200L, seed = 1L,
                                                                                logprobs = TRUE, top_logprobs = 5L))
 s <- design_search(cfg, root, flag("name") %||% stop("--name is required", call. = FALSE), objective = flag("objective", "top1"),

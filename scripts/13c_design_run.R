@@ -14,6 +14,7 @@ args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
 suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); load_engine(getwd()) }))
 root <- getwd(); cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
+invisible(plugins_load(getwd()))      # part D3: user-added methods in methods/ (validated on the fixture, cached by file hash)
 cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = as.integer(flag("m3-thread", "1"))))
 if ("--keep-model" %in% args) cfg$.keep_model <- TRUE      # part D1 rule: otherwise the fastText model is deleted after the predictions
 

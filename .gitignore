@@ -31,3 +31,7 @@ data/processed/*/health/
 data/processed/*/layers/*/*.parquet
 data/processed/*/prep/*.parquet
 data/processed/*/prep/*.rds
+
+# task 13 part D3: the Python environment of plugins (uv venv in the project folder) and the plugin validation cache
+.venv/
+methods/.validation.json

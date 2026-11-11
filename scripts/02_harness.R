@@ -35,6 +35,7 @@ if ("--sample" %in% args || !is.na(sample_n)) mode <- "sample"
 if (mode == "sample" && is.na(sample_n)) sample_n <- 10000L
 
 cfg <- if (!is.null(getflag("config"))) load_config(path = file.path(root, getflag("config")), root = root) else load_config()
+invisible(plugins_load(getwd()))      # part D3: user-added methods in methods/ (validated on the fixture, cached by file hash)
 if (!is.null(m3_thread)) { cfg$m3 <- cfg$m3 %||% list(); cfg$m3$thread <- as.integer(m3_thread) }
 if ("--keep-model" %in% args) cfg$.keep_model <- TRUE      # part D1 rule: the fastText model is kept only on request or for a promotion
 rv <- getflag("regenerate-splits")

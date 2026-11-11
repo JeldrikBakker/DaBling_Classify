@@ -21,6 +21,7 @@ suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); loa
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d = NULL) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
 root <- getwd(); out_root <- root
+invisible(plugins_load(getwd()))      # part D3: user-added methods in methods/ (validated on the fixture, cached by file hash)
 if ("--fixture" %in% args) { source(file.path(root, "tests", "testthat", "helper-fixture.R")); fx <- fixture_project(); cfg <- fx$cfg; root <- fx$root
 } else cfg <- load_config(path = flag("config", "config/norway_nace.yml"), root = root)
 LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))          # USD per million tokens, list price as known when written (scripts/12c)
