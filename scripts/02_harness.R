@@ -36,6 +36,7 @@ if (mode == "sample" && is.na(sample_n)) sample_n <- 10000L
 
 cfg <- if (!is.null(getflag("config"))) load_config(path = file.path(root, getflag("config")), root = root) else load_config()
 if (!is.null(m3_thread)) { cfg$m3 <- cfg$m3 %||% list(); cfg$m3$thread <- as.integer(m3_thread) }
+if ("--keep-model" %in% args) cfg$.keep_model <- TRUE      # part D1 rule: the fastText model is kept only on request or for a promotion
 rv <- getflag("regenerate-splits")
 if (!is.null(rv)) {                              # explicit, creates a NEW version, never touches the canonical splits
   r <- regenerate_splits(cfg, rv); cat(sprintf("new splits version %s: train=%d dev=%d test=%d subsample n=%d\n  -> %s\n  run with --splits-version %s\n",

@@ -92,3 +92,18 @@ predict_m3 <- function(model, docs, top_k = 10L) {
 register_method("M3_fasttext", "fastText, supervised",
                 fit_m3, predict_m3, needs_labels = TRUE, needs_llm = FALSE)
 declare_methods("M3_fasttext", files = "method_fasttext.R", packages = c("fastText", "jsonlite"))
+
+# ---- the model file after the predictions (task 13 part D1, reviewer 2026-11-11) ------------------------------------------
+# A run keeps its fastText model only with --keep-model (cfg$.keep_model) or for a promotion; otherwise the model (.bin
+# ~0.9 GB, .vec) and the training file are deleted after the last prediction, and the run records the model's sha256,
+# size and settings in ft_model_record.json (22 kept models had filled 21.7 GB of the disk and stopped a gate).
+ft_model_release <- function(model, keep = FALSE, record_dir = NULL) {
+  if (is.null(model$model_bin)) return(invisible(NULL))
+  bin <- model$model_bin; vec <- sub("\\.bin$", ".vec", bin); tr <- file.path(model$workdir %||% dirname(bin), "ft_train.txt")
+  rec <- list(model_file = basename(bin), sha256 = if (file.exists(bin)) digest::digest(file = bin, algo = "sha256") else NA_character_,
+              size_bytes = if (file.exists(bin)) file.size(bin) else NA_real_, params = model$params, locale = model$locale %||% NA_character_,
+              kept = isTRUE(keep), rule = "kept only with --keep-model or for a promotion; otherwise deleted after the predictions")
+  if (!is.null(record_dir) && dir.exists(record_dir)) jsonlite::write_json(rec, file.path(record_dir, "ft_model_record.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
+  if (!isTRUE(keep)) for (f in c(bin, vec, tr)) if (file.exists(f)) unlink(f)
+  invisible(rec)
+}

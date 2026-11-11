@@ -99,3 +99,21 @@ test_that("prior_adjust renormalises per record (one probability scale whatever 
   ctx <- CTX; ctx$core <- data.table(doc_id = 1:10, text = "", label = c(rep("01", 3), rep("02", 7)))
   for (a in c(0.5, 1.5)) { adj <- design_prior_adjust(cur, ctx, c("a", "b"), alpha = a)$pred; expect_equal(adj[, sum(score), by = doc_id]$V1, c(1, 1)) }
 })
+
+test_that("part D1 rule: a run keeps its fastText model only with --keep-model or for a promotion (hash and settings recorded)", {
+  # a regular design run: no .bin left in the row folder nor in the session's temp folder; the record is there
+  d <- design_save(design_new(P$cfg, P$root, "d1keep", "fastText"), P$cfg, P$root); out <- tempfile("drk")
+  unlink(file.path(tempdir(), "ft_model.bin"))
+  r <- design_run(P$cfg, P$root, d, ctx = CTX, out_dir = out); expect_identical(r$status$state, "done")
+  expect_length(list.files(out, pattern = "\\.bin$", recursive = TRUE), 0L); expect_false(file.exists(file.path(tempdir(), "ft_model.bin")))
+  rec <- jsonlite::read_json(file.path(out, "row01", "ft_model_record.json")); expect_false(rec$kept); expect_match(rec$sha256, "^[0-9a-f]{64}$")
+  expect_equal(rec$params$thread, 1L)
+  # a regular harness run: deleted, recorded; --keep-model (cfg$.keep_model) or a promotion: kept
+  a <- run_benchmark(P$cfg, method_id = "M3_fasttext", mode = "full", root = P$root, regression = TRUE)
+  expect_false(file.exists(file.path(a$run_dir, "ft_model.bin"))); expect_false(file.exists(file.path(a$run_dir, "ft_model.vec")))
+  expect_false(jsonlite::read_json(file.path(a$run_dir, "ft_model_record.json"))$kept)
+  cfg <- P$cfg; cfg$.keep_model <- TRUE; b <- run_benchmark(cfg, method_id = "M3_fasttext", mode = "full", root = P$root, regression = TRUE)
+  expect_true(file.exists(file.path(b$run_dir, "ft_model.bin"))); expect_true(jsonlite::read_json(file.path(b$run_dir, "ft_model_record.json"))$kept)
+  c <- run_benchmark(P$cfg, method_id = "M3_fasttext", mode = "full", root = P$root, promote = "test: a promotion keeps the model")
+  expect_true(file.exists(file.path(c$run_dir, "ft_model.bin")))
+})

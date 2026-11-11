@@ -77,6 +77,7 @@ design_ctx_dev <- function(cfg, root, sample_n = NULL, seed = cfg$run$seed %||% 
   t0 <- proc.time()[["elapsed"]]
   m <- sc$method$fit(ctx$core[, .(doc_id, text)], ctx$core$label, ctx$ct$class_text, sc$cfg)
   t1 <- proc.time()[["elapsed"]]; p <- predict_units(sc$method, m, docs, top_k = top_k)
+  ft_model_release(m, keep = isTRUE(sc$cfg$.keep_model), record_dir = ctx$row_dir)       # part D1 rule: no model left behind
   list(pred = p, model = m, fit_s = t1 - t0, predict_s = proc.time()[["elapsed"]] - t1)
 }
 

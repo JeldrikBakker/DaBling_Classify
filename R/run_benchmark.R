@@ -199,6 +199,8 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                             seed = cfg$bootstrap$seed, topk = topk)
 
   dev_pred <- predict_units(method, model, dev_valid[, .(doc_id = orgnr, text)], top_k = 10L)
+  # part D1 rule: the fastText model is kept only with --keep-model or for a promotion (hash and settings recorded)
+  if (exists("ft_model_release", mode = "function")) ft_model_release(model, keep = isTRUE(cfg$.keep_model) || (!is.null(promote) && nzchar(trimws(promote))), record_dir = run$dir)
   dev_tab <- merge(dev_pred[rank == 1L, .(doc_id, score, pred = code)],
                    dev_valid[, .(doc_id = orgnr, true = div2)], by = "doc_id")
   dev_cal  <- data.table(score = dev_tab$score,

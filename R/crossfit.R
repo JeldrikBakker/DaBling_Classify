@@ -35,6 +35,7 @@ crossfit_run <- function(cfg, root, method_id, folds = 2L, seed = 1L, sample_n =
   for (j in seq_len(folds)) { t0 <- Sys.time(); fit_d <- core[fold != j]; pr_d <- core[fold == j]
     m <- method$fit(fit_d[, .(doc_id = orgnr, text)], fit_d$div2, ct$class_text, cfg)
     p <- copy(predict_units(method, m, pr_d[, .(doc_id = orgnr, text)], top_k = 10L)); p[, fold := j]; out[[j]] <- p
+    if (exists("ft_model_release", mode = "function")) ft_model_release(m, keep = isTRUE(cfg$.keep_model), record_dir = dir)   # part D1 rule
     secs[j] <- as.numeric(difftime(Sys.time(), t0, units = "secs")) }
   sc <- rbindlist(out); arrow::write_parquet(sc, file.path(dir, "scores.parquet"))
   man <- list(id = id, kind = "crossfit", project = project_name(cfg) %||% NA_character_, method = method_id, folds = as.integer(folds), seed = as.integer(seed), by = "unit (stratified by label)",

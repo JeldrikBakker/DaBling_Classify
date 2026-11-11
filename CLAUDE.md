@@ -116,6 +116,8 @@ The design documents live in `docs/design/`: five screen specifications, `spec_i
 
 8. **Every building block declares its dependencies.** A method, preprocessing step, layer builder or combiner registers `declares = list(files = c(...), packages = c(...))` naming the engine files and packages it needs. The production export (task 14b) is built from these declarations, not by static stripping; a test fits and predicts each declared set on the fixture in a clean session. User-added methods in `methods/` follow the same template and are validated on load.
 
+9. **Model files are not kept by default** (reviewer, task 13 part D1). A run keeps its fastText model only with `--keep-model` or for a promotion; otherwise the model (`.bin`, `.vec`) and its training file are deleted after the last prediction, and the run records the model's sha256, size and settings in `ft_model_record.json`. (22 kept models had filled 21.7 GB and stopped a gate.) Design runs fit fastText with `thread = 1`: a non-deterministic first step makes every step after it unrepeatable. A RAG row stores the previous step's predictions in its run folder.
+
 Every task starts with a plan (files, order, risks to the regression gates) and waits for approval. One part per message. **Two regression gates** (`scripts/11_regression_gate.R`, tolerances D-C1/D-C2 in `docs/DECISIONS.md`; the harness reads sealed splits and never writes `splits/` or `data/processed/`, D-C5):
 
 - **Quick gate** (`--gate quick`: M0a, M1_stem_maxcode, M2a_full_maxcode, ~6 min). Strict: metrics 1e-8; codes, rank orderings, split ids and hashes identical; calibration/coverage curves 1e-3. Run the offline test suite with it.
