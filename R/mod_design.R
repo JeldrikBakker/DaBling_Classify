@@ -49,7 +49,7 @@ design_ui <- function(id) {
         shiny::tags$h2(i18n("design.h_search")),
         shiny::tags$div(class = "wb-panel",
           shiny::tags$div(class = "wb-slider", shiny::tags$span(i18n("design.time_budget")),
-            shiny::sliderInput(ns("budget"), NULL, min = 10, max = 240, value = 60, step = 5, post = " min", ticks = FALSE, width = "220px"),
+            shiny::sliderInput(ns("budget"), NULL, min = 10, max = 240, value = 60, step = 5, post = i18n("design.min_unit"), ticks = FALSE, width = "220px"),
             shiny::actionButton(ns("search"), i18n("design.search"))),
           shiny::tags$p(class = "small muted", i18n("design.search_note")))),
       shiny::tags$div(

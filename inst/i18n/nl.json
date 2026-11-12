@@ -801,6 +801,7 @@
     "saved_preset": "Opgeslagen als voorinstelling \"%s\" (%s) · voorinstellingen zijn geversioneerde ontwerpbestanden",
     "builder_hint": "Bouwer — klik om aan de huidige regel toe te voegen:",
     "h_search": "Automatisch zoeken",
+    "min_unit": " min",
     "time_budget": "Tijdsbudget",
     "search": "Zoek de beste pijplijn",
     "search_note": "Draait alle kandidaten op een kleine dev-steekproef, houdt het beste derde, verdrievoudigt de steekproef en herhaalt. Elke kandidaat wordt gelogd. De winnaar moet nog naar de testset gepromoveerd worden.",

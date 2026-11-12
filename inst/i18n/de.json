@@ -805,6 +805,7 @@
     "saved_preset": "Als Vorlage \"%s\" gespeichert (%s) · Vorlagen sind versionierte Designdateien",
     "builder_hint": "Baukasten — klicken, um zur aktuellen Zeile hinzuzufügen:",
     "h_search": "Automatische Suche",
+    "min_unit": " Min.",
     "time_budget": "Zeitbudget",
     "search": "Beste Pipeline suchen",
     "search_note": "Führt alle Kandidaten auf einer kleinen dev-Stichprobe aus, behält das beste Drittel, verdreifacht die Stichprobe und wiederholt. Jeder Kandidat wird protokolliert. Der Gewinner muss noch auf das Testset befördert werden.",

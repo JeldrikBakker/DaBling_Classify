@@ -905,6 +905,7 @@
     "saved_preset": "Saved as preset \"%s\" (%s) · presets are versioned design files",
     "builder_hint": "Builder — click to add to the current line:",
     "h_search": "Automatic search",
+    "min_unit": " min",
     "time_budget": "Time budget",
     "search": "Search best pipeline",
     "search_note": "Runs all candidates on a small dev sample, keeps the best third, triples the sample, repeats. Every candidate is logged. The winner still has to be promoted to the test set.",
