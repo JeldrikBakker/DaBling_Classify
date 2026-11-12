@@ -158,4 +158,4 @@ wb_screen_ui <- function(screen, sub = "", lang = NULL) {
 # <head>: title, favicon (without it the browser asks /favicon.ico and logs a 404) and the shell styles
 wb_head <- function() shiny::tags$head(shiny::tags$title(i18n("brand")),
   shiny::tags$link(rel = "icon", type = "image/png", href = "workbench/dabling_icon.png"),
-  shiny::tags$link(rel = "stylesheet", href = "workbench/workbench.css"))
+  shiny::tags$link(rel = "stylesheet", href = "workbench/workbench.css"), shiny::tags$script(src = "workbench/design.js"))

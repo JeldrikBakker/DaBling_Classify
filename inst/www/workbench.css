@@ -65,3 +65,21 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .wb-form input[type=text],.wb-form input[type=number],.wb-form select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--card)}
 .wb-inline input[type=number]{width:110px}
 .wb-table label,.wb-form .checkbox label,.wb-form .radio label{font-weight:400}
+/* screen 4, Design & run (task 13 part D4; from the mockup) */
+#screen_design textarea{width:100%;min-height:150px;line-height:1.6;font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.wb-builder{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wb-builder button{padding:4px 9px;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.wb-builder.more button{color:var(--muted)} .wb-builder button.plugin{border-style:dashed}
+.wb-slider{display:flex;gap:18px;align-items:center;flex-wrap:wrap} .wb-slider .shiny-input-container{margin-bottom:0}
+#screen_design .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#screen_design .chip{padding:3px 9px;border-radius:6px;background:#e9eef0;font-size:13px}
+#screen_design .chip.learn{border-left:3px solid var(--warn)}
+#screen_design .chip.llm{border-left:3px solid var(--ok)}
+#screen_design .chip.planned{opacity:.6;font-style:italic} #screen_design .chip.bad{border-left:3px solid var(--bad)}
+#screen_design .arrow{color:var(--muted)} #screen_design .plus{color:var(--muted);font-weight:600}
+#screen_design .cond{font-size:12px;color:var(--muted);margin-left:4px}
+#screen_design .rown{font-size:12px;color:var(--muted);min-width:1.5em}
+.prow{padding:6px 8px;border-radius:6px;margin:6px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 18%,transparent) var(--p,0%),transparent var(--p,0%))}
+.prow.st-running{outline:2px solid color-mix(in srgb,var(--ok) 50%,transparent)} .prow.st-failed{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+#screen_design .big{font-size:26px;font-weight:600} #screen_design .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}
+.wb-design-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}

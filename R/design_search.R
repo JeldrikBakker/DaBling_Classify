@@ -173,3 +173,16 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
   jsonlite::write_json(sm, file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
   list(dir = dir, log = lg, curve = cv, winner = winner, bbc = bb, summary = sm)
 }
+
+# ---- the Design tab's background job (task 13 part D4): the automatic search on dev ----------------------------------------
+design_search_job <- function(root, name, objective = "top1", policy = "research", time_budget_min = 60, llm_calls = 0, llm_tokens = 0,
+                              cfg_path = NULL, cfg = NULL, engine_root = root) {
+  setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
+  cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root))
+  job_progress(stage = "automatic search (dev)")
+  s <- design_search(cfg, root, name, objective = objective, policy = policy,
+                     constraints = list(time_budget_min = as.numeric(time_budget_min), llm_calls = as.numeric(llm_calls), llm_tokens = as.numeric(llm_tokens)),
+                     progress = function(stage, el, budget) cat(sprintf("[%5.0fs / %5.0fs] %s\n", el, budget, stage)))
+  if (!is.null(s$winner)) cat(sprintf("winner: %s (rung %d, objective %.4f) -> %s\n", s$winner$text, s$winner$rung, s$winner$objective, s$summary$winner$design %||% ""))
+  invisible(list(dir = s$dir, winner = s$winner$text %||% NA_character_))
+}

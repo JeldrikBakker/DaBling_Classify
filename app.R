@@ -10,6 +10,7 @@ root <- load_engine()
 if (dir.exists(file.path(root, "reports")))      # rendered reports are served over http (a file:// link from an http page is blocked)
   shiny::addResourcePath("reports", file.path(root, "reports"))
 shiny::addResourcePath("workbench", file.path(root, "inst", "www"))
+invisible(tryCatch(plugins_load(root), error = function(e) NULL))   # user-added methods in methods/ (validated on the fixture, cached by file hash)
 
 ui <- function(request) {
   i18n_set_lang(interface_language())          # the page is built in the user's stored interface language
@@ -25,6 +26,7 @@ ui <- function(request) {
     shinyjs::hidden(shiny::tags$div(id = "wb_texts", texts_ui("texts"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_batches", batches_ui("batches"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_coding", coding_ui("coding"))),
+    shinyjs::hidden(shiny::tags$div(id = "wb_design", design_ui("design"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
     shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
       shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
@@ -87,7 +89,8 @@ server <- function(input, output, session) {
     on_setup <- identical(nav$screen, "data") && identical(cur_sub(), "setup")
     nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))
       i18n("data.saved_as", sub(paste0(root, "/"), "", active_cfg()$.path, fixed = TRUE), lang = lang())
-      else if (on_setup) i18n("setup.next_note", lang = lang()) else ""
+      else if (on_setup) i18n("setup.next_note", lang = lang())
+      else if (identical(nav$screen, "design")) i18n("design.policy_note", active_cfg()$policy$information %||% "research", lang = lang()) else ""
     # Next on Setup locks the setup first (the module navigates on success)
     wb_nav_bar_ui(nav$screen, cur_sub(), lang(), note = nt,
                   next_js = if (on_setup) "Shiny.setInputValue('wb_setup_next', Math.random(), {priority: 'event'})") })
@@ -100,9 +103,10 @@ server <- function(input, output, session) {
   shiny::observe(shinyjs::toggle("wb_texts", condition = identical(nav$screen, "enrich") && identical(cur_sub(), "texts")))
   shiny::observe(shinyjs::toggle("wb_batches", condition = identical(nav$screen, "label") && identical(cur_sub(), "batches")))
   shiny::observe(shinyjs::toggle("wb_coding", condition = identical(nav$screen, "label") && identical(cur_sub(), "coding")))
+  shiny::observe(shinyjs::toggle("wb_design", condition = identical(nav$screen, "design")))
   output$wb_main <- shiny::renderUI({
     scr <- nav$screen
-    if (identical(scr, "data") || identical(scr, "enrich") || identical(scr, "label")) NULL     # static containers above
+    if (scr %in% c("data", "enrich", "label", "design")) NULL     # static containers above
     else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
     else NULL    # settings and legacy: static containers above
   })
@@ -112,6 +116,7 @@ server <- function(input, output, session) {
   texts_server("texts", root = root, job = job, active_cfg = active_cfg, lang = lang)
   batches_server("batches", root = root, job = job, active_cfg = active_cfg, lang = lang)
   coding_server("coding", root = root, active_cfg = active_cfg, lang = lang)
+  design_server("design", root = root, job = job, active_cfg = active_cfg, lang = lang)
   setup_server("setup", root = root, job = job, active_cfg = active_cfg, lang = lang,
                next_trigger = shiny::reactive(input$wb_setup_next), goto = function(scr) nav$screen <- scr)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)

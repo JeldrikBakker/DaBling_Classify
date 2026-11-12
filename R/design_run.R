@@ -123,3 +123,93 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   progress("done", 1, proc.time()[["elapsed"]] - t_all, 0); job_progress(stage = "Done, rows are in Results", progress = 1)
   list(dir = dir, table = tab, status = st, failures = fails)
 }
+
+# ---- the cost box of the Design tab (task 13 part D4): MEASURED times only, never invented ------------------------------
+# An index of the stage timings that earlier dev runs recorded (runs/dev/<id>/stages.json with rows.txt, written by
+# scripts/13b_design_dev.R; runs/design/<project>/<design>/<id>/rowNN/result.json, written by design_run), this project only.
+# One line per measured stage: the row's canonical text, block, method, role, records, fit and predict seconds, run, time.
+.time_entries <- function(st, text, run) {
+  if (!length(st)) return(NULL); num <- function(x) { x <- suppressWarnings(as.numeric(x %||% NA)); if (length(x) != 1L) NA_real_ else x }
+  chr <- function(x) if (is.null(x) || !length(x)) NA_character_ else as.character(x[[1]])
+  can <- if (is.na(text)) NA_character_ else tryCatch(design_parse_row(text, "production")$canonical %||% NA_character_, error = function(e) NA_character_)
+  rbindlist(lapply(st, function(e) data.table(text = text, canonical = can, stage = as.integer(num(e$stage)), block = chr(e$block), method = chr(e$method), role = chr(e$role),
+                                             docs = num(e$docs), fit_s = num(e$fit_s), predict_s = num(e$predict_s), run = run))) }
+design_time_index <- function(cfg, root) {
+  proj <- cfg$project$name %||% "project"; out <- list()
+  for (d in list.dirs(file.path(root, "runs", "dev"), recursive = FALSE)) {
+    f <- file.path(d, "stages.json"); rf <- file.path(d, "rows.txt"); if (!file.exists(f) || !file.exists(rf)) next
+    pc <- tryCatch(suppressWarnings(yaml::read_yaml(file.path(d, "config.yml")))$project$name, error = function(e) NULL); if (!identical(pc %||% "project", proj)) next
+    s <- tryCatch(jsonlite::read_json(f), error = function(e) NULL); rows <- readLines(rf, warn = FALSE)
+    for (k in names(s)) { i <- suppressWarnings(as.integer(sub("^row", "", k))); txt <- if (!is.na(i) && i <= length(rows)) rows[i] else NA_character_
+      out[[length(out) + 1L]] <- .time_entries(s[[k]], txt, basename(d)) } }
+  for (f in Sys.glob(file.path(root, "runs", "design", proj, "*", "*", "row*", "result.json"))) {
+    r <- tryCatch(jsonlite::read_json(f), error = function(e) NULL); if (is.null(r$stages)) next
+    out[[length(out) + 1L]] <- .time_entries(r$stages, r$text %||% NA_character_, basename(dirname(dirname(f)))) }
+  x <- rbindlist(out, fill = TRUE)
+  if (!nrow(x)) return(data.table(text = character(), canonical = character(), stage = integer(), block = character(), method = character(), role = character(),
+                                  docs = numeric(), fit_s = numeric(), predict_s = numeric(), run = character()))
+  x[order(run)]
+}
+# seconds of one measured stage for n records: fit (on the train core, independent of the dev sample) + predict scaled to n
+.stage_seconds <- function(e, n) sum(e$fit_s, na.rm = TRUE) + sum(e$predict_s * n / pmax(e$docs, 1), na.rm = TRUE)
+# per parsed row: the estimated seconds on n dev records and the LLM calls. Time: (1) the same canonical row measured -> its
+# latest run's stages; (2) otherwise every scoring/combining step measured on its own (the latest measurement of its method,
+# a member's measurement preferred for a member) -> their sum; (3) otherwise NA = not measured (never filled in).
+# LLM calls: the same row measured -> the records that reached its LLM steps, scaled to n; otherwise the declared upper bound.
+design_cost <- function(rows, n, index, cfg = NULL) {
+  rbindlist(lapply(seq_along(rows), function(i) { r <- rows[[i]]
+    if (!isTRUE(r$ok)) return(data.table(row = i, seconds = NA_real_, source = "error", llm_calls = NA_real_, llm_bound = FALSE))
+    d <- design_declare(r, cfg, NULL); llm_max <- d$llm_calls_per_record_max %||% 0
+    m <- index[!is.na(canonical) & canonical == r$canonical]
+    if (nrow(m)) { m <- m[run == max(run)]; n0 <- suppressWarnings(max(m$docs, na.rm = TRUE)); if (!is.finite(n0)) n0 <- n
+      llm <- m[block %in% names(Filter(function(b) isTRUE(b$llm > 0), DESIGN_BLOCKS))]
+      calls <- if (llm_max > 0 && nrow(llm)) sum(llm$docs * vapply(llm$block, function(b) DESIGN_BLOCKS[[b]]$llm, 0), na.rm = TRUE) * n / n0 else llm_max * n
+      return(data.table(row = i, seconds = .stage_seconds(m, n), source = "row", llm_calls = calls, llm_bound = llm_max > 0 && !nrow(llm))) }
+    keys <- list(); res <- design_resolve_row(r, cfg)
+    if (!is.na(res)) keys <- list(list(method = res, member = FALSE))
+    else for (s in seq_along(r$stages)) { br <- r$stages[[s]]$branches; mem <- length(br) > 1L
+      for (b in br) { B <- DESIGN_BLOCKS[[b$id]]
+        if (identical(B$kind, "method")) {
+          # a cosine step inside a composed row is one rung among many: its time is not looked up by the block alone
+          if (is.na(B$method) && identical(b$id, "cosine")) return(data.table(row = i, seconds = NA_real_, source = "not measured", llm_calls = llm_max * n, llm_bound = llm_max > 0))
+          keys[[length(keys) + 1L]] <- if (is.na(B$method)) list(block = b$id, member = mem) else list(method = B$method, member = mem) }
+        else if (identical(B$kind, "combiner")) keys[[length(keys) + 1L]] <- list(block = b$id, member = FALSE) } }   # preprocessing / representation / layers: inside the scorer's time
+    if (!length(keys)) return(data.table(row = i, seconds = NA_real_, source = "not measured", llm_calls = llm_max * n, llm_bound = llm_max > 0))
+    sec <- 0
+    for (k in keys) { e <- if (!is.null(k$method)) index[!is.na(method) & method == k$method] else index[!is.na(block) & block == k$block]
+      if (!nrow(e)) return(data.table(row = i, seconds = NA_real_, source = "not measured", llm_calls = llm_max * n, llm_bound = llm_max > 0))
+      pref <- e[(role == "member") == k$member]; e <- if (nrow(pref)) pref else e; sec <- sec + .stage_seconds(e[.N], n) }
+    data.table(row = i, seconds = sec, source = "steps", llm_calls = llm_max * n, llm_bound = llm_max > 0) }))
+}
+
+# ---- the Design tab's background job (R/jobs.R; one job app-wide): a SAVED design on dev ----------------------------------
+design_run_job <- function(root, design_path, sample_n = 10000L, cfg_path = NULL, cfg = NULL, engine_root = root) {
+  setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
+  cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root))
+  job_progress(stage = "design run (dev)")
+  r <- design_run(cfg, root, design_path, sample_n = if (is.na(sample_n %||% NA)) NULL else as.integer(sample_n),
+                  progress = function(stage, frac, el, eta) cat(sprintf("[%3.0f%%] %s (elapsed %.0fs%s)\n", 100 * frac, stage, el, if (is.na(eta)) "" else sprintf(", ETA %.0fs", eta))))
+  cat(sprintf("design run: %d rows on dev, %d failed -> %s\n", nrow(r$table), sum(r$status$state == "failed"), r$dir))
+  invisible(list(dir = r$dir, table = r$table))
+}
+# the last harness run per registered method in this project (runs/<id>/summary.json): shown per row as "last harness run",
+# labelled with its mode; not part of the dev total (it fitted on train and predicted the evaluation set of that run).
+# Newest run first, stopping when every asked method is found; what a run folder holds is read once per session (memo).
+.harness_memo <- new.env(parent = emptyenv())
+.run_project_name <- function(x) { l <- tryCatch(suppressWarnings(readLines(file.path(x, "config.yml"), n = 400L, warn = FALSE)), error = function(e) character())
+  i <- grep("^project:", l); if (!length(i)) return("project"); j <- grep("^\\s+name:", l); j <- j[j > i[1]]
+  if (!length(j)) "project" else trimws(gsub("[\"']", "", sub("^\\s+name:\\s*", "", l[j[1]]))) }
+design_harness_times <- function(cfg, root, methods) {
+  proj <- cfg$project$name %||% "project"; methods <- unique(methods[!is.na(methods)])
+  empty <- data.table(method = character(), seconds = numeric(), mode = character(), run = character()); if (!length(methods)) return(empty)
+  d <- list.dirs(file.path(root, "runs"), recursive = FALSE); d <- rev(sort(d[grepl("^[0-9]{8}_[0-9]{6}_", basename(d))])); out <- list()
+  for (x in d) { m <- .harness_memo[[x]]
+    if (is.null(m)) { f <- file.path(x, "summary.json"); s <- if (file.exists(f)) tryCatch(jsonlite::read_json(f), error = function(e) NULL) else NULL
+      m <- if (is.null(s$method) || is.null(s$total_seconds)) list(method = NA_character_)
+           else list(method = as.character(s$method), seconds = as.numeric(s$total_seconds), mode = as.character(s$mode %||% NA), project = .run_project_name(x))
+      if (!is.null(s) || !file.exists(f)) assign(x, m, envir = .harness_memo) }
+    if (is.na(m$method) || !m$method %in% methods || !identical(m$project, proj) || !is.null(out[[m$method]])) next
+    out[[m$method]] <- data.table(method = m$method, seconds = m$seconds, mode = m$mode, run = basename(x))
+    if (length(out) == length(methods)) break }
+  if (length(out)) rbindlist(out) else empty
+}
