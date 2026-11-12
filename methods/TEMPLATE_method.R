@@ -13,6 +13,9 @@
 #   needs_labels                                    TRUE when fit uses train_labels.
 #   declares                                        list(files = the engine files used, packages = the R packages used).
 # Never read dev or test data inside a method: the harness gives fit the train core and routes everything else.
+# WHAT THE VALIDATION CHECKS: the fixture validates the CONTRACT (fields, packages, the output table, two edge cases: a
+# class without words must not win the records, a text without known words must be answered) -- not whether the method
+# is right on real data. Your first dev run (scripts/13b_design_dev.R) is the real check.
 #
 # This template is a working method: multinomial naive Bayes on lower-cased words (Laplace smoothing).
 plugin <- list(

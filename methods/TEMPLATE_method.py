@@ -13,6 +13,10 @@ that fails shows as "invalid: <reason>".
 NEEDS_LABELS: True when fit uses labels. DECLARES["packages"]: the Python packages used (checked on load).
 Never read dev or test data inside a method.
 
+WHAT THE VALIDATION CHECKS: the fixture validates the CONTRACT (the attributes, the packages, the output, two edge
+cases: a class without words must not win the records, a text without known words must be answered) -- not whether
+the method is right on real data. Your first dev run (scripts/13b_design_dev.R) is the real check.
+
 This template is a working method with the standard library only: multinomial naive Bayes on lower-cased words.
 """
 import math

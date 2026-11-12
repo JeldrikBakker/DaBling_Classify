@@ -20,6 +20,7 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 PLUGIN_DIR <- "methods"
+PLUGIN_VALIDATION_VERSION <- 2L          # bumped when the checks change (2: the two edge cases); a cached "valid" of an older version is re-checked
 PLUGIN_FIELDS <- c("id", "label", "needs_labels", "declares", "fit", "predict")
 .plugin_state <- new.env(parent = emptyenv())
 
@@ -78,7 +79,19 @@ PLUGIN_FIELDS <- c("id", "label", "needs_labels", "declares", "fit", "predict")
   validate_contract(pr, valid_codes = unique(ctx$core$label))
   miss <- setdiff(ctx$docs$doc_id, pr$doc_id); if (length(miss)) stop(sprintf("predict answered %d of %d fixture records", nrow(ctx$docs) - length(miss), nrow(ctx$docs)), call. = FALSE)
   t1 <- pr[rank == 1L]; y <- ctx$truth$true_code[match(t1$doc_id, ctx$truth$doc_id)]
-  list(fixture_top1 = mean(!is.na(t1$code) & t1$code == y), fixture_records = nrow(ctx$docs))
+  # edge cases (reviewer, task 13 D3/D4): (a) a class whose training texts have no words must not take the records --
+  # it has no evidence (the R template's bug on ESCO let it win every record); at most 5 % of the fixture's dev records;
+  # (b) texts without any known word (an empty text, unseen words) are answered within the contract, without an error
+  zz <- "ZZ_EMPTY"; core2 <- rbind(ctx$core[, .(doc_id, text, label)], data.table(doc_id = c("zz1", "zz2"), text = c("", "   "), label = zz))
+  m2 <- p$fit(core2[, .(doc_id, text)], core2$label, ctx$ct$class_text, ctx$cfg); p2 <- as.data.table(p$predict(m2, ctx$docs, 5L))
+  validate_contract(p2, valid_codes = unique(core2$label))
+  share <- mean(p2[rank == 1L]$code %in% zz)
+  if (share > 0.05) stop(sprintf("edge case: a class without words wins %.0f %% of the fixture records (at most 5 %%: it has no evidence)", 100 * share), call. = FALSE)
+  odd <- data.table(doc_id = c("odd_empty", "odd_unknown"), text = c("", "qqzxv wvvkkp xxyqz"))
+  p3 <- tryCatch(as.data.table(p$predict(m, odd, 5L)), error = function(e) stop("edge case: a text without known words: ", conditionMessage(e), call. = FALSE))
+  validate_contract(p3, valid_codes = unique(ctx$core$label))
+  if (length(setdiff(odd$doc_id, p3$doc_id))) stop("edge case: a text without known words was not answered (give a row, code NA when there is no prediction)", call. = FALSE)
+  list(fixture_top1 = mean(!is.na(t1$code) & t1$code == y), fixture_records = nrow(ctx$docs), edge_empty_class_share = share)
 }
 
 .plugin_register <- function(p, file) {
@@ -102,9 +115,9 @@ plugins_load <- function(root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfo
     ok <- tryCatch({ .plugin_check_declares(p); TRUE }, error = function(e) e)
     if (inherits(ok, "error")) return(data.table(file = basename(f), lang = lang, id = p$id, method = NA_character_, state = paste("invalid:", conditionMessage(ok)), fixture_top1 = NA_real_))
     c0 <- cache[[basename(f)]]
-    v <- if (!is.null(c0) && identical(c0$sha256, h) && identical(c0$state, "valid")) list(fixture_top1 = c0$fixture_top1) else if (validate) tryCatch(.plugin_validate(p), error = function(e) e) else list(fixture_top1 = NA_real_)
+    v <- if (!is.null(c0) && identical(c0$sha256, h) && identical(c0$state, "valid") && identical(as.integer(c0$checks %||% 1L), PLUGIN_VALIDATION_VERSION)) list(fixture_top1 = c0$fixture_top1) else if (validate) tryCatch(.plugin_validate(p), error = function(e) e) else list(fixture_top1 = NA_real_)
     if (inherits(v, "error")) return(data.table(file = basename(f), lang = lang, id = p$id, method = NA_character_, state = paste("invalid:", conditionMessage(v)), fixture_top1 = NA_real_))
-    mid <- .plugin_register(p, f); cache[[basename(f)]] <<- list(sha256 = h, state = "valid", fixture_top1 = v$fixture_top1)
+    mid <- .plugin_register(p, f); cache[[basename(f)]] <<- list(sha256 = h, state = "valid", checks = PLUGIN_VALIDATION_VERSION, fixture_top1 = v$fixture_top1)
     data.table(file = basename(f), lang = lang, id = p$id, method = mid, state = "valid", fixture_top1 = as.numeric(v$fixture_top1 %||% NA)) }), fill = TRUE)
   tryCatch(jsonlite::write_json(cache, cf, auto_unbox = TRUE, pretty = TRUE, digits = NA), error = function(e) NULL)
   .plugin_state$status <- st; if (!quiet) print(st)

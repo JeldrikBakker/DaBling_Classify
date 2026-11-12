@@ -62,3 +62,23 @@ test_that("the templates handle a class whose training texts have no words (foun
   p <- m$predict(mod, data.table(doc_id = c("a", "b"), text = c("bakeri brød", "frisør hår")), 3L)
   expect_identical(p[rank == 1]$code, c("10", "96")); validate_contract(p, c("10", "96", "63"))
 })
+
+test_that("validation edge cases: a class without words must not win; a text without known words must be answered", {
+  st <- plugins_load(root, tmp_methods(c("TEMPLATE_method.R", "TEMPLATE_method.py")))
+  expect_true(all(st$state %in% "valid" | grepl("^not available", st$state)))                     # both templates pass
+  d <- tempfile("edge"); dir.create(d); tpl <- readLines(file.path(root, "methods", "TEMPLATE_method.R"))
+  bug <- sub('n <- model\\$tot\\$n\\[match\\(k, model\\$tot\\$code\\)\\]; if \\(is.na\\(n\\)\\) n <- 0', 'n <- model$tot[code == k]$n', tpl)   # the ESCO bug, reintroduced
+  expect_false(identical(bug, tpl)); writeLines(sub('id = "template_nb_r"', 'id = "buggy_nb"', bug), file.path(d, "buggy.R"))
+  noans <- sub('data.table::data.table\\(doc_id = docs\\$doc_id\\[i\\]', 'if (!length(words)) return(NULL); data.table::data.table(doc_id = docs$doc_id[i]', tpl)
+  writeLines(sub('id = "template_nb_r"', 'id = "skips_empty"', noans), file.path(d, "skips.R"))
+  s2 <- plugins_load(root, d)[order(file)]
+  expect_match(s2[file == "buggy.R"]$state, "invalid: edge case: a class without words wins")
+  expect_match(s2[file == "skips.R"]$state, "invalid: edge case: a text without known words was not answered")
+})
+
+test_that("a cached validation of an older version of the checks is re-checked", {
+  d <- tmp_methods("TEMPLATE_method.R"); plugins_load(root, d); cf <- file.path(d, ".validation.json"); c1 <- jsonlite::read_json(cf)
+  expect_equal(c1$TEMPLATE_method.R$checks, PLUGIN_VALIDATION_VERSION)
+  c1$TEMPLATE_method.R$checks <- 1L; c1$TEMPLATE_method.R$fixture_top1 <- -1; jsonlite::write_json(c1, cf, auto_unbox = TRUE)
+  expect_true(plugins_load(root, d)$fixture_top1 >= 0)                                            # validated again, not read from the old cache
+})
