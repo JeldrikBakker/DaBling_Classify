@@ -112,3 +112,39 @@ test_that("the Results screen: the table with CIs, Promote n rows, the confirmat
     session$setInputs(pa = 2L, pb = 1L, pm = "accuracy", pgo = 1); expect_match(paste(as.character(output$paired_out$html), collapse = ""), "same sign in")
   })
 })
+
+test_that("part B -- routing: coverage, expected and measured error, manual records; per-class thresholds of a dev row", {
+  ev <- results_row_eval(RUN$dir, 3L); x <- results_routing(ev, 0.5)
+  d <- ev[!is.na(p)]; a <- !is.na(d$pred1) & d$p >= 0.5
+  expect_equal(x$coverage, sum(d$weight[a]) / sum(d$weight)); expect_equal(x$manual_records, sum(d$weight[!a])); expect_equal(x$population, sum(d$weight))
+  expect_equal(x$expected_error, 1 - sum(d$weight[a] * d$p[a]) / sum(d$weight[a])); expect_equal(x$measured_error, 1 - sum(d$weight[a] * d$hit1[a]) / sum(d$weight[a]))
+  expect_true(results_routing(ev, 0.99)$coverage <= x$coverage)                                  # a higher threshold codes less
+  th <- data.table(class = unique(d$pred1), threshold = 2); expect_equal(results_routing(ev, 0.5, th)$coverage, 0)   # per-class thresholds win over t
+})
+
+test_that("part B -- the audit batch from the slider is a second-phase sample of the evaluation subsample, weights pi_audit x pi_subsample", {
+  pr <- design_promotions(P$cfg, P$root); dir <- pr$run_dir[pr$canonical == design_parse_row("logreg + fastText -> stack")$canonical][1]
+  ev <- results_test_eval(dir); t <- stats::quantile(ev$p, 0.3, na.rm = TRUE)
+  b <- batch_from_spec(P$cfg, P$root, list(purpose = "audit", frame = "subsample", source = dir, threshold = t, size = 20L, min_per_class = 1L, seed = 1L, coders = "c1"))
+  m <- b$manifest; u <- as.data.table(arrow::read_parquet(file.path(batches_dir(P$cfg, P$root), m$id, "units.parquet")))
+  expect_identical(m$purpose, "audit"); expect_match(m$source$population, "second phase"); expect_false(is.null(m$design$second_phase))
+  expect_true(all(u$pi > 0 & u$pi <= 1)); expect_true(all(u$score1 >= t))
+  # n = the sum of the subsample weights of the unit's frame records; weight = n / pi_audit
+  mem <- as.data.table(units_build(P$cfg, proj_read_records(P$cfg, proj_path(P$root, P$cfg$paths$test), label = FALSE), label_col = NULL)$members)
+  ev[, unit_id := mem$unit_id[match(doc_id, as.character(mem$orgnr))]]; exp_n <- ev[!is.na(p) & !is.na(pred1) & p >= t, .(n = sum(weight)), by = unit_id]
+  expect_equal(u$n, exp_n$n[match(u$unit_id, exp_n$unit_id)]); expect_equal(u$weight, u$n / u$pi)
+  expect_error(batch_from_spec(P$cfg, P$root, list(purpose = "audit", frame = "subsample", source = dir, threshold = 2, size = 5L, coders = "c1")), "no evaluation record reaches")
+})
+
+test_that("part B -- the screen: routing panel, the aggregate block on request, the two curves", {
+  ac <- shiny::reactiveVal(P$cfg); job <- do.call(shiny::reactiveValues, as.list(job_new()))
+  shiny::testServer(results_server, args = list(root = P$root, job = job, active_cfg = ac, lang = function() "en"), {
+    session$setInputs(design = "res_v1", rt_row = 2L, rt_t = 0.6); h <- paste(as.character(output$routing_out$html), collapse = "")
+    expect_match(h, "coded automatically"); expect_match(h, "expected error in the auto part"); expect_match(h, "Create audit batch for this threshold")   # row 2 is promoted
+    session$setInputs(rt_row = 1L); expect_match(paste(as.character(output$routing_out$html), collapse = ""), "only for promoted rows")
+    session$setInputs(ag_row = 1L, ag_go = 1); a <- paste(as.character(output$aggregate_out$html), collapse = "")
+    expect_match(a, "Largest misclassification bias"); expect_match(a, "dev halves")
+    session$setInputs(ag_row = 3L, ag_go = 2); expect_match(paste(as.character(output$aggregate_out$html), collapse = ""), "applied to the test subsample")
+    session$setInputs(cv_rows = c(1L, 2L, 3L)); expect_false(is.null(output$plot_topk)); expect_false(is.null(output$plot_covacc))
+  })
+})

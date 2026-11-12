@@ -7,7 +7,7 @@
 # report: part C. No side effects at source time.
 
 # number formats (not language: kept out of the UI calls so the i18n scan sees only translatable text)
-.RES_FMT_CI_PCT <- " [%s, %s]"; .RES_FMT_CI <- " [%.3f, %.3f]"; .RES_FMT_DIFF <- "%+.3f"; .RES_FMT_DIFF_CI <- " [%+.3f, %+.3f]"; .RES_FMT_DESIGN <- "%s (%s)"
+.RES_FMT_CI_PCT <- " [%s, %s]"; .RES_FMT_ROW <- "%d. %s"; .RES_FMT_PCT1 <- "%.1f%%"; .RES_FMT_PT <- " %+.1f pt"; .RES_FMT_BIAS <- "%+.1f pt (%s)"; .RES_FMT_CI <- " [%.3f, %.3f]"; .RES_FMT_DIFF <- "%+.3f"; .RES_FMT_DIFF_CI <- " [%+.3f, %+.3f]"; .RES_FMT_DESIGN <- "%s (%s)"
 .results_pct <- function(x) if (is.na(x)) "—" else sprintf("%.0f%%", 100 * x)
 .results_num <- function(x, d = 3L) if (is.na(x)) "—" else formatC(x, format = "f", digits = d)
 .results_ci <- function(lo, hi, pct = FALSE) if (is.na(lo) || is.na(hi)) NULL else
@@ -40,6 +40,10 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::checkboxInput(ns("show_ids"), i18n("results.show_ids", lang = l), value = isTRUE(shiny::isolate(input$show_ids)))),
         shiny::uiOutput(ns("table")),
         shiny::div(class = "action", shiny::uiOutput(ns("promote_btn"), inline = TRUE), shiny::tags$span(class = "note", i18n("results.lockbox", lockbox(), lang = l))),
+        shiny::div(class = "wb-two", style = "margin-top:22px",
+          shiny::div(class = "wb-panel", shiny::h2(style = "margin-top:0", i18n("results.h_routing", lang = l)), shiny::uiOutput(ns("routing"))),
+          shiny::div(class = "wb-panel", shiny::h2(style = "margin-top:0", i18n("results.h_aggregate", lang = l)), shiny::uiOutput(ns("aggregate")))),
+        shiny::h2(i18n("results.h_curves", lang = l)), shiny::uiOutput(ns("curves")),
         shiny::h2(i18n("results.h_detail", lang = l)), shiny::uiOutput(ns("detail")),
         shiny::h2(i18n("results.h_paired", lang = l)), shiny::uiOutput(ns("paired")),
         shiny::h2(i18n("results.h_log", lang = l)), shiny::uiOutput(ns("log")))
@@ -71,6 +75,8 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
               shiny::tags$td(if (can_promote) shiny::tags$input(type = "checkbox", class = "wb-promote", value = r$row, onchange = .results_check_js(ns("promote_rows")))
                              else if (r$llm && is.na(r$promoted_run)) shiny::tags$span(class = "small muted", title = i18n("results.llm_refused", lang = l), "—"))) })),
         shiny::tags$p(class = "small muted", i18n("results.note", t$policy[1] %||% "", .data_fmt(t$n_dev[1]), lang = l)),
+        if (any(!is.na(t$top1_lo) & t$top1_hi - t$top1_lo < 1e-12 | !is.na(t$top10_lo) & t$top10_hi - t$top10_lo < 1e-12)) shiny::tags$p(class = "small muted", i18n("results.zero_ci", lang = l)),
+        if (any(!is.na(t$test_coverage95) & is.na(t$test_coverage95_lo))) shiny::tags$p(class = "small muted", i18n("results.no_test_cov_ci", lang = l)),
         if (any(!is.na(t$promoted_run))) shiny::tags$p(class = "small muted", i18n("results.optimism", lang = l)))
     })
     output$promote_btn <- shiny::renderUI({ n <- length(input$promote_rows %||% integer()); l <- L()
@@ -94,7 +100,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
 
     # ---- drill-down per row ------------------------------------------------------------------------------------------------
     output$detail <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL)
-      ch <- stats::setNames(t$row, sprintf("%d. %s", t$row, t$text)); r0 <- shiny::isolate(input$detail_row) %||% t$row[1]
+      ch <- stats::setNames(t$row, sprintf(.RES_FMT_ROW, t$row, t$text)); r0 <- shiny::isolate(input$detail_row) %||% t$row[1]
       shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0 0 8px",
         shiny::selectInput(ns("detail_row"), i18n("results.row", lang = l), ch, selected = r0, selectize = FALSE), shiny::uiOutput(ns("detail_split_ui"), inline = TRUE)),
         shiny::uiOutput(ns("detail_body"))) })
@@ -145,7 +151,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
 
     # ---- paired comparison ---------------------------------------------------------------------------------------------------
     output$paired <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || nrow(t) < 2L) return(shiny::p(class = "muted", i18n("results.paired_need_two", lang = l)))
-      ch <- stats::setNames(t$row, sprintf("%d. %s", t$row, t$text))
+      ch <- stats::setNames(t$row, sprintf(.RES_FMT_ROW, t$row, t$text))
       shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0",
         shiny::selectInput(ns("pa"), i18n("results.pair_a", lang = l), ch, selected = shiny::isolate(input$pa) %||% t$row[1], selectize = FALSE), shiny::selectInput(ns("pb"), i18n("results.pair_b", lang = l), ch, selected = shiny::isolate(input$pb) %||% t$row[2], selectize = FALSE),
         shiny::selectInput(ns("pm"), i18n("results.metric", lang = l), stats::setNames(c("accuracy", "top10", "macro_f1"), c(i18n("results.th_top1", lang = l), i18n("results.th_top10", lang = l), i18n("results.th_macro_f1", lang = l))), selected = shiny::isolate(input$pm) %||% "accuracy", selectize = FALSE),
@@ -168,6 +174,73 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       shiny::tags$table(class = "wb-table", shiny::tags$tr(lapply(c("c_when", "c_kind", "c_what", "c_split", "c_policy"), function(k) shiny::tags$th(i18n(paste0("results.", k), lang = l)))),
         lapply(seq_len(min(nrow(lg), 50L)), function(k) shiny::tags$tr(shiny::tags$td(lg$date[k]), shiny::tags$td(i18n(paste0("results.kind_", gsub(" ", "_", lg$kind[k])), lang = l)),
                                                               shiny::tags$td(lg$what[k]), shiny::tags$td(lg$split[k]), shiny::tags$td(lg$policy[k] %||% "")))) })
+
+    # ---- part B: routing as one slider -------------------------------------------------------------------------------------
+    row_ev <- function(r, test) if (test) results_test_eval(r$promoted_run) else results_row_eval(sel()$latest_run, r$row)
+    output$routing <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL); ok <- t[failed == FALSE]
+      if (!nrow(ok)) return(NULL); best <- ok$row[which.max(ok$top1)]
+      shiny::tagList(shiny::div(class = "wb-inline", shiny::selectInput(ns("rt_row"), i18n("results.row", lang = l), stats::setNames(ok$row, sprintf(.RES_FMT_ROW, ok$row, ok$text)),
+                                                                 selected = shiny::isolate(input$rt_row) %||% best, selectize = FALSE)),
+        shiny::div(class = "wb-slider", shiny::tags$span(i18n("results.rt_threshold", lang = l)),
+          shiny::sliderInput(ns("rt_t"), NULL, min = 0.50, max = 0.99, value = shiny::isolate(input$rt_t) %||% 0.90, step = 0.01, ticks = FALSE, width = "220px")),
+        shiny::uiOutput(ns("routing_out"))) })
+    routing_data <- shiny::reactive({ t <- tab(); r0 <- as.integer(input$rt_row %||% NA); tt <- as.numeric(input$rt_t %||% 0.9); if (is.null(t) || is.na(r0)) return(NULL)
+      r <- t[row == r0]; if (!nrow(r)) return(NULL); test <- !is.na(r$promoted_run); ev <- row_ev(r, test); if (is.null(ev) || !"p" %in% names(ev)) return(list(r = r, test = test, none = TRUE))
+      th <- if (!test && isTRUE(input$rt_per_class)) results_row_thresholds(sel()$latest_run, r0) else NULL
+      list(r = r, test = test, ev = ev, x = results_routing(ev, tt, th), has_th = !test && !is.null(results_row_thresholds(sel()$latest_run, r0))) })
+    output$routing_out <- shiny::renderUI({ d <- routing_data(); l <- L(); if (is.null(d)) return(NULL)
+      if (isTRUE(d$none)) return(shiny::p(class = "muted", i18n("results.no_calibrated", lang = l))); x <- d$x
+      shiny::tagList(
+        if (d$has_th) shiny::checkboxInput(ns("rt_per_class"), i18n("results.rt_per_class", lang = l), value = isTRUE(shiny::isolate(input$rt_per_class))),
+        shiny::div(class = "wb-two", style = "gap:10px;margin-top:6px",
+          shiny::tags$span(class = "big", .results_pct(x$coverage), shiny::tags$small(i18n("results.rt_auto", lang = l))),
+          shiny::tags$span(class = "big", sprintf(.RES_FMT_PCT1, 100 * x$expected_error), shiny::tags$small(i18n("results.rt_err", sprintf(.RES_FMT_PCT1, 100 * x$measured_error), lang = l))),
+          shiny::tags$span(class = "big", format(round(x$manual_records), big.mark = ","), shiny::tags$small(i18n(if (d$test) "results.rt_manual_test" else "results.rt_manual_dev", lang = l)))),
+        shiny::p(class = "small muted", i18n(if (d$test) "results.rt_source_test" else "results.rt_source_dev", format(round(x$population), big.mark = ","), lang = l)),
+        if (d$test) shiny::div(class = "action wb-inline", shiny::numericInput(ns("rt_size"), i18n("results.rt_size", lang = l), value = 1200, min = 10, step = 100),
+                               shiny::actionButton(ns("rt_audit"), i18n("results.rt_audit", lang = l)))
+        else shiny::p(class = "small muted", i18n("results.rt_audit_promoted_only", lang = l))) })
+    shiny::observeEvent(input$rt_audit, tryCatch({ d <- routing_data(); c <- cfg(); l <- L(); if (is.null(d) || !d$test) return(invisible())
+      if (is.null(job)) return(invisible())
+      spec <- list(purpose = "audit", frame = "subsample", source = d$r$promoted_run, threshold = as.numeric(input$rt_t), size = as.integer(input$rt_size %||% 1200), min_per_class = 5L, seed = 1L)
+      job_run(job, root, action = i18n("results.job_audit", as.integer(input$rt_size %||% 1200), format(input$rt_t), lang = l), owner = "results", fn = results_audit_job,
+              args = c(list(root = root, spec = spec, engine_root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)), if (!is.null(c$.path)) list(cfg_path = c$.path) else list(cfg = c))) },
+      wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail))
+
+    # ---- part B: the aggregate block (on request; cached in the row folder) --------------------------------------------------
+    output$aggregate <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL); ok <- t[failed == FALSE]; if (!nrow(ok)) return(NULL)
+      shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0",
+        shiny::selectInput(ns("ag_row"), i18n("results.row", lang = l), stats::setNames(ok$row, sprintf(.RES_FMT_ROW, ok$row, ok$text)), selected = shiny::isolate(input$ag_row) %||% ok$row[which.max(ok$top1)], selectize = FALSE),
+        shiny::actionButton(ns("ag_go"), i18n("results.ag_compute", lang = l))),
+        shiny::p(class = "small muted", i18n("results.ag_note", lang = l)), shiny::uiOutput(ns("aggregate_out"))) })
+    output$aggregate_out <- shiny::renderUI({ shiny::req(input$ag_go); l <- L(); t <- shiny::isolate(tab()); s <- shiny::isolate(sel()); r0 <- as.integer(shiny::isolate(input$ag_row))
+      r <- t[row == r0]; if (!nrow(r)) return(NULL)
+      a <- tryCatch(results_aggregate(cfg(), root, s$latest_run, r), error = function(e) e)
+      if (inherits(a, "error")) return(shiny::p(class = "flag", conditionMessage(a)))
+      tb <- a$table[order(-abs(bias_naive))][seq_len(min(.N, 10L))]; p1 <- function(x) if (is.na(x)) "\u2014" else sprintf(.RES_FMT_PCT1, 100 * x); pb <- function(x) if (is.na(x)) "" else sprintf(.RES_FMT_PT, 100 * x)
+      top <- aggregate_top_bias(a, 2L)
+      shiny::tagList(
+        shiny::p(i18n("results.ag_line", paste(sprintf(.RES_FMT_BIAS, 100 * top$bias_naive, top$class), collapse = ", "), p1(a$tv_naive), p1(a$tv_cal), lang = l)),
+        shiny::tags$table(class = "wb-table", shiny::tags$tr(lapply(c("c_class", "ag_true", "ag_naive", "ag_cal", "ag_inv"), function(k) shiny::tags$th(i18n(paste0("results.", k), lang = l)))),
+          lapply(seq_len(nrow(tb)), function(k) { x <- tb[k]; shiny::tags$tr(shiny::tags$td(x$class), shiny::tags$td(p1(x$true_share)),
+            shiny::tags$td(p1(x$naive_share), shiny::tags$span(class = "small muted", pb(x$bias_naive))),
+            shiny::tags$td(shiny::tags$b(p1(x$corrected_cal)), shiny::tags$span(class = "small muted", if (!is.na(x$cal_lo)) sprintf(.RES_FMT_CI_PCT, p1(x$cal_lo), p1(x$cal_hi)))),
+            shiny::tags$td(p1(x$corrected_inv), if (!is.na(x$corrected_inv) && x$corrected_inv < 0) shiny::tags$span(class = "small flag", i18n("results.ag_negative", lang = l)))) })),
+        shiny::p(class = "small muted", i18n("results.ag_setting", a$setting, a$B, lang = l),
+                 if (length(a$inv_reason) && !all(is.na(a$inv_reason))) paste0(" ", i18n("results.ag_inv_note", paste(stats::na.omit(a$inv_reason), collapse = "; "), lang = l)),
+                 if (length(a$negative_inv)) paste0(" ", i18n("results.ag_negatives", paste(a$negative_inv, collapse = ", "), lang = l)))) })
+
+    # ---- part B: the two curves (rows on / off; the routing threshold as a marker) -------------------------------------------
+    output$curves <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL); ok <- t[failed == FALSE]
+      shiny::tagList(shiny::checkboxGroupInput(ns("cv_rows"), NULL, inline = TRUE, choices = stats::setNames(ok$row, sprintf(.RES_FMT_ROW, ok$row, ok$text)),
+                                               selected = shiny::isolate(input$cv_rows) %||% utils::head(ok$row, 5L)),
+        shiny::div(class = "wb-two", shiny::plotOutput(ns("plot_topk"), height = "260px"), shiny::plotOutput(ns("plot_covacc"), height = "260px")),
+        shiny::p(class = "small muted", i18n("results.cv_note", lang = l))) })
+    curve_evs <- shiny::reactive({ t <- tab(); s <- sel(); rr <- as.integer(input$cv_rows %||% integer()); if (is.null(t) || !length(rr)) return(list())
+      x <- lapply(rr, function(i) results_row_eval(s$latest_run, i)); names(x) <- sprintf(.RES_FMT_ROW, rr, t$text[match(rr, t$row)]); Filter(Negate(is.null), x) })
+    output$plot_topk <- shiny::renderPlot(results_plot_topk(curve_evs(), lang = L()), width = 520, height = 260)
+    output$plot_covacc <- shiny::renderPlot({ d <- routing_data(); mk <- if (!is.null(d$x) && !d$test && as.integer(input$rt_row %||% -1) %in% as.integer(input$cv_rows %||% integer())) d$x else NULL
+      results_plot_coverage(curve_evs(), lang = L(), marker = mk) }, width = 520, height = 260)
     invisible(NULL)
   })
 }

@@ -40,7 +40,8 @@ build_eval_table <- function(pred, truth, meta, topk = c(1L, 5L, 10L)) {
     f1   <- if (prec + rec > 0) 2 * prec * rec / (prec + rec) else 0
     data.table(division = c, precision = prec, recall = rec, f1 = f1, support = tt)
   }))
-  macro_f1 <- mean(per$f1)
+  # an empty class set (a stratum without valid classes): NA as before, without mean(NULL)'s warning (task 14 part B)
+  macro_f1 <- if (nrow(per)) mean(per$f1) else NA_real_
   weighted_f1 <- if (sum(per$support) > 0) sum(per$support * per$f1) / sum(per$support) else 0
   # n = number of evaluation records: on a unit table (task 10, D-D2) each row stands for n_sample records
   list(n = if ("n_sample" %in% names(d)) sum(d$n_sample) else nrow(d), n_classes = length(valid),

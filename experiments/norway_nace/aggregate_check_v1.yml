@@ -1,0 +1,110 @@
+name: aggregate_check
+project: norway_nace
+objective: top1
+policy: research
+constraints:
+  time_budget_min: .na.real
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0
+  llm_tokens: 0
+splits:
+  version: canonical
+  manifest_sha256: 7c3965b3672be6e3b09fc6db1b522be99f2ebe9e128fe9a11c081e25993240d5
+layers: []
+seed: 1
+text: |-
+  fastText
+  kNN
+rows:
+- row: 1
+  text: fastText
+  canonical: fastText
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M3_fasttext
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 741.94
+  last_mode: full
+  steps:
+    stage: 1
+    block: fasttext
+    kind: method
+    label: fastText
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: top1
+    tunable: top1
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: method_fasttext.R
+    packages: fastText
+- row: 2
+  text: kNN
+  canonical: tf-idf -> kNN
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - tfidf
+    - knn
+    kind:
+    - representation
+    - method
+    label:
+    - tf-idf
+    - kNN
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - yes
+    fit_on:
+    - train
+    - train
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - methods_b.R, method_tfidf_cosine.R
+    packages:
+    - text2vec, Matrix
+    - Matrix, text2vec, stopwords
+ablation: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-12 20:05:36
+git_commit: 52d9dc28e8d62a025334599feb699a2508a2bcab
+content_sha256: f4a1b94311142e02b56578c04d86ac455b8abbabbcf2e865f166f052b6ba49df

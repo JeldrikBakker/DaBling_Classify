@@ -188,11 +188,36 @@ label_score_sources <- function(cfg, root) {
 # spec: purpose, design ("stratified" | "threshold" | "targeted" | "from_audit" | "hand_picked" | "all_texts"), source
 # (run dir), size, min_per_class, threshold, g_min, components, source2, audit_id, ids, layer, version, coders, overlap,
 # gold_share, mode, round, seed, by
+# task 14 part B (reviewer decision 2): the audit from screen 5's routing slider is a SECOND-PHASE sample. Frame = the
+# promoted row's EVALUATION SUBSAMPLE (a probability sample of the test population with known weights) restricted to the
+# auto-coded part (calibrated score >= t), per text unit; a unit's n = the sum of the subsample weights of its frame records
+# (1 / pi_subsample each), so batch_create's weight n / pi = sum(1 / pi_subsample) / pi_audit: the inclusion probability of
+# a record is pi_audit x pi_subsample. Stratified by predicted class, PPS on n (Poisson). In production the frame is the
+# unlabelled population (the ordinary audit path).
+audit_second_phase <- function(cfg, root, run_dir, threshold, size, min_per_class = 5L, seed = 1L, env = NULL) {
+  if (!file.exists(file.path(run_dir, "eval_calibrated.parquet"))) stop("BATCH: the run has no stored calibrated scores (eval_calibrated.parquet); a second-phase audit needs a promotion made since task 14 part A", call. = FALSE)
+  ev <- results_test_eval(run_dir)[!is.na(p) & !is.na(pred1) & p >= threshold]
+  if (!nrow(ev)) stop(sprintf("BATCH: no evaluation record reaches the threshold %s", format(threshold)), call. = FALSE)
+  mf <- file.path(units_project_dir(cfg, root), "members_test.parquet")
+  m <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
+  ev[, unit_id := m$unit_id[match(doc_id, as.character(m$orgnr))]]
+  if (anyNA(ev$unit_id)) stop("BATCH: evaluation records without a text unit (the unit table does not match the run)", call. = FALSE)
+  fr <- ev[, .(n = sum(weight), records = .N, pred1 = pred1[which.max(p)], score1 = max(p)), by = unit_id]
+  fr <- fr[!unit_id %in% labelled_units(cfg, root, c("audit", "gold"))]                                    # every audit is fresh
+  x <- design_audit_stratified(fr, size, min_per_class, seed, pps = TRUE)
+  x$units <- merge(x$units, fr[, .(unit_id, records_in_subsample = records)], by = "unit_id")
+  x$design$second_phase <- list(first_phase = "evaluation subsample of the promoted run (known weights)", frame = sprintf("calibrated score >= %s", format(threshold)),
+                                n = "sum of the subsample weights of the unit's frame records (1 / pi_subsample)", weight = "n / pi_audit = sum(1 / pi_subsample) / pi_audit",
+                                inclusion = "pi_audit x pi_subsample per record", production = "in production the frame is the unlabelled population")
+  x$source <- list(run = basename(run_dir), role = "test (evaluation subsample)", population = sprintf("calibrated score >= %s (auto-coded part; second phase)", format(threshold)))
+  x
+}
 batch_from_spec <- function(cfg, root, spec) {
   s <- function(k, d = NULL) spec[[k]] %||% d
   purpose <- s("purpose"); seed <- as.integer(s("seed", 1L)); src <- list()
   sel <- switch(purpose,
-    audit = { fr <- audit_frame(cfg, root, s("source"), "test"); fr <- fr[!unit_id %in% labelled_units(cfg, root, c("audit", "gold"))]   # every audit is fresh
+    audit = if (identical(s("frame"), "subsample")) audit_second_phase(cfg, root, s("source"), as.numeric(s("threshold")), as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed) else {
+              fr <- audit_frame(cfg, root, s("source"), "test"); fr <- fr[!unit_id %in% labelled_units(cfg, root, c("audit", "gold"))]   # every audit is fresh
               fr <- audit_population(fr, s("threshold"))                                                      # the auto-coded part when the project routes
               src <- list(run = basename(s("source")), role = "test", population = if (is.null(s("threshold"))) "all" else sprintf("score >= %s", s("threshold")))
               if (identical(s("design"), "threshold")) design_audit_threshold(fr, as.integer(s("size")), as.numeric(s("threshold")), as.numeric(s("g_min", 0.05)), seed)
@@ -209,6 +234,7 @@ batch_from_spec <- function(cfg, root, spec) {
     gold = if (!is.null(s("audit_id"))) gold_from_audit(cfg, root, s("audit_id")) else gold_from_ids(audit_frame(cfg, root, s("source"), "test"), s("ids")),
     `synthetic-review` = { x <- synthetic_review_selection(cfg, root, s("layer", "synthetic"), s("version")); src <- x$source; x },
     stop("BATCH: unknown purpose '", purpose, "'", call. = FALSE))
+  if (!is.null(sel$source)) src <- sel$source                                                                   # the second-phase audit names its own source
   batch_create(cfg, root, purpose, sel$design, sel$units, coders = unlist(s("coders", label_coders(cfg))), overlap = as.numeric(s("overlap", 0)),
                gold_share = as.numeric(s("gold_share", 0)), mode = s("mode"), by = s("by", "user"), source = src, round = s("round", NA_integer_), seed = seed)
 }

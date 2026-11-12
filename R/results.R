@@ -232,3 +232,68 @@ results_promote_job <- function(root, design_path, rows, reason, cfg_path = NULL
     out[[k]] <- r }
   job_progress(stage = "promotions done", progress = 1); invisible(out)
 }
+
+# ---- routing (spec 5B, part B): one threshold on the calibrated score of a row ----------------------------------------------
+# share auto-coded (weighted), the EXPECTED error in the auto part (1 - mean calibrated score there) and the MEASURED error on
+# the evaluation records, records to manual coding in the population the evaluation set represents (dev: its records;
+# test subsample: the sum of its weights). With per-class thresholds (a dev row's routing$thresholds) a record is auto-coded
+# when its score reaches the threshold of its predicted class (as fitted on all of dev).
+results_routing <- function(ev, t, thresholds = NULL) {
+  d <- ev[!is.na(p)]; if (!nrow(d)) return(NULL); W <- sum(d$weight)
+  th <- if (!is.null(thresholds) && nrow(thresholds)) { x <- thresholds$threshold[match(d$pred1, thresholds$class)]; x[is.na(x)] <- t; x } else rep(t, nrow(d))
+  a <- !is.na(d$pred1) & d$p >= th; wa <- sum(d$weight[a])
+  list(threshold = t, per_class = !is.null(thresholds), coverage = wa / W, auto_records = wa, manual_records = W - wa, population = W,
+       expected_error = if (wa > 0) 1 - sum(d$weight[a] * d$p[a]) / wa else NA_real_, measured_error = if (wa > 0) 1 - sum(d$weight[a] * d$hit1[a]) / wa else NA_real_)
+}
+# a dev row's per-class thresholds (fitted on all of dev by design_routing; NULL when the row has none)
+results_row_thresholds <- function(run_dir, row) {
+  f <- file.path(run_dir, sprintf("row%02d", row), "result.json"); if (!file.exists(f)) return(NULL)
+  r <- tryCatch(jsonlite::read_json(f, simplifyVector = TRUE)$routing, error = function(e) NULL); th <- r$thresholds
+  if (is.null(th) || !length(th)) return(NULL); th <- as.data.table(th); if (!all(c("class", "threshold") %in% names(th))) return(NULL)
+  th[, threshold := suppressWarnings(as.numeric(threshold))][is.finite(threshold)]
+}
+
+# ---- the two curves (bouwplan §7: every headline figure that summarises a curve is also shown as a curve) -----------------
+# curves: a named list (row label -> evaluation table); the GUI draws them interactively, the report statically
+results_plot_topk <- function(curves, lang = NULL, kmax = 10L) {
+  cv <- lapply(curves, results_topk_curve, kmax = kmax); cv <- cv[vapply(cv, nrow, 0L) > 0L]
+  graphics::par(mar = c(4, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
+  graphics::plot(NA, xlim = c(1, kmax), ylim = c(0, 1), xlab = i18n("results.ax_k", lang = lang), ylab = i18n("results.ax_topk", lang = lang), xaxt = "n")
+  graphics::axis(1, at = seq_len(kmax)); graphics::grid(col = "grey90")
+  for (i in seq_along(cv)) graphics::lines(cv[[i]]$k, cv[[i]]$accuracy, type = "b", pch = 19, cex = 0.6, lwd = 2, col = cols[i])
+  if (length(cv)) graphics::legend("bottomright", legend = names(cv), col = cols[seq_along(cv)], lwd = 2, bty = "n", cex = 0.8)
+  invisible(cv)
+}
+results_plot_coverage <- function(curves, lang = NULL, marker = NULL) {
+  cv <- lapply(curves, function(ev) { d <- ev[!is.na(p)]; if (!nrow(d)) NULL else coverage_curve(d$p, d$hit1, d$weight)$curve }); cv <- Filter(Negate(is.null), cv)
+  graphics::par(mar = c(4, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
+  graphics::plot(NA, xlim = c(0, 1), ylim = c(0.3, 1), xlab = i18n("results.ax_coverage", lang = lang), ylab = i18n("results.ax_accuracy", lang = lang))
+  graphics::grid(col = "grey90"); graphics::abline(h = c(0.95, 0.90), lty = c(2, 3), col = "grey40")
+  for (i in seq_along(cv)) graphics::lines(cv[[i]]$coverage, cv[[i]]$accuracy, lwd = 2, col = cols[i])
+  if (!is.null(marker) && !is.na(marker$coverage)) graphics::points(marker$coverage, 1 - marker$measured_error, pch = 21, bg = "white", cex = 1.6, lwd = 2)
+  if (length(cv)) graphics::legend("bottomleft", legend = names(cv), col = cols[seq_along(cv)], lwd = 2, bty = "n", cex = 0.8)
+  invisible(cv)
+}
+
+# ---- the aggregate block of a row (R/aggregate.R), cached in the row folder ----------------------------------------------------
+# dev row: dev halves; promoted row: the matrix from its dev evaluation applied to its test subsample (reviewer decision 3)
+results_aggregate <- function(cfg, root, run_dir, r, B = AGG_B) {
+  rd <- file.path(run_dir, sprintf("row%02d", r$row)); dev <- results_row_eval(run_dir, r$row)
+  if (is.null(dev)) stop("AGGREGATE: this run has no stored evaluation table (run the design again)", call. = FALSE)
+  promoted <- !is.na(r$promoted_run %||% NA)
+  key <- digest::digest(list(nrow(dev), sum(dev$hit1), if (promoted) r$promoted_run, B, "agg2")); cf <- file.path(rd, "aggregate.rds")
+  if (file.exists(cf)) { x <- tryCatch(readRDS(cf), error = function(e) NULL); if (identical(x$key, key)) return(x$value) }
+  sm <- tryCatch(jsonlite::read_json(file.path(run_dir, "summary.json"), simplifyVector = TRUE), error = function(e) NULL)
+  v <- if (promoted) { te <- results_test_eval(r$promoted_run); vd <- jsonlite::read_json(file.path(r$promoted_run, "eval_metrics.json"), simplifyVector = TRUE)$overall$valid_divisions
+    aggregate_promoted(dev[true %in% vd], te[true %in% vd], classes = vd, B = B) }
+    else aggregate_dev_halves(dev, cfg, root, classes = sm$valid %||% NULL, B = B)
+  tryCatch(saveRDS(list(key = key, value = v), cf), error = function(e) NULL); v
+}
+
+# the audit batch from the routing slider (second phase), as the one background job
+results_audit_job <- function(root, spec, cfg_path = NULL, cfg = NULL, engine_root = root) {
+  setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
+  cfg <- cfg %||% load_config(path = cfg_path, root = root); job_progress(stage = "drawing the audit batch (second phase)")
+  b <- batch_from_spec(cfg, root, spec); m <- b$manifest
+  cat(sprintf("batch %s: %s, %d units, second phase of %s (threshold %s)\n", m$id, m$purpose, m$size$units, m$source$run %||% "", format(spec$threshold))); invisible(m$id)
+}
