@@ -21,9 +21,9 @@ load_engine <- function(root = NULL) {
     # --- methods (register_method() runs at source time -> registry must already be loaded) ---
     "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext", "methods_b",
     # --- the design grammar (task 13; resolves rows to the registered methods at call time) ---
-    "design", "design_exec", "rag", "design_run", "design_search", "plugins",
+    "design", "design_exec", "rag", "design_run", "design_search", "design_promote", "results", "plugins",
     # --- GUI action layer + modules (last) ---
-    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "shell")
+    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "mod_results", "shell")
   for (f in order) {
     p <- file.path(root, "R", paste0(f, ".R"))
     if (file.exists(p)) source(p, local = FALSE)   # into the global environment

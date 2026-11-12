@@ -80,6 +80,9 @@ design_run_dir <- function(cfg, root, d) file.path(root, "runs", "design", cfg$p
 # design: a design saved with design_save() (its path or the loaded list); a design not saved is refused (preregistration)
 # the phase before the first row (building the dev context: splits, units, class texts, layers; ~70 s on Norway)
 DESIGN_LOADING_STAGE <- "loading dev context\u2026"
+DESIGN_OOF_FOLDS <- 2L; DESIGN_OOF_CORE_N <- 20000L
+.row_has <- function(r, id) id %in% unlist(lapply(r$stages, function(s) vapply(s$branches, `[[`, "", "id")))
+design_row_oof <- function(r, ctx, objective = "top1") if (.row_has(r, "ensemble_select")) design_oof(r, ctx, folds = DESIGN_OOF_FOLDS, core_n = DESIGN_OOF_CORE_N, objective = objective) else NULL
 design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed %||% 1L, rows = NULL, ctx = NULL, out_dir = NULL,
                        llm = list(), progress = function(...) invisible()) {
   d <- if (is.character(design)) design_load(design) else design
@@ -105,12 +108,20 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
     progress(sprintf("row %d/%d: %s", k, n, r$text), (k - 1L) / n, el, eta); job_progress(stage = sprintf("row %d/%d: %s (elapsed %.0fs, ETA %s)", k, n, r$text, el, if (is.na(eta)) "-" else sprintf("%.0fs", eta)), progress = (k - 1L) / n)
     st[k, state := "running"]; wst()
     rd <- file.path(dir, sprintf("row%02d", i)); dir.create(rd, showWarnings = FALSE); ctx$row_dir <- rd; t0 <- proc.time()[["elapsed"]]
-    x <- tryCatch(design_exec_row(r, ctx, objective = d$objective), error = function(e) e)
+    # task 14 part A: an ensemble_select row gets its members' out-of-fold predictions on the train core (as 13b does;
+    # 2 folds on a core sample of DESIGN_OOF_CORE_N records); without them the row failed in every design run
+    x <- tryCatch(design_exec_row(r, ctx, objective = d$objective, oof = design_row_oof(r, ctx, d$objective)), error = function(e) e)
     if (inherits(x, "error")) { msg <- conditionMessage(x); st[k, `:=`(state = "failed", seconds = proc.time()[["elapsed"]] - t0, error = substr(msg, 1, 300), type = .failure_type(msg))]
       writeLines(msg, file.path(rd, "FAILED")); res[[sprintf("row%02d", i)]] <- c(maj$metrics, list(row = i, text = r$text, imputed = TRUE)); wst(); next }
     e <- .eval_row(x, ctx)
     arrow::write_parquet(x$pred, file.path(rd, "predictions.parquet")); if (!is.null(x$pred_fallback)) arrow::write_parquet(x$pred_fallback, file.path(rd, "predictions_fallback.parquet"))
     arrow::write_parquet(x$owner, file.path(rd, "owner.parquet"))
+    # task 14 part A: the row's evaluation table (valid classes) with the cross-fitted calibrated score and the rank of the
+    # true class -- what screen 5 reads for CIs, curves, the routing slider and the drill-down (no metric changes)
+    ev <- merge(e$tb[true %in% ctx$valid], e$coverage$calibrated, by = "doc_id", all.x = TRUE)
+    tr <- merge(x$pred[!is.na(code), .(doc_id, code, rank)], ctx$truth, by = "doc_id")[code == true_code, .(true_rank = min(rank)), by = doc_id]
+    ev <- merge(ev, tr, by = "doc_id", all.x = TRUE); arrow::write_parquet(ev, file.path(rd, "eval_docs.parquet"))
+    tryCatch(results_ci(ev, ctx$valid, cache = file.path(rd, "results_ci.json")), error = function(e) writeLines(conditionMessage(e), file.path(rd, "results_ci_FAILED")))   # screen 5 reads it
     if (!is.null(x$notes$rag$per_call)) { arrow::write_parquet(x$notes$rag$per_call, file.path(rd, "calls.parquet")); x$notes$rag$per_call <- NULL }
     jsonlite::write_json(list(row = i, text = r$text, canonical = r$canonical, metrics = e$metrics, coverage = e$coverage[c("coverage95", "coverage90", "per_stage", "method")],
                               routing = e$routing, stages = as.data.frame(x$stages), notes = x$notes, seconds = proc.time()[["elapsed"]] - t0),
@@ -120,7 +131,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   tab <- rbindlist(lapply(res, function(m) data.table(row = m$row, text = m$text, imputed = m$imputed, top1 = m$accuracy, macro_f1 = m$macro_f1, top5 = m$top5, top10 = m$top10,
                                                       coverage95 = m$coverage95, routing_coverage = m$routing_coverage %||% NA_real_)), fill = TRUE)
   fails <- st[state == "failed", .N, by = type]
-  jsonlite::write_json(list(table = tab, failures = st[state == "failed", .(row, text, type, error)], failures_by_type = fails, majority = maj$metrics[c("accuracy", "macro_f1")],
+  jsonlite::write_json(list(table = tab, valid = ctx$valid, n_dev = nrow(ctx$docs), policy = d$policy, objective = d$objective, failures = st[state == "failed", .(row, text, type, error)], failures_by_type = fails, majority = maj$metrics[c("accuracy", "macro_f1")],
                             imputation = "failed rows carry the majority row's figures (imputed = TRUE)", fasttext_thread = ctx$cfg$m3$thread, seconds = proc.time()[["elapsed"]] - t_all),
                        file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
   progress("done", 1, proc.time()[["elapsed"]] - t_all, 0); job_progress(stage = "Done, rows are in Results", progress = 1)

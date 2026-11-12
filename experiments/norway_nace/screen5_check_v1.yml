@@ -1,0 +1,227 @@
+name: screen5_check
+project: norway_nace
+objective: top1
+policy: research
+constraints:
+  time_budget_min: .na.real
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0
+  llm_tokens: 0
+splits:
+  version: canonical
+  manifest_sha256: 7c3965b3672be6e3b09fc6db1b522be99f2ebe9e128fe9a11c081e25993240d5
+layers:
+  titles:
+    titles.en:
+      version: 1
+      seen: yes
+      content_sha256: 1ceccf4b65b4f5f11ca89af57dc77317a08f3f88a15f3c8b2b4a8f95e5809203
+    titles.nb:
+      version: 1
+      seen: yes
+      content_sha256: 187d798631f7a252605c2efec2d0b05a5a33c4657cc7c719d1d2e449af7214d6
+seed: 1
+text: |-
+  majority
+  tf-idf
+  stemming -> tf-idf(max over codes)
+  BM25
+rows:
+- row: 1
+  text: majority
+  canonical: majority
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M0a_majority
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 16.433
+  last_mode: sample
+  steps:
+    stage: 1
+    block: majority
+    kind: method
+    label: majority
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: .na.character
+    tunable: ''
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: registry.R
+    packages: data.table
+- row: 2
+  text: tf-idf
+  canonical: tf-idf -> cosine
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M1_nb
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 16.767
+  last_mode: sample
+  steps:
+    stage:
+    - 1
+    - 2
+    block:
+    - tfidf
+    - cosine
+    kind:
+    - representation
+    - method
+    label:
+    - tf-idf
+    - cosine
+    condition:
+    - ''
+    - ''
+    learns:
+    - yes
+    - no
+    fit_on:
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    files:
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 3
+  text: stemming -> tf-idf(max over codes)
+  canonical: stemming -> tf-idf -> cosine(max over codes)
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M1_stem_maxcode
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 97.945
+  last_mode: full
+  steps:
+    stage:
+    - 1
+    - 2
+    - 3
+    block:
+    - stemming
+    - tfidf
+    - cosine
+    kind:
+    - preprocessing
+    - representation
+    - method
+    label:
+    - stemming
+    - tf-idf
+    - cosine(max over codes)
+    condition:
+    - ''
+    - ''
+    - ''
+    learns:
+    - no
+    - yes
+    - no
+    fit_on:
+    - '-'
+    - train
+    - '-'
+    tunes_on_dev:
+    - .na.character
+    - .na.character
+    - .na.character
+    tunable:
+    - ''
+    - ''
+    - ''
+    llm_calls_per_record:
+    - '0'
+    - '0'
+    - '0'
+    llm_max:
+    - 0.0
+    - 0.0
+    - 0.0
+    available:
+    - yes
+    - yes
+    - yes
+    built_in:
+    - 'yes'
+    - 'yes'
+    - 'yes'
+    files:
+    - preprocess.R
+    - utils_vectorize.R, method_tfidf_cosine.R
+    - method_tfidf_cosine.R, layers.R
+    packages:
+    - SnowballC
+    - text2vec, Matrix
+    - text2vec, Matrix
+- row: 4
+  text: BM25
+  canonical: BM25
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: .na.character
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: .na.real
+  last_mode: .na.character
+  steps:
+    stage: 1
+    block: bm25
+    kind: method
+    label: BM25
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: .na.character
+    tunable: ''
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: methods_b.R, method_tfidf_cosine.R, layers.R
+    packages: Matrix, text2vec, stopwords
+ablation:
+- rows:
+  - 2
+  - 3
+  differ: 2
+  message: 'rows 2 and 3 differ in 2 building blocks: their difference is not attributable
+    to one of them'
+  intermediate: stemming -> tf-idf -> cosine
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-12 14:57:38
+git_commit: 97421c0d8c4290da4b227d9a72cca037ef0ccdc1
+content_sha256: 2a2bf24ec359b53acd1f3db89899e4e24de034835f5e07831dabb817a75d97db

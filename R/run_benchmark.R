@@ -236,6 +236,8 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
           calibrator_kind = calrep$calibrator$kind,
           coverage_at_95 = cov$coverage_at_95, coverage_at_90 = cov$coverage_at_90), "eval_calibration.json")
   write_parquet(cov$curve, file.path(run$dir, "coverage_curve.parquet"))
+  # task 14 part A: the per-record calibrated score (the coverage curve's input) for the coverage CI and the routing slider
+  write_parquet(data.table(doc_id = dd$doc_id, p = calrep$calibrated_score), file.path(run$dir, "eval_calibrated.parquet"))
   write_parquet(dd, file.path(run$dir, "eval_docs.parquet"))
   write_parquet(dd_u[, !"text"], file.path(run$dir, "eval_units.parquet"))
   wj(list(version = UNITS_VERSION, artefact = as.list(units_status),

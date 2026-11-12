@@ -1,0 +1,173 @@
+# R/mod_results.R -- screen 5, Results & report (task 14 part A; docs/design/workbench_mockup.html is the visual contract).
+# The table as designed (rows of a saved design in design order; top-1, top-10, coverage@95 with CIs, macro-F1, cost,
+# split, policy; failed rows imputed with their failure type), promotion of ticked rows to the locked test set (a
+# confirmation that states the counter, a reason, one background job; promoted rows show dev -> test and the gap as the
+# optimism of exploring), the drill-down per row, the paired comparison of two rows and the experiment log. Every figure
+# comes from R/results.R (the report of part C reads the same functions). Routing and the aggregate block: part B; the
+# report: part C. No side effects at source time.
+
+# number formats (not language: kept out of the UI calls so the i18n scan sees only translatable text)
+.RES_FMT_CI_PCT <- " [%s, %s]"; .RES_FMT_CI <- " [%.3f, %.3f]"; .RES_FMT_DIFF <- "%+.3f"; .RES_FMT_DIFF_CI <- " [%+.3f, %+.3f]"; .RES_FMT_DESIGN <- "%s (%s)"
+.results_pct <- function(x) if (is.na(x)) "—" else sprintf("%.0f%%", 100 * x)
+.results_num <- function(x, d = 3L) if (is.na(x)) "—" else formatC(x, format = "f", digits = d)
+.results_ci <- function(lo, hi, pct = FALSE) if (is.na(lo) || is.na(hi)) NULL else
+  shiny::tags$span(class = "small muted ci", if (pct) sprintf(.RES_FMT_CI_PCT, .results_pct(lo), .results_pct(hi)) else sprintf(.RES_FMT_CI, lo, hi))
+.results_cost <- function(x) if (is.na(x)) "—" else if (x < 1) "<1" else format(round(x), big.mark = ",")
+.results_check_js <- function(id) sprintf("Shiny.setInputValue('%s', Array.from(document.querySelectorAll('.wb-promote:checked')).map(function(x){return +x.value}), {priority: 'event'})", id)
+
+results_ui <- function(id) shiny::tags$section(class = "wb-screen", id = "screen_results", shiny::uiOutput(shiny::NS(id)("page")))
+
+results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en") {
+  shiny::moduleServer(id, function(input, output, session) {
+    ns <- session$ns; L <- function() lang()
+    st <- shiny::reactiveValues(tick = 0L, owner = NULL)
+    cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
+    fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 12)
+    designs <- shiny::reactive({ c <- cfg(); st$tick; if (!is.null(job)) job$state; if (is.null(c)) return(NULL); tryCatch(results_designs(c, root), error = function(e) NULL) })
+    sel <- shiny::reactive({ ds <- designs(); if (is.null(ds) || !nrow(ds)) return(NULL); k <- input$design %||% ds$design_key[1]; x <- ds[design_key == k]; if (nrow(x)) x else ds[1] })
+    tab <- shiny::reactive({ s <- sel(); c <- cfg(); st$tick; if (!is.null(job)) job$state; if (is.null(s)) return(NULL)
+      tryCatch(results_table(c, root, s$latest_run, compute = FALSE), error = function(e) { fail(e); NULL }) })   # CIs from the jobs' caches only
+    lockbox <- shiny::reactive({ st$tick; if (!is.null(job)) job$state; lockbox_uses(root) })
+
+    output$page <- shiny::renderUI({
+      c <- cfg(); l <- L(); ds <- designs()
+      head <- shiny::tagList(shiny::h1(i18n("title.results", lang = l)), shiny::p(class = "lead", i18n("results.lead", lang = l)))
+      if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
+      if (is.null(ds) || !nrow(ds)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("results.none", lang = l))))
+      shiny::tagList(head,
+        shiny::div(class = "action wb-inline", style = "margin:0 0 10px",
+          shiny::selectInput(ns("design"), i18n("results.design", lang = l), stats::setNames(ds$design_key, sprintf(.RES_FMT_DESIGN, ds$design_key, ds$date)), selected = shiny::isolate(input$design) %||% ds$design_key[1], selectize = FALSE),
+          shiny::checkboxInput(ns("show_ids"), i18n("results.show_ids", lang = l), value = isTRUE(shiny::isolate(input$show_ids)))),
+        shiny::uiOutput(ns("table")),
+        shiny::div(class = "action", shiny::uiOutput(ns("promote_btn"), inline = TRUE), shiny::tags$span(class = "note", i18n("results.lockbox", lockbox(), lang = l))),
+        shiny::h2(i18n("results.h_detail", lang = l)), shiny::uiOutput(ns("detail")),
+        shiny::h2(i18n("results.h_paired", lang = l)), shiny::uiOutput(ns("paired")),
+        shiny::h2(i18n("results.h_log", lang = l)), shiny::uiOutput(ns("log")))
+    })
+
+    output$table <- shiny::renderUI({
+      t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL); ids <- isTRUE(input$show_ids)
+      cell <- function(dev, test, lo, hi, pct = FALSE, tlo = NA, thi = NA) { f <- if (pct) .results_pct else .results_num
+        shiny::tags$td(class = "num", f(dev), .results_ci(lo, hi, pct), if (!is.na(test)) shiny::tagList(" → ", shiny::tags$b(f(test)), .results_ci(tlo, thi, pct))) }
+      best <- if (any(!t$failed)) t$row[!t$failed][which.max(t$top1[!t$failed])] else NA
+      shiny::tagList(
+        shiny::tags$table(class = "wb-table", id = "restable",
+          shiny::tags$tr(lapply(c("th_pipeline", "th_split", "th_top1", "th_top10", "th_auto95", "th_macro_f1", "th_sec", "th_llm", "th_promote"), function(k)
+            shiny::tags$th(class = if (!k %in% c("th_pipeline", "th_split", "th_promote")) "num", i18n(paste0("results.", k), lang = l), if (k == "th_promote") wb_help("results.help_promote", l)))),
+          lapply(seq_len(nrow(t)), function(k) { r <- t[k]
+            can_promote <- !r$failed && is.na(r$promoted_run) && !r$llm
+            shiny::tags$tr(class = if (identical(r$row, best)) "best",
+              shiny::tags$td(r$text, if (ids) shiny::tags$div(class = "small muted", r$id),
+                if (r$failed) shiny::tags$div(class = "small flag", i18n("results.imputed", r$failure_type %||% "", lang = l)),
+                if (!is.na(r$promoted_run)) shiny::tags$div(class = "small muted", i18n("results.promoted_on", r$promoted_date, r$promoted_reason, lang = l))),
+              shiny::tags$td(r$split),
+              cell(r$top1, r$test_top1, r$top1_lo, r$top1_hi, tlo = r$test_top1_lo, thi = r$test_top1_hi),
+              cell(r$top10, r$test_top10, r$top10_lo, r$top10_hi),
+              cell(r$coverage95, r$test_coverage95, r$coverage95_lo, r$coverage95_hi, pct = TRUE, tlo = r$test_coverage95_lo, thi = r$test_coverage95_hi),
+              cell(r$macro_f1, r$test_macro_f1, NA, NA),
+              shiny::tags$td(class = "num", .results_cost(r$sec_per_1000)),
+              shiny::tags$td(class = "num", if (r$llm_per_record > 0) sprintf("%.2f", r$llm_per_record) else "0",
+                if (r$tokens_per_record > 0) shiny::tags$div(class = "small muted", i18n("results.tokens", .results_cost(r$tokens_per_record), lang = l))),
+              shiny::tags$td(if (can_promote) shiny::tags$input(type = "checkbox", class = "wb-promote", value = r$row, onchange = .results_check_js(ns("promote_rows")))
+                             else if (r$llm && is.na(r$promoted_run)) shiny::tags$span(class = "small muted", title = i18n("results.llm_refused", lang = l), "—"))) })),
+        shiny::tags$p(class = "small muted", i18n("results.note", t$policy[1] %||% "", .data_fmt(t$n_dev[1]), lang = l)),
+        if (any(!is.na(t$promoted_run))) shiny::tags$p(class = "small muted", i18n("results.optimism", lang = l)))
+    })
+    output$promote_btn <- shiny::renderUI({ n <- length(input$promote_rows %||% integer()); l <- L()
+      shiny::actionButton(ns("promote"), i18n(if (n == 1L) "results.promote_one" else "results.promote_n", n, lang = l), class = "primary") })
+
+    # ---- promotion: the confirmation states the counter; a reason is required; one background job ------------------------
+    shiny::observeEvent(input$promote, { n <- length(input$promote_rows %||% integer()); l <- L()
+      if (!n) return(shiny::showNotification(i18n("results.promote_none", lang = l), type = "warning"))
+      shiny::showModal(shiny::modalDialog(title = i18n("results.confirm_title", lang = l),
+        shiny::p(i18n("results.confirm_body", n, lockbox(), lockbox() + n, lang = l)), shiny::p(class = "small muted", i18n("results.confirm_reuse", lang = l)),
+        shiny::textAreaInput(ns("reason"), i18n("results.reason", lang = l), width = "100%", rows = 2),
+        footer = shiny::tagList(shiny::modalButton(i18n("results.cancel", lang = l)), shiny::actionButton(ns("promote_go"), i18n("results.confirm", lang = l), class = "primary")))) })
+    shiny::observeEvent(input$promote_go, tryCatch({ c <- cfg(); s <- sel(); l <- L()
+      if (!nzchar(trimws(input$reason %||% ""))) stop(i18n("results.reason_required", lang = l), call. = FALSE)
+      if (is.na(s$file)) stop(i18n("results.no_design_file", lang = l), call. = FALSE)
+      shiny::removeModal(); if (is.null(job)) return(invisible())
+      job_run(job, root, action = i18n("results.job_promote", length(input$promote_rows), s$design_key, lang = l), owner = "results", fn = results_promote_job,
+              args = c(list(root = root, design_path = s$file, rows = as.integer(input$promote_rows), reason = trimws(input$reason), engine_root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)),
+                       if (!is.null(c$.path)) list(cfg_path = c$.path) else list(cfg = c)))
+      st$owner <- "results" }, wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail))
+
+    # ---- drill-down per row ------------------------------------------------------------------------------------------------
+    output$detail <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL)
+      ch <- stats::setNames(t$row, sprintf("%d. %s", t$row, t$text)); r0 <- shiny::isolate(input$detail_row) %||% t$row[1]
+      shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0 0 8px",
+        shiny::selectInput(ns("detail_row"), i18n("results.row", lang = l), ch, selected = r0, selectize = FALSE), shiny::uiOutput(ns("detail_split_ui"), inline = TRUE)),
+        shiny::uiOutput(ns("detail_body"))) })
+    output$detail_split_ui <- shiny::renderUI({ t <- tab(); l <- L(); r0 <- as.integer(input$detail_row %||% NA); if (is.null(t) || is.na(r0)) return(NULL)
+      if (is.na(t[row == r0]$promoted_run[1] %||% NA)) return(NULL)
+      shiny::radioButtons(ns("detail_split"), NULL, inline = TRUE, selected = shiny::isolate(input$detail_split) %||% "dev",
+                          choices = stats::setNames(c("dev", "test"), c(i18n("results.split_dev", lang = l), i18n("results.split_test", lang = l)))) })
+    detail_data <- shiny::reactive({ t <- tab(); s <- sel(); r0 <- as.integer(input$detail_row %||% NA); if (is.null(t) || is.na(r0)) return(NULL)
+      r <- t[row == r0]; if (!nrow(r)) return(NULL); test <- identical(input$detail_split, "test") && !is.na(r$promoted_run)
+      ev <- if (test) results_test_eval(r$promoted_run) else results_row_eval(s$latest_run, r0)
+      sm <- tryCatch(jsonlite::read_json(file.path(s$latest_run, "summary.json"), simplifyVector = TRUE), error = function(e) NULL)
+      valid <- if (test) jsonlite::read_json(file.path(r$promoted_run, "eval_metrics.json"), simplifyVector = TRUE)$overall$valid_divisions else sm$valid
+      list(r = r, test = test, ev = ev, det = if (!is.null(ev)) results_detail(ev, valid) else NULL, ex = results_row_extras(s$latest_run, r0),
+           excl = if (test) results_excluded_block(r$promoted_run) else NULL, search = results_search_of(cfg(), root, s$design_key)) })
+    output$detail_body <- shiny::renderUI({ x <- detail_data(); l <- L(); if (is.null(x)) return(NULL)
+      if (is.null(x$det)) return(shiny::div(class = "wb-placeholder", i18n(if (x$r$failed) "results.detail_failed" else "results.detail_old", x$ex$failed %||% "", lang = l)))
+      d <- x$det; p3 <- function(v) sprintf("%.3f", v)
+      tbl <- function(df, cols, heads, fmt = list()) shiny::tags$table(class = "wb-table", shiny::tags$tr(lapply(heads, shiny::tags$th)),
+        lapply(seq_len(nrow(df)), function(k) shiny::tags$tr(lapply(cols, function(cc) { v <- df[[cc]][k]; shiny::tags$td(if (!is.null(fmt[[cc]])) fmt[[cc]](v) else as.character(v)) }))))
+      h <- function(k) shiny::h3(i18n(paste0("results.d_", k), lang = l))
+      shiny::tagList(
+        shiny::div(class = "wb-two",
+          shiny::div(h("seen"), if (!is.null(d$seen)) tbl(d$seen, c("seen", "records", "share", "top1"), c(i18n("results.c_seen", lang = l), i18n("results.c_records", lang = l), i18n("results.c_share", lang = l), i18n("results.th_top1", lang = l)),
+                                                       list(seen = function(v) i18n(if (isTRUE(v)) "results.seen_yes" else "results.seen_no", lang = l), share = .results_pct, top1 = p3)),
+                     h("calibration"), if (!is.null(d$reliability)) shiny::p(i18n("results.ece_brier", p3(d$reliability$ece), p3(d$reliability$brier), lang = l)) else shiny::p(class = "muted", i18n("results.no_calibrated", lang = l)),
+                     shiny::plotOutput(ns("plot_cov"), height = "220px")),
+          shiny::div(h("confusion"), tbl(d$confusion, c("true", "predicted", "weight"), c(i18n("results.c_true", lang = l), i18n("results.c_predicted", lang = l), i18n("results.c_weight", lang = l)), list(weight = function(v) format(round(v, 1), big.mark = ","))))),
+        h("per_class"), tbl(utils::head(d$per_class, 30L), c("class", "records", "true_share", "predicted_share", "precision", "recall", "f1"),
+                            c(i18n("results.c_class", lang = l), i18n("results.c_records", lang = l), i18n("results.c_true_share", lang = l), i18n("results.c_pred_share", lang = l), i18n("results.c_precision", lang = l), i18n("results.c_recall", lang = l), "F1"),
+                            list(true_share = .results_pct, predicted_share = .results_pct, precision = p3, recall = p3, f1 = p3)),
+        if (nrow(d$per_class) > 30L) shiny::p(class = "small muted", i18n("results.per_class_more", nrow(d$per_class), lang = l)),
+        if (!x$test && !is.null(x$ex$stages) && nrow(x$ex$stages) > 1L) shiny::tagList(h("stages"), tbl(x$ex$stages, intersect(c("stage", "block", "method", "role", "docs", "share", "accuracy"), names(x$ex$stages)),
+            intersect(c("stage", "block", "method", "role", "docs", "share", "accuracy"), names(x$ex$stages)), list(share = .results_pct, accuracy = function(v) if (is.na(v)) "—" else p3(v)))),
+        if (!is.null(x$ex$rag)) shiny::tagList(h("rag"), shiny::p(i18n("results.rag_line", x$ex$rag$calls, x$ex$rag$from_cache, format(x$ex$rag$tokens, big.mark = ","), x$ex$rag$fingerprints, lang = l)),
+                                                tbl(x$ex$rag$outcomes, c("outcome", "N"), c(i18n("results.c_outcome", lang = l), i18n("results.c_records", lang = l)))),
+        h("excluded"), if (!is.null(x$excl)) shiny::tagList(shiny::p(i18n("results.excluded_line", x$excl$records, lang = l)), tbl(x$excl$predicted, c("code", "N"), c(i18n("results.c_predicted", lang = l), i18n("results.c_records", lang = l))))
+                       else shiny::p(class = "small muted", i18n("results.excluded_dev", lang = l)),
+        if (!is.null(x$search)) shiny::tagList(h("search"), shiny::p(i18n("results.search_line", x$search$summary$evaluations %||% NA, basename(x$search$dir), lang = l)),
+                                               if (!is.null(x$search$curve)) shiny::plotOutput(ns("plot_search"), height = "200px")))
+    })
+    output$plot_cov <- shiny::renderPlot({ x <- detail_data(); cv <- x$det$coverage$curve; if (is.null(cv) || !nrow(cv)) return(NULL)
+      graphics::par(mar = c(4, 4, 1, 1)); graphics::plot(cv$coverage, cv$accuracy, type = "l", lwd = 2, col = "#0f766e", xlim = c(0, 1), ylim = c(min(0.5, min(cv$accuracy, na.rm = TRUE)), 1),
+        xlab = i18n("results.ax_coverage", lang = L()), ylab = i18n("results.ax_accuracy", lang = L())); graphics::abline(h = c(0.95, 0.90), lty = c(2, 3), col = "grey50") },
+      width = 480, height = 220)   # a fixed size: a width that follows the page can loop (scrollbar on / off)
+    output$plot_search <- shiny::renderPlot({ x <- detail_data(); cv <- x$search$curve; if (is.null(cv) || !nrow(cv)) return(NULL)
+      yc <- intersect(c("best", "objective", "best_objective"), names(cv))[1]; xc <- intersect(c("seconds", "elapsed", "evaluation", "fidelity"), names(cv))[1]; if (is.na(yc) || is.na(xc)) return(NULL)
+      graphics::par(mar = c(4, 4, 1, 1)); graphics::plot(cv[[xc]], cv[[yc]], type = "s", lwd = 2, col = "#1d4ed8", xlab = xc, ylab = yc) }, width = 480, height = 200)
+
+    # ---- paired comparison ---------------------------------------------------------------------------------------------------
+    output$paired <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || nrow(t) < 2L) return(shiny::p(class = "muted", i18n("results.paired_need_two", lang = l)))
+      ch <- stats::setNames(t$row, sprintf("%d. %s", t$row, t$text))
+      shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0",
+        shiny::selectInput(ns("pa"), i18n("results.pair_a", lang = l), ch, selected = shiny::isolate(input$pa) %||% t$row[1], selectize = FALSE), shiny::selectInput(ns("pb"), i18n("results.pair_b", lang = l), ch, selected = shiny::isolate(input$pb) %||% t$row[2], selectize = FALSE),
+        shiny::selectInput(ns("pm"), i18n("results.metric", lang = l), stats::setNames(c("accuracy", "top10", "macro_f1"), c(i18n("results.th_top1", lang = l), i18n("results.th_top10", lang = l), i18n("results.th_macro_f1", lang = l))), selected = shiny::isolate(input$pm) %||% "accuracy", selectize = FALSE),
+        shiny::actionButton(ns("pgo"), i18n("results.compare", lang = l))),
+        shiny::uiOutput(ns("paired_out"))) })
+    # computed on request only (a bootstrap of 1,000 resamples), never while the screen renders
+    output$paired_out <- shiny::renderUI({ shiny::req(input$pgo); s <- sel(); l <- L()
+      a <- as.integer(shiny::isolate(input$pa) %||% NA); b <- as.integer(shiny::isolate(input$pb) %||% NA); pm <- shiny::isolate(input$pm) %||% "accuracy"; if (is.null(s) || is.na(a) || is.na(b)) return(NULL)
+      if (a == b) return(shiny::p(class = "muted", i18n("results.paired_same", lang = l)))
+      sm <- tryCatch(jsonlite::read_json(file.path(s$latest_run, "summary.json"), simplifyVector = TRUE), error = function(e) NULL)
+      ea <- results_row_eval(s$latest_run, a); eb <- results_row_eval(s$latest_run, b)
+      if (is.null(ea) || is.null(eb)) return(shiny::p(class = "muted", i18n("results.paired_missing", lang = l)))
+      x <- tryCatch(results_paired(ea, eb, pm, sm$valid), error = function(e) e)
+      if (inherits(x, "error")) return(shiny::p(class = "flag", conditionMessage(x)))
+      shiny::p(shiny::tags$b(sprintf(.RES_FMT_DIFF, x$estimate)), sprintf(.RES_FMT_DIFF_CI, x$ci_lo, x$ci_hi), " · ", i18n("results.paired_line", sprintf("%.0f%%", 100 * x$share_same_sign), x$B, nrow(ea), lang = l)) })
+
+    # ---- experiment log --------------------------------------------------------------------------------------------------------
+    output$log <- shiny::renderUI({ c <- cfg(); l <- L(); st$tick; if (!is.null(job)) job$state; if (is.null(c)) return(NULL)
+      lg <- tryCatch(results_log(c, root), error = function(e) NULL); if (is.null(lg) || !nrow(lg)) return(shiny::p(class = "muted", i18n("results.log_none", lang = l)))
+      shiny::tags$table(class = "wb-table", shiny::tags$tr(lapply(c("c_when", "c_kind", "c_what", "c_split", "c_policy"), function(k) shiny::tags$th(i18n(paste0("results.", k), lang = l)))),
+        lapply(seq_len(min(nrow(lg), 50L)), function(k) shiny::tags$tr(shiny::tags$td(lg$date[k]), shiny::tags$td(i18n(paste0("results.kind_", gsub(" ", "_", lg$kind[k])), lang = l)),
+                                                              shiny::tags$td(lg$what[k]), shiny::tags$td(lg$split[k]), shiny::tags$td(lg$policy[k] %||% "")))) })
+    invisible(NULL)
+  })
+}

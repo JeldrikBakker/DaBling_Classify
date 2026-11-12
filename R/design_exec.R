@@ -74,12 +74,16 @@ design_ctx_dev <- function(cfg, root, sample_n = NULL, seed = cfg$run$seed %||% 
   if (!is.null(ctx$cache) && exists(key, envir = ctx$cache)) { r <- get(key, envir = ctx$cache); r$cached <- TRUE; return(r) }
   r <- .design_fit_predict_now(sc, ctx, docs, top_k); if (!is.null(ctx$cache)) assign(key, r, envir = ctx$cache); r
 }
+# task 14 part A (promotion): with ctx$models (an environment) a scorer's fitted model is kept there and reused for other
+# documents (fit on the train core once, then dev, then the test set); without it (every dev run) nothing changes.
+.design_model_key <- function(sc) digest::digest(list(sc$id, sc$cfg$.block_args, sc$cfg$.tune_metric, sc$cfg$.block_spec))
 .design_fit_predict_now <- function(sc, ctx, docs, top_k = 10L) {
-  t0 <- proc.time()[["elapsed"]]
-  m <- sc$method$fit(ctx$core[, .(doc_id, text)], ctx$core$label, ctx$ct$class_text, sc$cfg)
+  t0 <- proc.time()[["elapsed"]]; mk <- .design_model_key(sc); m <- if (!is.null(ctx$models)) ctx$models[[mk]] else NULL; now <- is.null(m)
+  if (now) m <- sc$method$fit(ctx$core[, .(doc_id, text)], ctx$core$label, ctx$ct$class_text, sc$cfg)
   t1 <- proc.time()[["elapsed"]]; p <- predict_units(sc$method, m, docs, top_k = top_k)
-  ft_model_release(m, keep = isTRUE(sc$cfg$.keep_model), record_dir = ctx$row_dir)       # part D1 rule: no model left behind
-  list(pred = p, model = m, fit_s = t1 - t0, predict_s = proc.time()[["elapsed"]] - t1)
+  if (!is.null(ctx$models)) { if (now) assign(mk, m, envir = ctx$models) }                 # kept for the next documents (a promotion keeps its models)
+  else ft_model_release(m, keep = isTRUE(sc$cfg$.keep_model), record_dir = ctx$row_dir)  # part D1 rule: no model left behind
+  list(pred = p, model = m, fit_s = if (now) t1 - t0 else 0, predict_s = proc.time()[["elapsed"]] - t1)
 }
 
 # ---- helpers on contract tables -------------------------------------------------------------------------------------------
@@ -183,11 +187,17 @@ design_tiebreak <- function(pred, docs, ctx, delta = DESIGN_TIEBREAK_DELTA) {
 
 # ---- one row ---------------------------------------------------------------------------------------------------------------
 # row: a parsed (ok) row; returns list(pred = contract on ctx$docs, stages = per-stage table, members, timings, notes)
-design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NULL) {
+# `fitted` (task 14 part A, promotion): what an earlier call of this row on dev returned as $fitted (the stack / rerank
+# models fitted on all of dev, the ensemble weights, prior_adjust's alpha and class weights); the row is then APPLIED to
+# ctx$docs with them, nothing is fitted on the scored documents and no labels are needed. NULL = the dev behaviour.
+design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NULL, fitted = NULL) {
   if (!isTRUE(row$ok)) stop("DESIGN: the row has errors: ", paste(row$errors, collapse = "; "), call. = FALSE)
   docs <- ctx$docs; ids <- docs$doc_id; context <- list(); cur <- NULL; members <- NULL; stages <- list(); notes <- list(); t0 <- proc.time()[["elapsed"]]
   fallback <- NULL                                                       # set by a RAG step: the prediction "with fallback to the previous step"
   owner <- integer(length(ids))                                           # the stage (row of `stages`) that decides each document
+  fit_out <- list(comb = list(), ensemble = list(), prior = list())       # what this call fitted on dev (for a later apply)
+  fk <- function(i) as.character(i)
+  need_fit <- function(what, i) { x <- fitted[[what]][[fk(i)]]; if (!is.null(fitted) && is.null(x)) stop(sprintf("DESIGN: applying the row needs the %s fitted on dev for step %d", what, i), call. = FALSE); x }
   own <- function(sel = rep(TRUE, length(ids))) owner[sel] <<- length(stages)
   lab <- ctx$truth
   acc_of <- function(p, sub) { if (is.null(lab) || !length(sub)) return(NA_real_); x <- .top1(p, sub); y <- lab$true_code[match(sub, lab$doc_id)]; mean(!is.na(x$code) & x$code == y) }
@@ -204,19 +214,25 @@ design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NUL
       mem <- lapply(members, function(p) p[, .(doc_id, code, score, rank)]); tc <- proc.time()[["elapsed"]]
       cur <- switch(b$id,
         vote = comb_vote(mem, ids), rrf = comb_rrf(mem, ids),
-        stack = { r <- comb_learned(mem, ids, ctx$cfg, labels = lab, docs = docs); notes$stack <- list(fitted_on = "dev, cross-fitted in K folds", folds = r$folds, features = r$features); r$pred },
+        stack = { r <- comb_learned(mem, ids, ctx$cfg, labels = lab, docs = docs, fit = need_fit("comb", i)); fit_out$comb[[fk(i)]] <- r$fit
+                  notes$stack <- if (is.null(fitted)) list(fitted_on = "dev, cross-fitted in K folds", folds = r$folds, features = r$features) else list(fitted_on = "all of dev (applied)"); r$pred },
         rerank = { if ("llm" %in% b$args$positional) stop("DESIGN: rerank(llm) is part C (LLM calls; needs an estimate and permission)", call. = FALSE)
                    pri <- prop.table(table(ctx$core$label)); pri <- stats::setNames(as.numeric(pri), names(pri))
-                   r <- comb_learned(mem, ids, ctx$cfg, labels = lab, docs = docs, rich = TRUE, prior = pri); notes$rerank <- list(fitted_on = "dev, cross-fitted in K folds", folds = r$folds, features = r$features); r$pred },
-        ensemble_select = { if (is.null(oof)) stop("DESIGN: ensemble_select needs out-of-fold member predictions on the train core (oof = design_oof(...))", call. = FALSE)
-                   ew <- ensemble_weights(oof$pred, oof$labels, ctx$valid, objective); notes$ensemble_select <- c(ew, list(fitted_on = "out-of-fold (train core cross-fit)", members = vapply(members, function(p) p$member[1], "")))
+                   r <- comb_learned(mem, ids, ctx$cfg, labels = lab, docs = docs, rich = TRUE, prior = pri, fit = need_fit("comb", i)); fit_out$comb[[fk(i)]] <- r$fit
+                   notes$rerank <- if (is.null(fitted)) list(fitted_on = "dev, cross-fitted in K folds", folds = r$folds, features = r$features) else list(fitted_on = "all of dev (applied)"); r$pred },
+        ensemble_select = { ew <- need_fit("ensemble", i)
+                   if (is.null(ew)) { if (is.null(oof)) stop("DESIGN: ensemble_select needs out-of-fold member predictions on the train core (oof = design_oof(...))", call. = FALSE)
+                     ew <- ensemble_weights(oof$pred, oof$labels, ctx$valid, objective) }
+                   fit_out$ensemble[[fk(i)]] <- ew; notes$ensemble_select <- c(ew, list(fitted_on = "out-of-fold (train core cross-fit)", members = vapply(members, function(p) p$member[1], "")))
                    comb_weighted(mem, ids, ew$weights) })
       stages[[length(stages) + 1L]] <- data.table(stage = i, block = b$id, method = b$id, role = "combiner", docs = length(ids), share = 1, accuracy = acc_of(cur, ids), fit_s = proc.time()[["elapsed"]] - tc, predict_s = 0)
       own(); members <- NULL; next }
     if (identical(b$id, "tiebreak")) { tb <- design_tiebreak(cur, docs, ctx, as.numeric(b$args$named$delta %||% DESIGN_TIEBREAK_DELTA)); cur <- tb$pred
       notes$tiebreak <- list(candidates = tb$candidates, swapped = tb$swapped, layer = tb$layer, tiebreak_layers = tb$tiebreak_layers %||% NA_character_, delta = as.numeric(b$args$named$delta %||% DESIGN_TIEBREAK_DELTA))
       stages[[length(stages) + 1L]] <- data.table(stage = i, block = "tiebreak", method = tb$layer, role = "tiebreak", docs = tb$candidates, share = tb$candidates / length(ids), accuracy = acc_of(cur, ids), fit_s = 0, predict_s = 0); next }
-    if (identical(b$id, "prior_adjust")) { pa <- design_prior_adjust(cur, ctx, ids, alpha = b$args$named$alpha, objective = objective); cur <- pa$pred; notes$prior_adjust <- pa$notes
+    if (identical(b$id, "prior_adjust")) { fp <- need_fit("prior", i)
+      pa <- design_prior_adjust(cur, ctx, ids, alpha = fp$alpha %||% b$args$named$alpha, objective = objective, w = fp$w); cur <- pa$pred; notes$prior_adjust <- pa$notes
+      fit_out$prior[[fk(i)]] <- list(alpha = pa$notes$alpha, w = pa$w)
       stages[[length(stages) + 1L]] <- data.table(stage = i, block = "prior_adjust", method = sprintf("alpha %s", format(pa$notes$alpha)), role = "post step", docs = length(ids), share = 1,
                                                   accuracy = acc_of(cur, ids), fit_s = 0, predict_s = 0); next }
     if (identical(b$id, "rag")) {
@@ -249,7 +265,7 @@ design_exec_row <- function(row, ctx, objective = "top1", top_k = 10L, oof = NUL
   for (j in st$sid[!st$role %in% c("member", "tiebreak", "post step")]) { sel <- ids[owner == j]
     set(st, j, "docs", length(sel)); set(st, j, "share", length(sel) / length(ids)); set(st, j, "accuracy", acc_of(cur, sel)) }
   list(pred = cur[, .(doc_id, code, score, rank)], pred_fallback = fallback, stages = st, notes = notes, owner = data.table(doc_id = ids, sid = owner),
-       seconds = proc.time()[["elapsed"]] - t0)
+       seconds = proc.time()[["elapsed"]] - t0, fitted = fit_out)
 }
 
 # out-of-fold predictions of the parallel members of a row on the train core (for ensemble_select): crossfit_run() of
@@ -328,12 +344,12 @@ DESIGN_PRIOR_GRID <- c(0, 0.25, 0.5, 0.75, 1, 1.5, 2)
   t1 <- p[rank == 1L]; y <- lab$true_code[match(t1$doc_id, lab$doc_id)]; k <- y %in% valid; pr <- ifelse(is.na(t1$code), "", t1$code)
   if (identical(objective, "macro_f1")) .macro_f1_vec(pr[k], y[k], valid) else mean(pr[k] == y[k])
 }
-design_prior_adjust <- function(cur, ctx, ids, alpha = NULL, objective = "top1") {
+design_prior_adjust <- function(cur, ctx, ids, alpha = NULL, objective = "top1", w = NULL) {
   if (is.null(cur)) stop("PRIOR: prior_adjust corrects the scores of the step before it: write <scorer> -> prior_adjust", call. = FALSE)
   if (identical(objective, "coverage95")) stop("TUNE: prior_adjust tunes alpha on top1 / macro_f1, not on coverage95", call. = FALSE)
   tr <- prop.table(table(ctx$core$label)); cls <- names(tr)
   t1 <- cur[rank == 1L & !is.na(code)]; pc <- table(factor(t1$code, levels = cls)); pp <- (as.numeric(pc) + 1) / (sum(pc) + length(cls))
-  w <- stats::setNames(as.numeric(tr) / pp, cls)
+  w <- w %||% stats::setNames(as.numeric(tr) / pp, cls)        # task 14: frozen from dev when applied to another set
   lab <- ctx$truth; valid <- ctx$valid
   shares <- function(p) { x <- p[rank == 1L & !is.na(code)]; as.list(prop.table(table(factor(x$code, levels = cls)))) }
   if (!is.null(alpha)) { a <- as.numeric(alpha); out <- .prior_apply(cur, w, ids, a); sweep <- NULL; tuned <- "fixed (row argument)"; folds_alpha <- NULL }
@@ -349,7 +365,7 @@ design_prior_adjust <- function(cur, ctx, ids, alpha = NULL, objective = "top1")
   true_dev <- if (!is.null(lab)) as.list(prop.table(table(factor(lab$true_code[lab$doc_id %in% ids], levels = cls)))) else NULL
   tv <- function(a, b) if (is.null(b)) NA_real_ else 0.5 * sum(abs(unlist(a) - unlist(b)))
   before <- shares(cur); after <- shares(out)
-  list(pred = out, notes = list(alpha = a, tuned = tuned, alpha_per_fold = folds_alpha, grid = DESIGN_PRIOR_GRID, sweep = sweep, train_prior = as.list(tr),
+  list(pred = out, w = w, notes = list(alpha = a, tuned = if (!is.null(alpha) && !is.null(ctx$applied)) "fitted on all of dev (applied)" else tuned, alpha_per_fold = folds_alpha, grid = DESIGN_PRIOR_GRID, sweep = sweep, train_prior = as.list(tr),
                                 shares_before = before, shares_after = after, shares_true_dev = true_dev,
                                 tv_before = tv(before, true_dev), tv_after = tv(after, true_dev)))
 }
