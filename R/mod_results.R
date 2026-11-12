@@ -7,7 +7,7 @@
 # report: part C. No side effects at source time.
 
 # number formats (not language: kept out of the UI calls so the i18n scan sees only translatable text)
-.RES_FMT_CI_PCT <- " [%s, %s]"; .RES_FMT_ROW <- "%d. %s"; .RES_FMT_PCT1 <- "%.1f%%"; .RES_FMT_PT <- " %+.1f pt"; .RES_FMT_BIAS <- "%+.1f pt (%s)"; .RES_FMT_CI <- " [%.3f, %.3f]"; .RES_FMT_DIFF <- "%+.3f"; .RES_FMT_DIFF_CI <- " [%+.3f, %+.3f]"; .RES_FMT_DESIGN <- "%s (%s)"
+.RES_FMT_CI_PCT <- " [%s, %s]"; .RES_FMT_ROW <- "%d. %s"; .RES_FMT_RANK <- "%.2f"; .RES_FMT_PCT1 <- "%.1f%%"; .RES_FMT_PT <- " %+.1f pt"; .RES_FMT_BIAS <- "%+.1f pt (%s)"; .RES_FMT_CI <- " [%.3f, %.3f]"; .RES_FMT_DIFF <- "%+.3f"; .RES_FMT_DIFF_CI <- " [%+.3f, %+.3f]"; .RES_FMT_DESIGN <- "%s (%s)"
 .results_pct <- function(x) if (is.na(x)) "—" else sprintf("%.0f%%", 100 * x)
 .results_num <- function(x, d = 3L) if (is.na(x)) "—" else formatC(x, format = "f", digits = d)
 .results_ci <- function(lo, hi, pct = FALSE) if (is.na(lo) || is.na(hi)) NULL else
@@ -46,6 +46,14 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::h2(i18n("results.h_curves", lang = l)), shiny::uiOutput(ns("curves")),
         shiny::h2(i18n("results.h_detail", lang = l)), shiny::uiOutput(ns("detail")),
         shiny::h2(i18n("results.h_paired", lang = l)), shiny::uiOutput(ns("paired")),
+        shiny::uiOutput(ns("multi")),
+        shiny::h2(i18n("results.h_report", lang = l)),
+        shiny::div(class = "action wb-inline", style = "margin-top:0",
+          shiny::checkboxGroupInput(ns("rep_formats"), NULL, inline = TRUE, choices = stats::setNames(c("html", "pdf", "docx"), c(i18n("results.fmt_html", lang = l), i18n("results.fmt_pdf", lang = l), i18n("results.fmt_docx", lang = l))), selected = c("html", "pdf", "docx")),
+          shiny::actionButton(ns("rep_go"), i18n("results.make_report", lang = l), class = "primary"),
+          shiny::actionButton(ns("exp_openml"), i18n("results.export_openml", lang = l)), shiny::actionButton(ns("exp_bundle"), i18n("results.export_bundle", lang = l))),
+        shiny::div(class = "wb-panel", style = "margin-top:12px", shiny::tags$b(i18n("results.report_contains_h", lang = l)), shiny::p(class = "small", style = "margin:6px 0 0", i18n("results.report_contains", lang = l))),
+        shiny::uiOutput(ns("outputs")),
         shiny::h2(i18n("results.h_log", lang = l)), shiny::uiOutput(ns("log")))
     })
 
@@ -241,6 +249,36 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     output$plot_topk <- shiny::renderPlot(results_plot_topk(curve_evs(), lang = L()), width = 520, height = 260)
     output$plot_covacc <- shiny::renderPlot({ d <- routing_data(); mk <- if (!is.null(d$x) && !d$test && as.integer(input$rt_row %||% -1) %in% as.integer(input$cv_rows %||% integer())) d$x else NULL
       results_plot_coverage(curve_evs(), lang = L(), marker = mk) }, width = 520, height = 260)
+
+    # ---- part C: the report, the exports (one background job each) and the multi-project block --------------------------------
+    run_job <- function(action, fn, args) tryCatch({ c <- cfg(); if (is.null(job)) return(invisible())
+      job_run(job, root, action = action, owner = "results", fn = fn, args = c(args, list(root = root, engine_root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)),
+                                                                               if (!is.null(c$.path)) list(cfg_path = c$.path) else list(cfg = c))) },
+      wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail)
+    shiny::observeEvent(input$rep_go, { s <- sel(); if (is.null(s)) return(); f <- input$rep_formats %||% "html"
+      run_job(i18n("results.job_report", s$design_key, lang = L()), report_job, list(run_dir = s$latest_run, formats = f)) })
+    shiny::observeEvent(input$exp_openml, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_openml", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "openml")) })
+    shiny::observeEvent(input$exp_bundle, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_bundle", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "bundle")) })
+    output$outputs <- shiny::renderUI({ s <- sel(); l <- L(); if (!is.null(job)) job$state; if (is.null(s)) return(NULL); c <- cfg()
+      base <- sprintf("%s_%s_%s", c$project$name %||% "project", s$design_key, basename(s$latest_run))
+      rep <- Sys.glob(file.path(root, "reports", "out", paste0(base, ".*"))); ex <- Sys.glob(file.path(root, "reports", "out", "openml", paste0(base, "_row*.json")))
+      bd <- file.path(root, "reports", "out", "bundles", base); if (!length(rep) && !length(ex) && !dir.exists(bd)) return(NULL)
+      shiny::tags$ul(class = "small", lapply(c(rep, ex, if (dir.exists(bd)) bd), function(f) shiny::tags$li(sub(paste0(root, "/"), "", f, fixed = TRUE)))) })
+    multi <- shiny::reactive({ s <- sel(); c <- cfg(); if (is.null(s) || is.null(c)) return(NULL)
+      cf <- setdiff(list.files(file.path(root, "config"), pattern = "\\.yml$", full.names = TRUE), file.path(root, "config", c("schema.yml", "example.yml")))
+      cfgs <- Filter(Negate(is.null), lapply(cf, function(p) tryCatch(suppressWarnings(load_config(path = p, root = root)), error = function(e) NULL)))
+      cfgs <- cfgs[!duplicated(vapply(cfgs, function(x) x$project$name %||% "", ""))]
+      tryCatch(results_multiproject(cfgs, root, s$design), error = function(e) NULL) })
+    output$multi <- shiny::renderUI({ mp <- multi(); l <- L(); if (is.null(mp) || is.null(mp$average)) return(NULL)
+      pr <- mp$projects; av <- mp$average
+      shiny::tagList(shiny::h2(i18n("results.h_multi", lang = l)),
+        shiny::p(class = "small muted", i18n("results.multi_projects", paste(sprintf(.RES_FMT_DESIGN, pr$project, pr$evidence), collapse = ", "), mp$N, mp$k, lang = l)),
+        shiny::tags$table(class = "wb-table", shiny::tags$tr(lapply(c("c_row", "multi_rank", "multi_scaled"), function(k) shiny::tags$th(i18n(paste0("results.", k), lang = l)))),
+          lapply(seq_len(nrow(av)), function(k) shiny::tags$tr(shiny::tags$td(av$canonical[k]), shiny::tags$td(class = "num", sprintf(.RES_FMT_RANK, av$mean_rank[k])), shiny::tags$td(class = "num", sprintf(.RES_FMT_RANK, av$mean_scaled[k]))))),
+        shiny::p(class = "small muted", if (!is.null(mp$friedman)) i18n("results.multi_friedman", sprintf(.RES_FMT_RANK, mp$friedman$statistic), format.pval(mp$friedman$p, digits = 2), sprintf(.RES_FMT_RANK, mp$cd), lang = l)),
+        if (!is.na(mp$warning)) shiny::p(class = "small flag", i18n("results.multi_warning", mp$N, sprintf(.RES_FMT_RANK, mp$cd), lang = l)),
+        shiny::plotOutput(ns("plot_cd"), height = "220px")) })
+    output$plot_cd <- shiny::renderPlot({ mp <- multi(); if (is.null(mp$average)) return(NULL); results_plot_cd(mp) }, width = 720, height = 220)
     invisible(NULL)
   })
 }

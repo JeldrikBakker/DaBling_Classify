@@ -1,5 +1,6 @@
 project:
   name: esco_isco
+  evidence: smoke test   # task 14 part C: the second project is a parity / genericity check, no method claims
 
 data:
   id_col: esco_id

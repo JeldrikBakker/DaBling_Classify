@@ -161,6 +161,8 @@ m1:
 # ============================================================================================
 project:
   name: str              # optional (header: "Project: <name>"); falls back to the config file's name
+  evidence: str          # optional (task 14 part C): how much weight this project's results carry in the multi-project block,
+                         # e.g. "benchmark" (the default) or "smoke test" -- shown next to the project, never computed from its name
 
 # ============================================================================================
 # llm / embeddings -- provider, model, options, prompt versions (existing sections)

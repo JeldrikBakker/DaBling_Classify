@@ -36,3 +36,5 @@ data/processed/*/prep/*.rds
 .venv/
 methods/.validation.json
 __pycache__/
+# task 14 part C: rendered reports, OpenML-style exports and research bundles are local output
+reports/out/

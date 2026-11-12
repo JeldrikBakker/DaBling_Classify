@@ -131,7 +131,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   tab <- rbindlist(lapply(res, function(m) data.table(row = m$row, text = m$text, imputed = m$imputed, top1 = m$accuracy, macro_f1 = m$macro_f1, top5 = m$top5, top10 = m$top10,
                                                       coverage95 = m$coverage95, routing_coverage = m$routing_coverage %||% NA_real_)), fill = TRUE)
   fails <- st[state == "failed", .N, by = type]
-  jsonlite::write_json(list(table = tab, valid = ctx$valid, n_dev = nrow(ctx$docs), policy = d$policy, objective = d$objective, failures = st[state == "failed", .(row, text, type, error)], failures_by_type = fails, majority = maj$metrics[c("accuracy", "macro_f1")],
+  jsonlite::write_json(list(table = tab, valid = ctx$valid, n_dev = nrow(ctx$docs), policy = d$policy, objective = d$objective, hardware = design_hardware(), failures = st[state == "failed", .(row, text, type, error)], failures_by_type = fails, majority = maj$metrics[c("accuracy", "macro_f1")],
                             imputation = "failed rows carry the majority row's figures (imputed = TRUE)", fasttext_thread = ctx$cfg$m3$thread, seconds = proc.time()[["elapsed"]] - t_all),
                        file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
   progress("done", 1, proc.time()[["elapsed"]] - t_all, 0); job_progress(stage = "Done, rows are in Results", progress = 1)

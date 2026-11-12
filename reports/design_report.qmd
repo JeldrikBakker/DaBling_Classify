@@ -1,0 +1,171 @@
+---
+title: "Classification Workbench — design report"
+date: today
+params:
+  config: null
+  run: null
+  rows: null
+  root: null
+  engine: null
+  figures_out: null
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    df-print: kable
+    embed-resources: true
+  typst:
+    toc: true
+    papersize: a4
+    margin:
+      x: 1.6cm
+      y: 1.8cm
+  docx:
+    toc: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+# Task 14 part C (spec 5D): the report of a design run. Every number comes from R/results.R and R/aggregate.R -- the
+# functions screen 5 calls -- so the report and the screen show the same figures (test-report.R). Rendered by
+# scripts/14c_report.R (HTML, PDF through Typst, Word). Only promoted rows carry the stamp "validated".
+suppressMessages({library(data.table); library(knitr)})
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
+root <- params$root %||% { r <- getwd(); while (!file.exists(file.path(r, "renv.lock")) && dirname(r) != r) r <- dirname(r); r }
+engine <- params$engine %||% root                                     # the code (the same folder as the project in the app)
+knitr::opts_knit$set(root.dir = engine)                               # i18n and the engine read from the code folder; run data by explicit paths
+source(file.path(engine, "R", "load_engine.R")); suppressWarnings(suppressMessages(load_engine(engine)))
+cfg <- if (grepl("\\.rds$", params$config)) readRDS(params$config) else load_config(path = params$config, root = root)   # .rds: a config object (tests)
+run_dir <- params$run
+tab <- results_table(cfg, root, run_dir)                               # the screen's table (caches written by the run jobs)
+if (!is.null(params$rows) && length(params$rows)) tab <- tab[row %in% as.integer(unlist(params$rows))]
+if (!is.null(params$figures_out)) jsonlite::write_json(report_figures(tab), params$figures_out, digits = NA, na = "null", auto_unbox = TRUE)
+sm <- jsonlite::read_json(file.path(run_dir, "summary.json"), simplifyVector = TRUE); valid <- sm$valid
+bn <- report_banner(cfg, root, run_dir, tab); dv <- report_design_verbatim(cfg, root, run_dir)
+p3 <- function(x) ifelse(is.na(x), "—", sprintf("%.3f", x)); pc <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", 100 * x))
+ci <- function(e, lo, hi, f = p3) ifelse(is.na(lo), f(e), sprintf("%s [%s, %s]", f(e), f(lo), f(hi)))
+promoted <- tab[!is.na(promoted_run)]
+```
+
+> **`r bn$project`** · design **`r bn$design`** v`r bn$version` · run `r bn$run` · rendered `r bn$date` · engine commit `r substr(bn$engine_commit %||% "", 1, 10)` · design sha256 `r substr(bn$design_sha256 %||% "", 1, 12)` · LLM models: `r if (length(bn$llm_models)) paste(bn$llm_models, collapse = ", ") else "none"` · distinct provider fingerprints: `r bn$fingerprints` · **`r if (nrow(promoted)) sprintf("validated: %d promoted row(s)", nrow(promoted)) else "not validated: no row promoted (dev figures are exploratory)"`**
+
+# The design
+
+The rows as written and saved before anything ran (`r dv$file`; saved `r dv$saved`, commit `r substr(dv$git_commit %||% "", 1, 10)`):
+
+```{r design-text, results = "asis"}
+cat("```\n", dv$text, "\n```\n", sep = "")
+```
+
+Objective **`r dv$objective`** · information policy **`r dv$policy`** · splits **`r dv$splits$version`** (manifest `r substr(dv$splits$manifest_sha256 %||% "", 1, 12)`) · seed `r dv$seed` · constraints: `r paste(sprintf("%s = %s", names(dv$constraints), unlist(dv$constraints)), collapse = ", ")`.
+
+```{r layers}
+if (!is.null(dv$layers) && nrow(dv$layers)) kable(dv$layers, caption = "Layers at the versions the design uses (seen = inspected before use)")
+```
+
+# The table
+
+```{r table}
+x <- tab[, .(row, pipeline = text, split, status = ifelse(is.na(promoted_run), "exploratory (dev)", sprintf("validated (promoted %s)", substr(promoted_date, 1, 10))),
+            `top-1` = ifelse(is.na(test_top1), ci(top1, top1_lo, top1_hi), sprintf("%s → %s", ci(top1, top1_lo, top1_hi), ci(test_top1, test_top1_lo, test_top1_hi))),
+            `top-10` = ifelse(is.na(test_top10), ci(top10, top10_lo, top10_hi), sprintf("%s → %s", ci(top10, top10_lo, top10_hi), p3(test_top10))),
+            `auto at 95%` = ifelse(is.na(test_coverage95), ci(coverage95, coverage95_lo, coverage95_hi, pc), sprintf("%s → %s", ci(coverage95, coverage95_lo, coverage95_hi, pc), ci(test_coverage95, test_coverage95_lo, test_coverage95_hi, pc))),
+            `macro-F1` = ifelse(is.na(test_macro_f1), p3(macro_f1), sprintf("%s → %s", p3(macro_f1), p3(test_macro_f1))),
+            `s / 1,000` = sprintf("%.1f", sec_per_1000), `LLM / record` = sprintf("%.2f", llm_per_record),
+            note = ifelse(failed, sprintf("failed (%s): majority row's figures (imputed)", failure_type), ""))]
+kable(x, caption = sprintf("Weighted; %s dev records; policy %s; 95 %% bootstrap intervals (B = %d, stratified by true class). Promoted rows: dev → test (the gap is the optimism of exploring).", format(sm$n_dev, big.mark = ","), tab$policy[1], RESULTS_B))
+```
+
+`r if (any(!is.na(tab$top1_lo) & tab$top1_hi - tab$top1_lo < 1e-12)) "An interval of zero width: stratified bootstrap — a one-class predictor has no spread." else ""`
+`r if (any(!is.na(tab$test_coverage95) & is.na(tab$test_coverage95_lo))) "Test coverage@95 without an interval: the promotion predates the stored calibrated scores (point estimate only)." else ""`
+
+## Curves
+
+```{r curves, fig.width = 11, fig.height = 4.2}
+evs <- lapply(tab[failed == FALSE]$row, function(i) results_row_eval(run_dir, i)); names(evs) <- sprintf("%d. %s", tab[failed == FALSE]$row, tab[failed == FALSE]$text); evs <- Filter(Negate(is.null), evs)
+op <- par(mfrow = c(1, 2)); results_plot_topk(evs, lang = "en"); results_plot_coverage(evs, lang = "en"); par(op)
+```
+
+Left: top-k accuracy (the true class among the first k). Right: share coded automatically against the accuracy in that part (dashed 95 %, dotted 90 %). Dev.
+
+## Paired differences
+
+```{r paired}
+ok <- tab[failed == FALSE]; best <- ok$row[which.max(ok$top1)]; eb <- results_row_eval(run_dir, best)
+pd <- rbindlist(lapply(setdiff(ok$row, best), function(i) { e <- results_row_eval(run_dir, i); if (is.null(e) || is.null(eb)) return(NULL)
+  x <- tryCatch(results_paired(e, eb, "accuracy", valid), error = function(err) NULL); if (is.null(x)) return(NULL)
+  data.table(row = i, pipeline = ok[row == i]$text, `top-1 minus best` = sprintf("%+.3f [%+.3f, %+.3f]", x$estimate, x$ci_lo, x$ci_hi), `same sign` = sprintf("%.0f%%", 100 * x$share_same_sign)) }))
+if (nrow(pd)) kable(pd, caption = sprintf("Each row against the best dev row (%d. %s) on the same dev records; paired bootstrap B = %d.", best, ok[row == best]$text, RESULTS_B))
+```
+
+# Per row
+
+```{r per-row, results = "asis"}
+for (i in tab$row) { r <- tab[row == i]; cat(sprintf("\n## %d. %s\n\n", i, r$text))
+  if (r$failed) { cat(sprintf("Failed (%s); shown with the majority row's figures.\n\n", r$failure_type)); next }
+  ev <- results_row_eval(run_dir, i); if (is.null(ev)) { cat("No stored evaluation table (run before task 14).\n\n"); next }
+  d <- results_detail(ev, valid)
+  if (!is.null(d$seen)) print(kable(d$seen[, .(`seen in train` = ifelse(seen, "seen", "unseen"), records, share = pc(share), `top-1` = p3(top1))], caption = "Seen / unseen (dev)"))
+  if (!is.null(d$reliability)) cat(sprintf("\nCalibration: ECE %.3f, Brier %.3f (calibrated score, 10 bins).\n\n", d$reliability$ece, d$reliability$brier))
+  print(kable(d$confusion[, .(true, predicted, weight = round(weight, 1))], caption = "Confusions (top 20, dev)"))
+  print(kable(d$per_class[, .(class, records, `true share` = pc(true_share), `predicted share` = pc(predicted_share), precision = p3(precision), recall = p3(recall), F1 = p3(f1))], caption = "Per class (dev)"))
+  ex <- results_row_extras(run_dir, i)
+  if (!is.null(ex$stages) && nrow(ex$stages) > 1L) print(kable(ex$stages[, intersect(c("stage", "block", "method", "role", "docs", "share", "accuracy"), names(ex$stages)), with = FALSE], caption = "Per stage", digits = 3))
+  if (!is.null(ex$rag)) { cat(sprintf("\nRAG: %d answers, %d from the cache, %s tokens, %d distinct provider fingerprints.\n\n", ex$rag$calls, ex$rag$from_cache, format(ex$rag$tokens, big.mark = ","), ex$rag$fingerprints))
+    print(kable(ex$rag$outcomes, caption = "RAG outcomes")) }
+  if (!is.na(r$promoted_run)) { te <- results_test_eval(r$promoted_run); vt <- jsonlite::read_json(file.path(r$promoted_run, "eval_metrics.json"), simplifyVector = TRUE)$overall$valid_divisions
+    dt <- results_detail(te, vt); cat(sprintf("\n**Validated on the locked test set** (promoted %s; reason: %s).\n\n", r$promoted_date, r$promoted_reason))
+    print(kable(dt$per_class[, .(class, records, `true share` = pc(true_share), `predicted share` = pc(predicted_share), recall = p3(recall), F1 = p3(f1))], caption = "Per class (test subsample, weighted)"))
+    xb <- results_excluded_block(r$promoted_run); if (!is.null(xb)) print(kable(xb$predicted, caption = sprintf("Not-a-class block: %d records of the excluded classes were coded as", xb$records))) } }
+```
+
+# Aggregate level
+
+```{r aggregate, results = "asis"}
+for (i in unique(c(best, promoted$row))) { r <- tab[row == i]; a <- tryCatch(results_aggregate(cfg, root, run_dir, r), error = function(e) NULL); if (is.null(a)) next
+  cat(sprintf("\n## %d. %s — %s\n\nTotal variation from the true shares: naive %s, corrected (calibration estimator) %s.%s\n\n", i, r$text, a$setting, pc(a$tv_naive), pc(a$tv_cal),
+              if (length(a$inv_reason)) paste0(" Inversion: ", paste(a$inv_reason, collapse = "; "), ".") else ""))
+  t <- a$table[order(-abs(bias_naive))][seq_len(min(.N, 15L))]
+  print(kable(t[, .(class, `true` = pc(true_share), predicted = pc(naive_share), bias = sprintf("%+.1f pt", 100 * bias_naive), `corrected [95 %]` = ci(corrected_cal, cal_lo, cal_hi, pc), inversion = pc(corrected_inv))],
+              caption = "The 15 classes with the largest misclassification bias")) }
+```
+
+The calibration estimator p̂ = P(true | pred) · q is the primary correction, matrix inversion the secondary one (negative shares are reported, never clipped). The matrix always comes from another sample than the one corrected; in production it comes from the audit sample of a round and corrects the totals of the auto-coded part.
+
+```{r search, results = "asis"}
+sr <- results_search_of(cfg, root, basename(dirname(run_dir)))
+if (!is.null(sr) && !is.null(sr$log)) { cat("# Automatic search\n\nThis design is the winner of an automatic search; every candidate it tried:\n\n")
+  print(kable(sr$log[, intersect(c("rung", "fidelity", "candidate", "text", "objective", "seconds", "promoted", "selection"), names(sr$log)), with = FALSE], digits = 4)) }
+```
+
+# Prompts
+
+```{r prompts, results = "asis"}
+pr <- report_prompts(cfg, root, run_dir, tab)
+if (!length(pr)) cat("No prompt was used by these rows.\n") else for (p in pr) cat(sprintf("\n## %s (%s; %s)\n\n```\n%s\n```\n", p$name, p$used_by, p$file, p$text))
+```
+
+# Error framework
+
+```{r errors}
+kable(report_error_framework(cfg, root, run_dir, tab), col.names = c("source", "how this run handles it"))
+```
+
+# Hardware
+
+```{r hardware}
+hw <- sm$hardware %||% design_hardware(); h <- data.table(item = names(hw), value = vapply(hw, function(v) paste(v, collapse = ", "), ""))
+kable(h, caption = if (is.null(sm$hardware)) "The machine that rendered this report (the run predates the recorded hardware)" else "The machine the design ran on")
+```
+
+# Sign-off
+
+| role | name | date | signature |
+|---|---|---|---|
+| analyst | | | |
+| methodologist | | | |
+
+`r if (nrow(promoted)) sprintf("Validated rows: %s.", paste(sprintf("%d (%s)", promoted$row, promoted$text), collapse = ", ")) else "No row is validated: the report covers exploratory dev figures only."`

@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/JeldrikBakker/DaBling_Classification/docs/openml_export_schema.json",
+  "title": "Classification Workbench run export (OpenML-style: task, flow, run)",
+  "description": "Task 14 part C. One file per design row and measurement (dev, or the locked test set for a promoted row). OpenML terms are used as second names only (bouwplan section 7): task = project + sealed splits + evaluation rules; flow = the design row + the versions of its building blocks; run = predictions in the output contract + evaluations + versions. Uploading to OpenML later maps task -> task, flow -> flow, run -> run (predictions as the run's prediction file); that mapping is documented in docs/openml_export.md.",
+  "type": "object",
+  "required": ["schema_version", "task", "flow", "run"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "task": {
+      "type": "object",
+      "required": ["task_type", "project", "target", "classes", "splits", "evaluation"],
+      "properties": {
+        "task_type": {"type": "string", "enum": ["supervised text classification (text -> code)"]},
+        "project": {"type": "string"},
+        "evidence": {"type": "string"},
+        "target": {"type": "string"},
+        "classes": {"type": "array", "items": {"type": "string"}},
+        "splits": {
+          "type": "object", "required": ["version", "manifest_sha256"],
+          "properties": {"version": {"type": "string"}, "manifest_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}
+        },
+        "evaluation": {
+          "type": "object", "required": ["split", "procedure", "weighting", "measures"],
+          "properties": {
+            "split": {"type": "string", "enum": ["dev", "test"]},
+            "procedure": {"type": "string"},
+            "weighting": {"type": "string"},
+            "excluded_classes": {"type": "array", "items": {"type": "string"}},
+            "measures": {"type": "array", "items": {"type": "string", "enum": ["top1", "top10", "macro_f1", "coverage95"]}}
+          }
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["name", "design_row", "design", "blocks", "engine_commit", "policy", "objective"],
+      "properties": {
+        "name": {"type": "string"},
+        "design_row": {"type": "string"},
+        "resolves_to": {"type": ["string", "null"]},
+        "design": {"type": "object", "required": ["name", "version", "sha256"],
+                   "properties": {"name": {"type": "string"}, "version": {"type": "integer", "minimum": 1}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+        "blocks": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "packages"],
+                   "properties": {"id": {"type": "string"}, "kind": {"type": "string"}, "files": {"type": "array", "items": {"type": "string"}},
+                                  "packages": {"type": "array", "items": {"type": "object", "required": ["name", "version"],
+                                               "properties": {"name": {"type": "string"}, "version": {"type": ["string", "null"]}}}}}}},
+        "layers": {"type": "array", "items": {"type": "object", "required": ["layer", "version"]}},
+        "engine_commit": {"type": ["string", "null"]},
+        "policy": {"type": "string", "enum": ["research", "production"]},
+        "objective": {"type": "string", "enum": ["top1", "macro_f1", "coverage95"]}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["run_id", "created", "split", "predictions", "evaluations", "setup", "versions"],
+      "properties": {
+        "run_id": {"type": "string"},
+        "created": {"type": "string"},
+        "split": {"type": "string", "enum": ["dev", "test"]},
+        "predictions": {"type": "object", "required": ["file", "sha256", "format", "records"],
+                        "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                                       "format": {"type": "string", "enum": ["contract: doc_id, code, score, rank"]}, "records": {"type": "integer", "minimum": 0}}},
+        "evaluations": {"type": "object", "required": ["top1", "top10", "macro_f1", "coverage95"],
+                        "properties": {"top1": {"$ref": "#/definitions/estimate"}, "top10": {"$ref": "#/definitions/estimate"},
+                                       "macro_f1": {"$ref": "#/definitions/estimate"}, "coverage95": {"$ref": "#/definitions/estimate"}}},
+        "setup": {"type": "object", "required": ["seed"]},
+        "versions": {"type": "object", "required": ["R"]},
+        "hardware": {"type": ["object", "null"]},
+        "lockbox": {"type": ["object", "null"]}
+      }
+    }
+  },
+  "definitions": {
+    "estimate": {"type": "object", "required": ["estimate"],
+                 "properties": {"estimate": {"type": ["number", "null"]}, "ci_lo": {"type": ["number", "null"]}, "ci_hi": {"type": ["number", "null"]}, "ci": {"type": "string"}}}
+  }
+}
