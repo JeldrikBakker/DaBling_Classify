@@ -78,12 +78,15 @@ design_run_dir <- function(cfg, root, d) file.path(root, "runs", "design", cfg$p
   list(tb = tb, metrics = c(m, list(coverage95 = sc$coverage95, coverage90 = sc$coverage90, abstain = mean(is.na(tb$pred1)))), coverage = sc, routing = rt)
 }
 # design: a design saved with design_save() (its path or the loaded list); a design not saved is refused (preregistration)
+# the phase before the first row (building the dev context: splits, units, class texts, layers; ~70 s on Norway)
+DESIGN_LOADING_STAGE <- "loading dev context\u2026"
 design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed %||% 1L, rows = NULL, ctx = NULL, out_dir = NULL,
                        llm = list(), progress = function(...) invisible()) {
   d <- if (is.character(design)) design_load(design) else design
   if (is.null(d$version) || is.null(d$content_sha256)) stop("DESIGN: a design runs only after it is saved (design_save): rows are written before anything runs", call. = FALSE)
   if (!isTRUE(d$ok)) stop("DESIGN: the saved design has errors", call. = FALSE)
   cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = 1L))                      # reviewer rule (part D): deterministic fastText in design runs
+  if (is.null(ctx)) { progress(DESIGN_LOADING_STAGE, 0, 0, NA_real_); job_progress(stage = DESIGN_LOADING_STAGE, progress = 0) }   # task 14 part 0: its own phase in the status box
   ctx <- ctx %||% design_ctx_dev(cfg, root, sample_n = sample_n, seed = seed); ctx$cfg$m3$thread <- 1L; ctx$cfg$policy$information <- d$policy
   if (length(llm)) { for (k in names(llm)) ctx[[k]] <- llm[[k]] }
   ctx$llm_guard <- ctx$llm_guard %||% design_llm_guard(design_constraints(d$constraints[names(d$constraints) %in% names(DESIGN_CONSTRAINTS)])); ctx$llm_budget_calls <- d$constraints$llm_calls %||% 0
@@ -152,19 +155,21 @@ design_time_index <- function(cfg, root) {
 }
 # seconds of one measured stage for n records: fit (on the train core, independent of the dev sample) + predict scaled to n
 .stage_seconds <- function(e, n) sum(e$fit_s, na.rm = TRUE) + sum(e$predict_s * n / pmax(e$docs, 1), na.rm = TRUE)
-# per parsed row: the estimated seconds on n dev records and the LLM calls. Time: (1) the same canonical row measured -> its
-# latest run's stages; (2) otherwise every scoring/combining step measured on its own (the latest measurement of its method,
-# a member's measurement preferred for a member) -> their sum; (3) otherwise NA = not measured (never filled in).
+# per parsed row: the seconds on n dev records and the LLM calls (reviewer 2026-11-12: strictly measured is the rule).
+# MEASURED (seconds) = the same canonical row measured on dev -> its latest run's stages (fit as measured; predict scaled
+# to n when n differs from the measured records -- n_measured says so). A composed row whose steps ALL have a measurement
+# gets steps_seconds = the sum of the step measurements (shown as "~ sum of step measurements", grey and labelled, never in
+# the total); one step without a measurement -> both NA = "not measured". Never an estimate without a label.
 # LLM calls: the same row measured -> the records that reached its LLM steps, scaled to n; otherwise the declared upper bound.
 design_cost <- function(rows, n, index, cfg = NULL) {
-  rbindlist(lapply(seq_along(rows), function(i) { r <- rows[[i]]
+  out <- rbindlist(fill = TRUE, lapply(seq_along(rows), function(i) { r <- rows[[i]]
     if (!isTRUE(r$ok)) return(data.table(row = i, seconds = NA_real_, source = "error", llm_calls = NA_real_, llm_bound = FALSE))
     d <- design_declare(r, cfg, NULL); llm_max <- d$llm_calls_per_record_max %||% 0
     m <- index[!is.na(canonical) & canonical == r$canonical]
     if (nrow(m)) { m <- m[run == max(run)]; n0 <- suppressWarnings(max(m$docs, na.rm = TRUE)); if (!is.finite(n0)) n0 <- n
       llm <- m[block %in% names(Filter(function(b) isTRUE(b$llm > 0), DESIGN_BLOCKS))]
       calls <- if (llm_max > 0 && nrow(llm)) sum(llm$docs * vapply(llm$block, function(b) DESIGN_BLOCKS[[b]]$llm, 0), na.rm = TRUE) * n / n0 else llm_max * n
-      return(data.table(row = i, seconds = .stage_seconds(m, n), source = "row", llm_calls = calls, llm_bound = llm_max > 0 && !nrow(llm))) }
+      return(data.table(row = i, seconds = .stage_seconds(m, n), source = "row", llm_calls = calls, llm_bound = llm_max > 0 && !nrow(llm), n_measured = n0)) }
     keys <- list(); res <- design_resolve_row(r, cfg)
     if (!is.na(res)) keys <- list(list(method = res, member = FALSE))
     else for (s in seq_along(r$stages)) { br <- r$stages[[s]]$branches; mem <- length(br) > 1L
@@ -179,7 +184,9 @@ design_cost <- function(rows, n, index, cfg = NULL) {
     for (k in keys) { e <- if (!is.null(k$method)) index[!is.na(method) & method == k$method] else index[!is.na(block) & block == k$block]
       if (!nrow(e)) return(data.table(row = i, seconds = NA_real_, source = "not measured", llm_calls = llm_max * n, llm_bound = llm_max > 0))
       pref <- e[(role == "member") == k$member]; e <- if (nrow(pref)) pref else e; sec <- sec + .stage_seconds(e[.N], n) }
-    data.table(row = i, seconds = sec, source = "steps", llm_calls = llm_max * n, llm_bound = llm_max > 0) }))
+    data.table(row = i, seconds = NA_real_, source = "steps", llm_calls = llm_max * n, llm_bound = llm_max > 0, steps_seconds = sec) }))
+  for (k in c("n_measured", "steps_seconds")) if (!k %in% names(out)) out[, (k) := NA_real_]
+  out
 }
 
 # ---- the Design tab's background job (R/jobs.R; one job app-wide): a SAVED design on dev ----------------------------------

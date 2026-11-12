@@ -127,7 +127,8 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
         ki <- if (!is.null(k)) k[row == i] else NULL
         info <- if (!isTRUE(r$ok)) NULL else c(
           if (!is.na(dc$resolves_to)) i18n("design.resolves", dc$resolves_to, lang = l) else if (isTRUE(dc$runnable)) i18n("design.composed", lang = l) else i18n("design.not_runnable", lang = l),
-          if (!is.null(ki) && !is.na(ki$seconds)) i18n(if (identical(ki$source, "row")) "design.measured_row" else "design.measured_steps", .design_fmt_secs(ki$seconds), .data_fmt(n_dev()), lang = l)
+          if (!is.null(ki) && !is.na(ki$seconds)) paste0(i18n("design.measured_row", .design_fmt_secs(ki$seconds), .data_fmt(n_dev()), lang = l),
+            if (!is.na(ki$n_measured) && ki$n_measured != n_dev()) paste0(" ", i18n("design.measured_scaled", .data_fmt(ki$n_measured), lang = l)) else "")
           else { hz <- harness(); hz <- if (!is.null(hz) && !is.na(dc$resolves_to)) hz[method == dc$resolves_to] else NULL
             if (!is.null(hz) && nrow(hz)) i18n("design.measured_harness", .design_fmt_secs(hz$seconds), hz$mode, lang = l) else i18n("design.not_measured", lang = l) },
           if (isTRUE(dc$llm_calls_per_record_max > 0)) i18n("design.llm_row", dc$llm_calls_per_record_max, lang = l))
@@ -135,6 +136,7 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
         shiny::tags$div(class = paste("prow", if (!is.na(state)) paste0("st-", state)), style = if (identical(state, "done") || identical(state, "failed")) "--p:100%" else NULL,
           shiny::tags$div(class = "chips", shiny::tags$span(class = "rown", i), chips),
           if (length(info)) shiny::tags$div(class = "small muted", paste(info, collapse = " \u00b7 ")),
+          if (!is.null(ki) && !is.na(ki$steps_seconds)) shiny::tags$div(class = "small muted steps-sum", i18n("design.steps_sum", .design_fmt_secs(ki$steps_seconds), .data_fmt(n_dev()), lang = l)),
           if (!isTRUE(r$ok) || length(dc$errors)) shiny::tags$div(class = "small flag", paste(c(r$errors, dc$errors), collapse = "; ")),
           if (length(r$warnings)) shiny::tags$div(class = "small muted", paste(r$warnings, collapse = "; ")),
           if (!is.na(state)) shiny::tags$div(class = "small muted", i18n(paste0("design.row_", state), lang = l))) })

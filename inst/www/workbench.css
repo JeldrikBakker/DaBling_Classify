@@ -83,3 +83,4 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .prow.st-running{outline:2px solid color-mix(in srgb,var(--ok) 50%,transparent)} .prow.st-failed{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 #screen_design .big{font-size:26px;font-weight:600} #screen_design .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}
 .wb-design-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
+#screen_design .steps-sum{color:#98a2b3;font-style:italic}

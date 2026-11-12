@@ -94,6 +94,7 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
                           rows = NULL, bbc = FALSE, B = SEARCH_DEFAULTS$B, ctx = NULL, out_dir = NULL, progress = function(...) invisible()) {
   cons <- design_constraints(modifyList(list(time_budget_min = SEARCH_DEFAULTS$time_budget_min), constraints))
   cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = 1L))                       # part D rule: deterministic fastText
+  if (is.null(ctx)) { progress(DESIGN_LOADING_STAGE, 0, if (is.na(cons$time_budget_min)) NA_real_ else 60 * cons$time_budget_min); job_progress(stage = DESIGN_LOADING_STAGE, progress = 0) }   # task 14 part 0: its own phase in the status box
   ctx <- ctx %||% design_ctx_dev(cfg, root, sample_n = eval_n, seed = seed); ctx$cfg$m3$thread <- 1L; ctx$cfg$policy$information <- policy
   space <- rows %||% design_search_space(ctx$cfg, policy, cons$llm_calls)
   # preregistration: the search space is saved as a design before anything runs

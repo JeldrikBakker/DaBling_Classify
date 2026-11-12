@@ -326,7 +326,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     shiny::tags$table(class = "wb-table",
       shiny::tags$tr(shiny::tags$th(i18n("data.th_code", lang = l)), shiny::tags$th(i18n("data.th_title", lang = l)), shiny::tags$th(class = "num", i18n("data.th_records", lang = l))),
       lapply(seq_len(nrow(show)), function(k) shiny::tags$tr(shiny::tags$td(show$code[k]),
-        shiny::tags$td({ t <- show$title[k]; t <- if (is.na(t) || !nzchar(t)) i18n(if (identical(show$n_codes[k], 1L)) "data.cls_codes_under_one" else "data.cls_codes_under", show$n_codes[k], lang = l) else t
+        shiny::tags$td({ t <- show$title[k]; t <- if (is.na(t) || !nzchar(t)) (if (identical(as.integer(show$n_codes[k]), 1L)) i18n("data.cls_codes_under_one", lang = l) else i18n("data.cls_codes_under", show$n_codes[k], lang = l)) else t
           if (show$code[k] %in% excl) shiny::span(class = "muted", i18n("data.cls_not_a_class_tag", t, lang = l)) else t }),
         shiny::tags$td(class = "num", .data_fmt(show$records[k])))),
       shiny::tags$tr(shiny::tags$td(colspan = 3, class = "muted", i18n("data.cls_count", .data_fmt(nrow(tb)), lvname, lang = l), " \u00b7 ",

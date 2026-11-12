@@ -48,7 +48,24 @@ test_that("the cost box uses measured times only: a measured row is shown, an un
   k <- design_cost(design_parse("logreg\nfastText\nlogreg + logreg -> vote")$rows, 2000, ix, P$cfg)
   expect_equal(k$seconds[1], 30 + 2 * 2); expect_identical(k$source[1], "row")            # fit + predict scaled to 2,000 records
   expect_true(is.na(k$seconds[2])); expect_identical(k$source[2], "not measured")          # never filled in
-  expect_true(is.na(k$seconds[3]))                                                         # 'vote' was never measured
+  expect_true(is.na(k$seconds[3])); expect_true(is.na(k$steps_seconds[3]))                 # 'vote' was never measured: not measured
+  expect_equal(k$n_measured[1], 1000)                                                       # measured on 1,000, predict scaled (labelled)
+  # task 14 part 0 (reviewer): a composed row whose steps ALL have a measurement -> "~ sum of step measurements", never "measured"
+  d2 <- file.path(P$root, "runs", "dev", "20990101_000001_bbbbbb"); dir.create(d2); file.copy(file.path(d, "config.yml"), d2); writeLines("fastText + logreg -> vote", file.path(d2, "rows.txt"))
+  jsonlite::write_json(list(row01 = list(list(stage = 1, block = "fasttext", method = "M3_fasttext", role = "member", docs = 1000, fit_s = 10, predict_s = 1),
+                                         list(stage = 2, block = "vote", method = "vote", role = "combiner", docs = 1000, fit_s = 0, predict_s = 1))), file.path(d2, "stages.json"), auto_unbox = TRUE)
+  ix <- design_time_index(P$cfg, P$root)
+  k <- design_cost(design_parse("logreg + fastText -> vote\nfastText + logreg -> vote\nlogreg + kNN -> vote")$rows, 1000, ix, P$cfg)
+  expect_true(is.na(k$seconds[1])); expect_identical(k$source[1], "steps"); expect_equal(k$steps_seconds[1], (30 + 2) + (10 + 1) + (0 + 1))
+  expect_equal(k$seconds[2], 10 + 1 + 0 + 1); expect_identical(k$source[2], "row")          # the same row measured: measured
+  expect_true(is.na(k$seconds[3])); expect_true(is.na(k$steps_seconds[3]))                 # kNN never measured: not measured
+  ac <- shiny::reactiveVal(P$cfg)
+  shiny::testServer(design_server, args = list(root = P$root, active_cfg = ac, lang = function() "en"), {
+    session$setInputs(dsl = "logreg + fastText -> vote\nlogreg + kNN -> vote", objective = "top1", sample = 1000, name = "c1", llm_calls = 0, llm_tokens = 0); session$elapse(500)
+    h <- html(output$parsed); expect_match(h, "sum of step measurements: 44 s on 1,000 dev records", fixed = TRUE); expect_match(h, "not measured")
+    expect_match(html(output$cost), "Time measured for 0 of 2 rows")                        # the sum of steps is not in the total
+  })
+  unlink(d2, recursive = TRUE)
   unlink(d, recursive = TRUE)
 })
 
@@ -88,4 +105,12 @@ test_that("every design.* key exists in en, nl and de with the same placeholders
   rd <- function(l) jsonlite::read_json(file.path(root, "inst", "i18n", paste0(l, ".json")))$design
   en <- rd("en"); for (l in c("nl", "de")) { x <- rd(l); expect_setequal(names(x), names(en))
     for (k in names(en)) expect_identical(regmatches(x[[k]], gregexpr("%s", x[[k]], fixed = TRUE))[[1]], regmatches(en[[k]], gregexpr("%s", en[[k]], fixed = TRUE))[[1]], info = paste(l, k)) }
+})
+
+test_that("loading the dev context is its own phase before the first row (task 14 part 0)", {
+  f <- design_save(design_new(P$cfg, P$root, "loadphase", "majority"), P$cfg, P$root); seen <- character()
+  design_run(P$cfg, P$root, f, sample_n = 50L, progress = function(stage, ...) seen <<- c(seen, stage))
+  expect_identical(seen[1], DESIGN_LOADING_STAGE); expect_match(seen[2], "^row 1/1")
+  seen <- character(); design_run(P$cfg, P$root, f, ctx = suppressWarnings(design_ctx_dev(P$cfg, P$root, sample_n = 50L)), progress = function(stage, ...) seen <<- c(seen, stage))
+  expect_false(DESIGN_LOADING_STAGE %in% seen)                                              # a context passed in is not loaded again
 })
