@@ -97,13 +97,15 @@ PLUGIN_FIELDS <- c("id", "label", "needs_labels", "declares", "fit", "predict")
 .plugin_register <- function(p, file) {
   mid <- paste0("plugin_", p$id)
   register_method(mid, p$label, p$fit, p$predict, needs_labels = isTRUE(p$needs_labels), needs_llm = FALSE, declares = p$declares)
-  m <- get_method(mid); m$plugin <- list(file = basename(file), lang = p$lang); assign(mid, m, envir = method_registry)
+  m <- get_method(mid); m$plugin <- list(file = basename(file), path = normalizePath(file), lang = p$lang); assign(mid, m, envir = method_registry)   # path: the production export copies it (task 14b)
   blk <- .blk("method", c(p$id), learns = if (isTRUE(p$needs_labels)) "train" else FALSE, declares = list(files = c(basename(file), p$declares$files), packages = p$declares$packages),
               method = mid, part = "plugin", note = sprintf("user-added method (%s, %s)", basename(file), p$lang))
   DESIGN_BLOCKS[[p$id]] <<- blk
   invisible(mid)
 }
 
+# the plugin loader's own declaration (v2 rule 8): a production export of a plugin row carries it (task 14b)
+PLUGIN_LOADER_DECLARES <- list(files = c("design.R", "plugins.R"), packages = c("data.table", "digest", "jsonlite"))   # design.R: .blk() and DESIGN_BLOCKS
 plugins_load <- function(root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), dir = file.path(root, PLUGIN_DIR), validate = TRUE, quiet = TRUE) {
   files <- list.files(dir, pattern = "\\.(R|py)$", full.names = TRUE); if (!length(files)) { .plugin_state$status <- data.table(); return(invisible(data.table())) }
   cf <- file.path(dir, ".validation.json"); cache <- if (file.exists(cf)) tryCatch(jsonlite::read_json(cf), error = function(e) list()) else list()

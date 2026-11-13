@@ -15,6 +15,8 @@
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
+# the executor's own declaration (v2 rule 8): every composed row needs these files and packages besides its blocks' (task 14b)
+DESIGN_EXEC_DECLARES <- list(files = c("design.R", "design_exec.R"), packages = c("data.table", "digest"))
 DESIGN_CV_FOLDS <- 5L
 DESIGN_TIEBREAK_DELTA <- 0.1
 

@@ -58,7 +58,7 @@ DESIGN_BLOCKS <- list(
   bm25            = .blk("method", c("BM25", "bm25"), learns = "train", part = "13B", declares = list(files = c("methods_b.R", "method_tfidf_cosine.R", "layers.R"), packages = c("Matrix", "text2vec", "stopwords")), uses = "class_text",
                          note = "IDF from train; k1 = 1.2, b = 0.75"),
   logreg          = .blk("method", c("logreg", "logistic regression"), learns = "train", tunes = c("top1", "macro_f1"),
-                         declares = list(files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "LiblineaR")), method = "M0b_tfidf_logreg", note = "cost tuned on dev on the design's objective"),
+                         declares = list(files = "method_tfidf_logreg.R", packages = c("text2vec", "Matrix", "LiblineaR", "SparseM")), method = "M0b_tfidf_logreg", note = "cost tuned on dev on the design's objective"),
   fasttext        = .blk("method", c("fastText", "fasttext"), learns = "train", tunes = "top1", declares = list(files = "method_fasttext.R", packages = "fastText"), method = "M3_fasttext",
                          note = "settings from the dev grid; the grid records the dev accuracy only, so it tunes on top1 only"),
   knn             = .blk("method", c("kNN", "knn"), learns = "train", part = "13B", declares = list(files = c("methods_b.R", "method_tfidf_cosine.R"), packages = c("Matrix", "text2vec", "stopwords")),

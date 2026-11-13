@@ -238,6 +238,15 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   write_parquet(cov$curve, file.path(run$dir, "coverage_curve.parquet"))
   # task 14 part A: the per-record calibrated score (the coverage curve's input) for the coverage CI and the routing slider
   write_parquet(data.table(doc_id = dd$doc_id, p = calrep$calibrated_score), file.path(run$dir, "eval_calibrated.parquet"))
+  # task 14b part A (reviewer decision 2): a PROMOTION saves its fitted artefacts -- the model, the calibrator and the dev
+  # table the routing thresholds are fitted on -- so the production export packages them and never refits. Other runs
+  # (regression, sample) write nothing new.
+  if (!is.null(promote) && nzchar(trimws(promote))) {
+    saveRDS(list(method_id = method_id, model = model, calibrator = calrep$calibrator, text_variant = text_variant, valid = valid_div,
+                 saved = format(Sys.time(), "%Y-%m-%d %H:%M:%S")), file.path(run$dir, "artefacts.rds"))
+    write_parquet(dev_tab[, .(doc_id, pred1 = pred, score1 = score, p = apply_calibration(calrep$calibrator, score), hit1 = as.integer(!is.na(pred) & pred == true), true)],
+                  file.path(run$dir, "dev_routing.parquet"))
+  }
   write_parquet(dd, file.path(run$dir, "eval_docs.parquet"))
   write_parquet(dd_u[, !"text"], file.path(run$dir, "eval_units.parquet"))
   wj(list(version = UNITS_VERSION, artefact = as.list(units_status),
