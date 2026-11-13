@@ -1,9 +1,9 @@
-# scripts/04_text_enrich_validate.R -- Task 06 Part A: validate doc_enrich_v0.3 on 500 random
+# scripts/archive/04_text_enrich_validate.R -- Task 06 Part A: validate doc_enrich_v0.3 on 500 random
 # evaluation-subsample records before spending the full budget. Sequential, cached, D-B6 text,
 # qwen3:14b (think off, temp 0, seed 1, num_ctx 2048). Reports throughput, tokens, invalid JSON,
 # and the pre-registered automated checks; writes 20 examples + the fallback probes to
 # docs/task06_enrichment_examples.md. No judgement -- flags breakage only.
-# Usage: Rscript scripts/04_text_enrich_validate.R [--n 500]
+# Usage: Rscript scripts/archive/04_text_enrich_validate.R [--n 500]
 
 suppressMessages({library(arrow); library(data.table); library(jsonlite); library(stopwords)})
 root <- getwd()

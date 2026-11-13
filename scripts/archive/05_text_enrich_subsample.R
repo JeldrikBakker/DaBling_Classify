@@ -1,7 +1,7 @@
-# scripts/05_text_enrich_subsample.R -- Task 06 Part B point 4-5: enrich all 10,000 evaluation-
+# scripts/archive/05_text_enrich_subsample.R -- Task 06 Part B point 4-5: enrich all 10,000 evaluation-
 # subsample records with doc_enrich_v0.3 (unique texts only), sequential (num_parallel=1), cached
 # and therefore resumable. Writes the per-record artefact and a cost record with projections.
-# Usage: Rscript scripts/05_text_enrich_subsample.R
+# Usage: Rscript scripts/archive/05_text_enrich_subsample.R
 
 suppressMessages({library(arrow); library(data.table); library(jsonlite)})
 root <- getwd()

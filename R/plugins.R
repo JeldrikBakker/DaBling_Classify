@@ -125,7 +125,6 @@ plugins_load <- function(root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfo
   .plugin_state$status <- st; if (!quiet) print(st)
   invisible(st)
 }
-plugins_status <- function() .plugin_state$status %||% data.table()
 
 # "Add method": copy a plugin file into methods/ (never over an existing one) and validate it
 plugin_add <- function(path, root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = getwd()), dir = file.path(root, PLUGIN_DIR)) {

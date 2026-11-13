@@ -18,9 +18,12 @@ test_that("nl and de are subsets of en with identical % placeholders and no empt
   }
 })
 
-test_that("every non-ui key (shell, status card, navigation, jobs, help) exists in nl and de", {
-  en <- flat_keys("en"); core <- en[!startsWith(en, "ui.")]
-  for (l in c("nl", "de")) expect_identical(setdiff(core, flat_keys(l)), character(), info = l)
+test_that("COMPLETE: every English key exists in nl and de, and no table has a key English lacks (task 15 part B)", {
+  en <- flat_keys("en")
+  for (l in c("nl", "de")) {
+    expect_identical(setdiff(en, flat_keys(l)), character(), info = paste(l, "missing"))
+    expect_identical(setdiff(flat_keys(l), en), character(), info = paste(l, "extra"))
+  }
 })
 
 test_that("every i18n(\"key\") used in the GUI/engine sources exists in the English table", {
@@ -41,15 +44,18 @@ test_that("every i18n(\"key\") used in the GUI/engine sources exists in the Engl
 
 test_that("a key missing in a language falls back to English and is logged once; an unknown key returns itself", {
   i18n_reset()
-  expect_message(a <- i18n("ui.bench.run_log", lang = "nl"), NA)             # translated in nl: no message
-  expect_identical(a, "Runlogboek")
-  expect_message(b <- i18n("ui.project.make_splits_x_fake", lang = "nl"), "missing in English")
-  expect_identical(b, "ui.project.make_splits_x_fake")
-  expect_silent(suppressMessages(i18n("ui.project.make_splits_x_fake", lang = "nl")))      # second time: silent
-  # a real key only present in en
-  only_en <- setdiff(flat_keys("en"), flat_keys("nl"))[1]
-  expect_message(v <- i18n(only_en, lang = "nl"), "using English"); expect_identical(v, i18n_table("en", root)[[only_en]])
-  expect_no_message(i18n(only_en, lang = "nl"))
+  expect_message(a <- i18n("nav.previous", lang = "nl"), NA)               # translated in nl: no message
+  expect_identical(a, i18n_table("nl", root)[["nav.previous"]])
+  expect_message(b <- i18n("results.fake_key_x", lang = "nl"), "missing in English")
+  expect_identical(b, "results.fake_key_x")
+  expect_silent(suppressMessages(i18n("results.fake_key_x", lang = "nl")))      # second time: silent
+  # a key only present in en: the real tables are complete, so a temporary table set with one Dutch key removed
+  tr <- tempfile("i18n"); dir.create(file.path(tr, "inst", "i18n"), recursive = TRUE)
+  file.copy(file.path(i18n_dir(root), "en.json"), file.path(tr, "inst", "i18n", "en.json"))
+  nlr <- jsonlite::fromJSON(file.path(i18n_dir(root), "nl.json"), simplifyVector = FALSE); nlr$nav$previous <- NULL
+  writeLines(jsonlite::toJSON(nlr, auto_unbox = TRUE, pretty = TRUE), file.path(tr, "inst", "i18n", "nl.json"))
+  expect_message(v <- i18n("nav.previous", lang = "nl", root = tr), "using English"); expect_identical(v, i18n_table("en", tr)[["nav.previous"]])
+  expect_no_message(i18n("nav.previous", lang = "nl", root = tr))
 })
 
 test_that("Dutch and German render the stepper, titles, navigation, status card and primary buttons", {
@@ -65,8 +71,6 @@ test_that("Dutch and German render the stepper, titles, navigation, status card 
   expect_match(html(wb_screen_ui("label", "coding", "nl")), "Labelen"); expect_match(html(wb_screen_ui("label", "coding", "de")), "Kodieren")
   expect_match(html(wb_job_bar_ui(list(state = "running", busy = TRUE, action = "x", stage = "", progress = NA_real_, elapsed_s = 5, eta_s = NA_real_), "nl")), "Annuleren")
   expect_match(html(wb_job_bar_ui(list(state = "running", busy = TRUE, action = "x", stage = "", progress = NA_real_, elapsed_s = 5, eta_s = NA_real_), "de")), "Abbrechen")
-  expect_identical(i18n("ui.bench.run_selected_methods", lang = "nl"), "Geselecteerde methoden draaien")
-  expect_identical(i18n("ui.bench.run_selected_methods", lang = "de"), "Ausgewählte Methoden ausführen")
   expect_match(html(wb_help("help.lockbox", "nl")), "vergrendelde testset"); expect_match(html(wb_help("help.lockbox", "de")), "gesperrte Testset")
 })
 

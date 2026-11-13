@@ -1,4 +1,4 @@
-# scripts/gen_learning_curve_fig.R -- Task 07 point 8: render reports/figures/learning_curve.png
+# scripts/archive/gen_learning_curve_fig.R -- Task 07 point 8: render reports/figures/learning_curve.png
 # from data/processed/learning_curve.parquet. x = training records (log10), y = top-1 and top-10,
 # one line per method, with M2a_full_maxcode (label-free) as a horizontal reference line.
 suppressMessages({library(arrow); library(data.table); library(jsonlite); library(ggplot2)})

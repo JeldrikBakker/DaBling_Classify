@@ -1,4 +1,4 @@
-# scripts/00c_concurrency.R
+# scripts/archive/00c_concurrency.R
 # Concurrency probe for task C. Runs the SAME 100 sampled test documents (seed 1,
 # D-B6 doc text) against the running Ollama server at a given client concurrency,
 # bypassing the cache, and writes the raw model output per row so runs can be

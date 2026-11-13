@@ -1,9 +1,9 @@
-# scripts/10_report_repro_check.R -- P4 reproducibility check. The performance work (P1/P2) must not
+# scripts/archive/10_report_repro_check.R -- P4 reproducibility check. The performance work (P1/P2) must not
 # change a single number in the benchmark report: it only moves computation into precomputed files /
 # a cache. This script compares every TABLE CELL of two rendered reports and reports any difference.
 # Plots (base64 <img>) and the header date are ignored -- only <table> content is compared. Base R
 # only (no xml2 dependency); quarto's kable tables are simple, regular HTML.
-# Usage:  Rscript scripts/10_report_repro_check.R <before.html> <after.html>
+# Usage:  Rscript scripts/archive/10_report_repro_check.R <before.html> <after.html>
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2) stop("usage: 10_report_repro_check.R <before.html> <after.html>")
 before <- args[1]; after <- args[2]

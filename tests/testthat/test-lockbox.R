@@ -22,7 +22,7 @@ test_that("full runs: regression only for reference methods; everything else is 
   expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, promote = "   "), "is a PROMOTION")
   expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, regression = TRUE, promote = "x"), "exclude each other")
   expect_equal(n_runs(), before); expect_false(file.exists(lb))                       # refused before anything was read or written
-  expect_error(gui_run_benchmark("M1_nb", mode = "full", cfg = p$cfg, root = p$root, progress = function(m) invisible()), "is a PROMOTION")
+  expect_error(run_benchmark(p$cfg, method_id = "M1_nb", mode = "full", root = p$root), "is a PROMOTION")
   # allowed: a gate regression of a reference method; a promotion with its reason; sample mode needs neither
   run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE)
   run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "best label-free rung after task 11")

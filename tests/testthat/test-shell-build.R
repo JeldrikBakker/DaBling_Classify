@@ -86,12 +86,13 @@ test_that("the test-set counter counts distinct real runs: not regression gates,
   expect_equal(lockbox_uses(tempfile()), 0L)
 })
 
-test_that("app.R builds: UI has the shell outputs and the legacy container, server is a function", {
+test_that("app.R builds: UI has the shell outputs and no Legacy container, server is a function", {
   old <- setwd(root); on.exit(setwd(old), add = TRUE)
   app <- suppressWarnings(source(file.path(root, "app.R"), local = new.env())$value)
   expect_s3_class(app, "shiny.appobj")
   h <- html(app$httpHandler(list(REQUEST_METHOD = "GET", PATH_INFO = "/", QUERY_STRING = "", HTTP_HOST = "x", rook.input = NULL))$content)
-  for (id in c("wb_header", "wb_stepper", "wb_status", "wb_jobbar", "wb_main", "wb_legacy", "wb_navbar")) expect_match(h, id, fixed = TRUE)
+  for (id in c("wb_header", "wb_stepper", "wb_status", "wb_jobbar", "wb_main", "wb_navbar")) expect_match(h, id, fixed = TRUE)
+  expect_false(grepl("wb_legacy", h, fixed = TRUE))
   expect_true(is.function(app$serverFuncSource()))
 })
 

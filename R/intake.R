@@ -17,7 +17,6 @@ intake_read <- function(path, n = Inf) {
     data.table::fread(path, nrows = if (is.finite(n)) n else Inf, encoding = "UTF-8")
   } else stop("unsupported file type: ", ext, " (use csv or parquet)")
 }
-intake_columns <- function(path) names(intake_read(path, n = 1L))
 
 # a best-effort default mapping from column names (the GUI pre-fills these; the user confirms).
 intake_infer_mapping <- function(cols) {

@@ -1,4 +1,4 @@
-# scripts/00_llm_throughput.R
+# scripts/archive/00_llm_throughput.R
 # Task C / S0 -- measure LLM enrichment throughput on Ollama qwen3:14b.
 # Draws 100 random test records, enriches each via the native /api/chat provider,
 # stores raw/parsed/timings under runs/task01_throughput/, and reports throughput +

@@ -15,23 +15,6 @@ build_document_text_vec <- function(activity, purpose) {
   mapply(build_document_text, activity, purpose, USE.NAMES = FALSE)
 }
 
-# Text-field ablation variants (task 03 part B):
-#  - "activity"              : company_activity only
-#  - "activity_purpose"      : D-B6 (activity + purpose), the main variant
-#  - "activity_purpose_name" : D-B6 text with company_name appended
-build_doc_text_variant <- function(activity, purpose, name,
-                                   variant = "activity_purpose") {
-  a <- ifelse(is.na(activity), "", trimws(activity))
-  if (variant == "activity") return(a)
-  base <- build_document_text_vec(activity, purpose)
-  if (variant == "activity_purpose") return(base)
-  if (variant == "activity_purpose_name") {
-    nm <- ifelse(is.na(name), "", trimws(name))
-    return(ifelse(nzchar(nm), paste0(base, "\n", nm), base))
-  }
-  stop("unknown text variant: ", variant)
-}
-
 # D-B1 normalisation for the seen/unseen flag: lower-case, collapse whitespace,
 # strip trailing punctuation/whitespace. Vectorised.
 normalise_activity <- function(x) proj_normalise_text(x)   # one definition (D-C3); kept for the scripts/tests that call it

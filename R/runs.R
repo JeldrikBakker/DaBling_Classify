@@ -43,8 +43,6 @@ log_stage <- function(run, name, seconds) {
   invisible(run)
 }
 
-log_llm <- function(run, stats) { run$llm <- stats; invisible(run) }
-
 # Test-set access counter (the "lockbox"): call on every predict/metrics read of test.
 # Regression-gate runs (scope "regression", `what` keeps the original scope) are logged but do not count
 # towards the evaluation counter (rv_lockbox ignores them): reproducing a known result is not a new look at test.

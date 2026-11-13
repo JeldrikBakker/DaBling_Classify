@@ -1,10 +1,11 @@
 {
  "_meta": {
-  "status": "te controleren door moedertaalspreker",
-  "note": "Machine-assisted German table (tasks 09-10). Not yet reviewed by a native speaker: wording, e.g. blockiert (blocked step) vs gesperrt (locked test set), must be checked before delivery."
+  "status": "to be checked by a native speaker (te controleren door moedertaalspreker)",
+  "note": "Machine-assisted German table (tasks 09-15; complete since task 15 part B). Not yet reviewed by a native speaker: wording, e.g. blockiert (blocked step) vs gesperrt (locked test set), must be checked before delivery."
  },
  "brand": "Classification Workbench",
  "header": {
+  "reload_hint": "Laden Sie die Seite neu, um die neue Sprache auf alle Beschriftungen anzuwenden.",
   "project": "Projekt: %s",
   "settings": "Einstellungen",
   "language": "Oberflächensprache",
@@ -36,8 +37,7 @@
   "label": "Kodieren",
   "design": "Entwerfen & ausführen",
   "results": "Ergebnisse & Bericht",
-  "settings": "Einstellungen",
-  "legacy": "Legacy"
+  "settings": "Einstellungen"
  },
  "sub": {
   "data": {
@@ -104,14 +104,6 @@
   "task_12": "Aufgabe 12",
   "task_13": "Aufgabe 13",
   "task_14": "Aufgabe 14"
- },
- "legacy": {
-  "note": "Funktionen des früheren Dashboards, erreichbar, bis die Aufgaben 11 und 13 sie ersetzen.",
-  "project": "Projekt & Daten",
-  "enrich": "Anreicherung",
-  "label": "Kodieren",
-  "bench": "Benchmark",
-  "reload_hint": "Laden Sie die Seite neu, um die neue Sprache auch auf die Legacy-Module anzuwenden."
  },
  "settings": {
   "lead": "Welches Modell die Arbeit erledigt und ob die Daten dieses Projekts das Institut verlassen dürfen.",
@@ -328,37 +320,6 @@
   },
   "label": {
    "phase2": "Interaktives Kodieren / aktives Lernen gehört nicht zu Lieferung 1 (dem kontrollierten Benchmark). Dieser Tab ist für den Human-in-the-Loop-Ablauf der Phase 2 reserviert."
-  }
- },
- "ui": {
-  "bench": {
-   "promote_reason": "Grund für einen vollständigen Lauf (Beförderung; im Lockbox-Protokoll)",
-   "promote_needed": "Ein vollständiger Lauf liest die gesperrte Testmenge und ist eine Beförderung: Grund angeben oder im Stichprobenmodus laufen.",
-   "run_selected_methods": "Ausgewählte Methoden ausführen",
-   "cancel": "Abbrechen",
-   "render_benchmark_report_for_the": "Benchmark-Bericht für die ausgewählten Läufe rendern",
-   "download": "Herunterladen",
-   "benchmark": "Benchmark",
-   "run_log": "Laufprotokoll"
-  },
-  "enrich": {
-   "enrichment": "Anreicherung",
-   "enrich_divisions": "Divisionen anreichern",
-   "enrich_text_data": "Textdaten anreichern",
-   "cancel_running_enrichment": "Laufende Anreicherung abbrechen",
-   "run_log": "Laufprotokoll"
-  },
-  "labelling": {
-   "labelling": "Kodieren"
-  },
-  "project": {
-   "save_project_config": "Projektkonfiguration speichern",
-   "profile_dataset": "Datensatz profilieren",
-   "load_refresh": "Laden / aktualisieren",
-   "load_preview": "Vorschau laden",
-   "make_splits": "Splits erstellen",
-   "profile": "Profil",
-   "5_save": "5. Speichern"
   }
  },
  "health": {

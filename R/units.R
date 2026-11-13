@@ -212,4 +212,3 @@ metrics_diff <- function(a, b) {
   d <- abs(na[num] - nb[num]); r <- d / pmax(1, abs(nb[num]))
   list(abs = max(d), rel = max(r), key = names(fa)[num][which.max(r)])
 }
-metrics_max_diff <- function(a, b) metrics_diff(a, b)$abs

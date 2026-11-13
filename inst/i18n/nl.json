@@ -1,6 +1,7 @@
 {
  "brand": "Classification Workbench",
  "header": {
+  "reload_hint": "Laad de pagina opnieuw om de nieuwe taal op alle labels toe te passen.",
   "project": "Project: %s",
   "settings": "Instellingen",
   "language": "Interfacetaal",
@@ -32,8 +33,7 @@
   "label": "Labelen",
   "design": "Ontwerpen & draaien",
   "results": "Resultaten & rapport",
-  "settings": "Instellingen",
-  "legacy": "Legacy"
+  "settings": "Instellingen"
  },
  "sub": {
   "data": {
@@ -100,14 +100,6 @@
   "task_12": "taak 12",
   "task_13": "taak 13",
   "task_14": "taak 14"
- },
- "legacy": {
-  "note": "Functionaliteit van het eerdere dashboard, bereikbaar totdat taak 11 en 13 die vervangen.",
-  "project": "Project & data",
-  "enrich": "Verrijking",
-  "label": "Labelen",
-  "bench": "Benchmark",
-  "reload_hint": "Laad de pagina opnieuw om de nieuwe taal ook op de Legacy-onderdelen toe te passen."
  },
  "settings": {
   "lead": "Welk model het werk doet, en of de gegevens van dit project het instituut mogen verlaten.",
@@ -324,37 +316,6 @@
   },
   "label": {
    "phase2": "Interactief labelen / actief leren valt buiten oplevering 1 (de gecontroleerde benchmark). Dit tabblad is gereserveerd voor de human-in-the-loop-werkwijze van fase 2."
-  }
- },
- "ui": {
-  "bench": {
-   "promote_reason": "Reden voor een volledige run (promotie; gelogd in de lockbox)",
-   "promote_needed": "Een volledige run leest de vergrendelde testset en is een promotie: geef een reden, of draai in sample-modus.",
-   "run_selected_methods": "Geselecteerde methoden draaien",
-   "cancel": "Annuleren",
-   "render_benchmark_report_for_the": "Benchmarkrapport renderen voor de geselecteerde runs",
-   "download": "Downloaden",
-   "benchmark": "Benchmark",
-   "run_log": "Runlogboek"
-  },
-  "enrich": {
-   "enrichment": "Verrijking",
-   "enrich_divisions": "Divisies verrijken",
-   "enrich_text_data": "Tekstdata verrijken",
-   "cancel_running_enrichment": "Lopende verrijking annuleren",
-   "run_log": "Runlogboek"
-  },
-  "labelling": {
-   "labelling": "Labelen"
-  },
-  "project": {
-   "save_project_config": "Projectconfig opslaan",
-   "profile_dataset": "Dataset profileren",
-   "load_refresh": "Laden / verversen",
-   "load_preview": "Voorbeeld laden",
-   "make_splits": "Splits maken",
-   "profile": "Profiel",
-   "5_save": "5. Opslaan"
   }
  },
  "health": {

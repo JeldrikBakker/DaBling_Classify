@@ -1,7 +1,7 @@
 # R/load_engine.R -- the SINGLE explicit load order for the whole project. Shiny's automatic R/
 # sourcing is disabled (R/_disable_autoload.R) because it is alphabetical and order-blind; here the
 # order is fixed once: registry + helpers first, then the method_*.R files (which call
-# register_method() at source time and so need registry loaded), then gui_actions and the mod_*.R
+# register_method() at source time and so need registry loaded), then intake and the mod_*.R
 # GUI modules last. app.R, scripts/*.R and the tests all call load_engine() instead of keeping their
 # own source lists, so the load order lives in exactly one place. No side effects at source time.
 
@@ -22,8 +22,8 @@ load_engine <- function(root = NULL) {
     "method_tfidf_logreg", "method_tfidf_cosine", "method_fasttext", "methods_b",
     # --- the design grammar (task 13; resolves rows to the registered methods at call time) ---
     "design", "design_exec", "rag", "design_run", "design_search", "design_promote", "production", "population", "results", "aggregate", "report_design", "export", "export_production", "plugins", "screens_cli",
-    # --- GUI action layer + modules (last) ---
-    "intake", "gui_actions", "mod_project", "mod_enrichment", "mod_labelling", "mod_benchmark", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "mod_results", "shell")
+    # --- intake + GUI modules (last) ---
+    "intake", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "mod_results", "shell")
   for (f in order) {
     p <- file.path(root, "R", paste0(f, ".R"))
     if (file.exists(p)) source(p, local = FALSE)   # into the global environment

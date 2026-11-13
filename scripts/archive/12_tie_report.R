@@ -1,6 +1,6 @@
-# scripts/12_tie_report.R -- D-C2 impact report: what does rounding scores to SCORE_DIGITS significant
+# scripts/archive/12_tie_report.R -- D-C2 impact report: what does rounding scores to SCORE_DIGITS significant
 # digits (and the code-ascending tie-break) change in a run's predictions_full.parquet?
-# Usage: Rscript scripts/12_tie_report.R <run_dir> [<run_dir> ...]     (reads RAW predictions; no writes)
+# Usage: Rscript scripts/archive/12_tie_report.R <run_dir> [<run_dir> ...]     (reads RAW predictions; no writes)
 suppressMessages({library(arrow); library(data.table)})
 source("R/text_locale.R"); source("R/contract.R")
 for (d in commandArgs(trailingOnly = TRUE)) {

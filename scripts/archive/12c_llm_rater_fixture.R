@@ -1,8 +1,8 @@
 #!/usr/bin/env Rscript
-# scripts/12c_llm_rater_fixture.R -- the LLM as an extra rater on the SYNTHETIC FIXTURE (task 12 part C; budget <= 50
+# scripts/archive/12c_llm_rater_fixture.R -- the LLM as an extra rater on the SYNTHETIC FIXTURE (task 12 part C; budget <= 50
 # calls, with the reviewer's approval after the estimate). Never on real data in task 12.
-#   Rscript scripts/12c_llm_rater_fixture.R                      estimate only: 0 calls
-#   Rscript scripts/12c_llm_rater_fixture.R --run --max-calls 50  the calls (cache first; a rerun is free)
+#   Rscript scripts/archive/12c_llm_rater_fixture.R                      estimate only: 0 calls
+#   Rscript scripts/archive/12c_llm_rater_fixture.R --run --max-calls 50  the calls (cache first; a rerun is free)
 # Options: --provider openai --model gpt-4o-mini (default; reviewer's choice after gpt-4.1-nano returned 404 deprecated) | --sample <units> (the batch size, default 50)
 # The fixture project is built in a temporary folder (the test helper). The two coders are SIMULATED and say so:
 # coder_01 gives the register label of the unit's records (majority), coder_02 the same with 20 % replaced by another

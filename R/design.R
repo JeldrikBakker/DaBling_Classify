@@ -45,7 +45,7 @@ DESIGN_BLOCKS <- list(
                          declares = list(files = "preprocess.R", packages = c("data.table", "stringi", "arrow", "digest")), prep = "compound_split"),
   bigrams         = .blk("preprocessing", c("bigrams", "ngram", "ngrams"), declares = list(files = "preprocess.R", packages = "text2vec"), prep = "ngram"),
   # representation (vocabulary / IDF from train)
-  tfidf           = .blk("representation", c("tf-idf", "tfidf"), learns = "train", declares = list(files = c("utils_vectorize.R", "method_tfidf_cosine.R"), packages = c("text2vec", "Matrix"))),
+  tfidf           = .blk("representation", c("tf-idf", "tfidf"), learns = "train", declares = list(files = c("method_tfidf_cosine.R"), packages = c("text2vec", "Matrix"))),
   embeddings      = .blk("representation", c("embeddings", "embedding"), learns = FALSE, available = FALSE, part = "later (document embeddings: an external-call experiment, needs an estimate and permission)",
                          declares = list(files = c("layers_embed.R", "llm_provider.R"), packages = c("httr2", "digest"))),
   # class-text layers (R/layers.R)

@@ -60,7 +60,6 @@ wb_header_ui <- function(project_name, lang = "en") {
       shiny::tags$option(value = "en", selected = if (identical(lang, "en")) NA else NULL, "English"),
       shiny::tags$option(value = "nl", selected = if (identical(lang, "nl")) NA else NULL, "Nederlands"),
       shiny::tags$option(value = "de", selected = if (identical(lang, "de")) NA else NULL, "Deutsch")),
-    shiny::tags$button(onclick = .wb_go_js("legacy"), i18n("title.legacy", lang = lang)),
     shiny::tags$button(onclick = .wb_go_js("settings"), paste0("⚙ ", i18n("header.settings", lang = lang))))
 }
 
@@ -125,7 +124,7 @@ wb_job_bar_ui <- function(js, lang = NULL) {
                        i18n("job.cancel", lang = lang)))
 }
 
-# Previous / Next bar at the bottom of every screen (not on settings / legacy)
+# Previous / Next bar at the bottom of every screen (not on settings)
 wb_nav_bar_ui <- function(screen, sub = "", lang = NULL, note = "", next_js = NULL) {
   if (!screen %in% WB_STEPS) return(NULL)
   pv <- wb_nav_prev(screen, sub); nx <- wb_nav_next(screen, sub)

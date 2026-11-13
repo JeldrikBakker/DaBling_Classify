@@ -1,4 +1,4 @@
-# scripts/00d_enrich_v02.R
+# scripts/archive/00d_enrich_v02.R
 # Run doc_enrich_v0.2 on the same 100 test documents (seed 1, D-B6), sequentially
 # (num_parallel=1 per the concurrency decision), num_ctx=2048. Reports keyword counts
 # and seconds/doc, and writes 20 examples (same orgnrs) in the new format.

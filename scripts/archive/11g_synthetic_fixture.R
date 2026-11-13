@@ -1,8 +1,8 @@
-# scripts/11g_synthetic_fixture.R -- synthetic examples on the FIXTURE (task 11 part D, item 15). Approved by the reviewer
+# scripts/archive/11g_synthetic_fixture.R -- synthetic examples on the FIXTURE (task 11 part D, item 15). Approved by the reviewer
 # (2026-10-25): OpenAI gpt-4.1-nano, ~8 calls; the fixture project allows external providers ("synthetic test fixture,
 # no real data"). Only class descriptions of the synthetic mini-NACE fixture are sent.
 #
-#   Rscript scripts/11g_synthetic_fixture.R [--n 10] [--max-calls 10] [--go]
+#   Rscript scripts/archive/11g_synthetic_fixture.R [--n 10] [--max-calls 10] [--go]
 #
 # Without --go: the estimate (calls, tokens). With --go: one call per class (cache first), de-duplication against all
 # real fixture texts (train and test), and a summary under runs/dev/<id>_synthetic.json with every kept and dropped

@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
-# scripts/12d_audit_validation.R -- ACCEPTANCE TEST of the audit estimator (task 12 part D). An audit of n units is drawn
+# scripts/archive/12d_audit_validation.R -- ACCEPTANCE TEST of the audit estimator (task 12 part D). An audit of n units is drawn
 # from the TEST split (the population when everything is labelled) for a run, "coded" with the register labels of the
 # test split, and the weighted estimate (the same estimator evaluate_on_audit uses) is compared with the exact accuracy
 # of that population. Reading the test labels is a look at the locked test set: logged in runs/lockbox_access.jsonl
 # with scope "audit-validation" and the reason, COUNTED (reviewer, task 12). Nothing is written to labels/: the
 # register is not a coder, so no batch or label is created.
-#   Rscript scripts/12d_audit_validation.R --config config/norway_nace.yml --run runs/<M3 run> --reason "<why>"
+#   Rscript scripts/archive/12d_audit_validation.R --config config/norway_nace.yml --run runs/<M3 run> --reason "<why>"
 #     [--size 1200] [--min-per-class 5] [--seed 1] [--draws 200] [--threshold 0.8] [--boot-B 500]
 #   --root <dir>: the project's data root (default: the working directory; the code root is the script's parent)
 #   --sample <units>: the population restricted to a random subset of units (development speed; scope "audit-validation_sample")
@@ -13,7 +13,7 @@
 # interval, bias and the ratio of the mean estimated SE to the empirical SD).
 args <- commandArgs(trailingOnly = TRUE)
 opt <- function(k, d = NULL) { i <- match(k, args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
-code <- { f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)); if (length(f)) normalizePath(file.path(dirname(f), "..")) else normalizePath(".") }
+code <- { f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)); if (length(f)) normalizePath(file.path(dirname(f), "..", "..")) else normalizePath(".") }
 root <- normalizePath(opt("--root", "."), mustWork = TRUE)                     # the project's data root (default: here)
 source(file.path(code, "R", "load_engine.R")); suppressWarnings(load_engine(code))
 cfg <- load_config(path = opt("--config", "config/norway_nace.yml"), root = root)

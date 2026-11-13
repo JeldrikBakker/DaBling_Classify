@@ -1,8 +1,7 @@
 # app.R -- Classification Workbench: the shell (task 09 part A). Header, stepper with per-step status, status
-# card, job status bar, five screen placeholders (built in tasks 10-14) with Previous/Next, Settings, and a
-# Legacy entry that keeps the earlier Project / Enrichment / Labelling / Benchmark modules reachable so the
-# parity test and the regression gates keep running. Nothing is computed here: every action calls the engine
-# (R/gui_actions.R) and every long action goes through the ONE job manager (R/jobs.R). Start: shiny::runApp().
+# card, job status bar, the five screens (tasks 10-14) with Previous/Next, and Settings. (The task-02..08 Legacy
+# modules were removed in task 15 part B; git history is their archive.) Nothing is computed here: every action
+# calls the engine (R/) and every long action goes through the ONE job manager (R/jobs.R). Start: shiny::runApp().
 
 suppressPackageStartupMessages({library(shiny); library(DT); library(shinyjs)})
 source("R/load_engine.R")
@@ -18,8 +17,8 @@ ui <- function(request) {
     shinyjs::useShinyjs(), wb_head(),
     shiny::uiOutput("wb_header"), shiny::uiOutput("wb_stepper"), shiny::uiOutput("wb_status"), shiny::uiOutput("wb_jobbar"),
     shiny::uiOutput("wb_main"),
-    # the earlier modules live in ONE static container (shown on demand) so their inputs, logs and start-up choices survive
-    # navigation; their labels follow the interface language at page load (a reload applies a language change to them)
+    # the screen modules live in static containers (shown on demand) so their inputs and logs survive navigation;
+    # their static labels follow the interface language at page load (a reload applies a language change to them)
     shinyjs::hidden(shiny::tags$div(id = "wb_data", data_ui("data"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_setup", setup_ui("setup"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_classes", classes_ui("classes"))),
@@ -29,13 +28,6 @@ ui <- function(request) {
     shinyjs::hidden(shiny::tags$div(id = "wb_design", design_ui("design"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_results", results_ui("results"))),
     shinyjs::hidden(shiny::tags$div(id = "wb_settings", settings_ui("settings"))),
-    shinyjs::hidden(shiny::tags$section(class = "wb-screen", id = "wb_legacy",
-      shiny::tags$h1(i18n("title.legacy")), shiny::tags$p(class = "lead", i18n("legacy.note")),
-      shiny::tabsetPanel(id = "legacy_tabs",
-        shiny::tabPanel(i18n("legacy.project"), project_ui("project")),
-        shiny::tabPanel(i18n("legacy.enrich"),  enrichment_ui("enrich")),
-        shiny::tabPanel(i18n("legacy.label"),   labelling_ui("label")),
-        shiny::tabPanel(i18n("legacy.bench"),   benchmark_ui("bench"))))),
     shiny::uiOutput("wb_navbar"))
 }
 
@@ -74,7 +66,7 @@ server <- function(input, output, session) {
   })
   shiny::observeEvent(input$wb_lang, { l <- input$wb_lang
     if (l %in% I18N_LANGUAGES && !identical(l, lang())) { lang(l); user_setting_set("interface_lang", l)
-      shiny::showNotification(i18n("legacy.reload_hint", lang = l), type = "message", duration = 6) } })
+      shiny::showNotification(i18n("header.reload_hint", lang = l), type = "message", duration = 6) } })
   shiny::observe(i18n_set_lang(lang()))                  # module servers and renderUI code read the global option
 
   cur_sub <- shiny::reactive(nav$sub[[nav$screen]] %||% "")
@@ -96,7 +88,6 @@ server <- function(input, output, session) {
     wb_nav_bar_ui(nav$screen, cur_sub(), lang(), note = nt,
                   next_js = if (on_setup) "Shiny.setInputValue('wb_setup_next', Math.random(), {priority: 'event'})") })
 
-  shiny::observe(shinyjs::toggle("wb_legacy", condition = identical(nav$screen, "legacy")))
   shiny::observe(shinyjs::toggle("wb_settings", condition = identical(nav$screen, "settings")))
   shiny::observe(shinyjs::toggle("wb_data", condition = identical(nav$screen, "data") && identical(cur_sub(), "data")))
   shiny::observe(shinyjs::toggle("wb_setup", condition = identical(nav$screen, "data") && identical(cur_sub(), "setup")))
@@ -110,7 +101,7 @@ server <- function(input, output, session) {
     scr <- nav$screen
     if (scr %in% c("data", "enrich", "label", "design", "results")) NULL     # static containers above
     else if (scr %in% WB_STEPS) wb_screen_ui(scr, cur_sub(), lang())
-    else NULL    # settings and legacy: static containers above
+    else NULL    # settings: static container above
   })
 
   data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang)
@@ -123,10 +114,6 @@ server <- function(input, output, session) {
   setup_server("setup", root = root, job = job, active_cfg = active_cfg, lang = lang,
                next_trigger = shiny::reactive(input$wb_setup_next), goto = function(scr) nav$screen <- scr)
   settings_server("settings", root = root, job = job, active_cfg = active_cfg, lang = lang)
-  project_server("project", root = root, job = job, active_cfg = active_cfg)
-  enrichment_server("enrich", root = root, job = job)
-  labelling_server("label")
-  benchmark_server("bench", root = root, job = job, active_cfg = active_cfg)
 }
 
 shinyApp(ui, server)
