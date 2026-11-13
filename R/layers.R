@@ -466,8 +466,8 @@ register_layer_method <- function(id, label, spec) {
 }
 
 # the background job behind "Apply layers"
-layers_job <- function(root, cfg_path) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+layers_job <- function(root, cfg_path, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root)
   w <- layers_write_project(cfg, root, progress = function(m) job_progress(stage = m))
   cat(sprintf("layers: %s\n", paste(sprintf("%s v%s", names(w), vapply(w, function(m) as.character(m$version), "")), collapse = ", ")))

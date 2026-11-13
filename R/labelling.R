@@ -238,8 +238,8 @@ batch_from_spec <- function(cfg, root, spec) {
   batch_create(cfg, root, purpose, sel$design, sel$units, coders = unlist(s("coders", label_coders(cfg))), overlap = as.numeric(s("overlap", 0)),
                gold_share = as.numeric(s("gold_share", 0)), mode = s("mode"), by = s("by", "user"), source = src, round = s("round", NA_integer_), seed = seed)
 }
-batch_job <- function(root, cfg_path, spec) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+batch_job <- function(root, cfg_path, spec, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root); job_progress(stage = "drawing")
   b <- batch_from_spec(cfg, root, spec); m <- b$manifest
   cat(sprintf("batch %s: %s, %d units (%d records), %d assignments\n", m$id, m$purpose, m$size$units, m$size$records, m$size$assignments)); invisible(TRUE)

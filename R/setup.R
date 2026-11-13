@@ -91,7 +91,11 @@ setup_apply <- function(cfg, root = cfg$.root, fixes, params = list(), base_vers
   fixes <- intersect(SETUP_FIXES, fixes)
   if (!length(fixes)) stop("SETUP: no fix selected", call. = FALSE)
   if (all(c("groupwise", "temporal") %in% fixes)) stop("SETUP: choose either the group-wise or the temporal re-split, not both", call. = FALSE)
-  base_dir <- .setup_splits_base(cfg, root); if (!is.null(base_version) && !identical(base_version, "v1")) base_dir <- file.path(base_dir, "versions", base_version)
+  base_dir <- .setup_splits_base(cfg, root)
+  # task 15 part A (found by the screen-1 parity test): on a new project version 1 does not exist yet; it is created here by
+  # the same default path as Next (setup_lock), so "Apply selected fixes" works before the first lock
+  if (is.null(base_version) && !file.exists(file.path(base_dir, "manifest.json"))) { progress("creating version 1 (the default path)"); make_project_splits(cfg, root, out_dir = base_dir) }
+  if (!is.null(base_version) && !identical(base_version, "v1")) base_dir <- file.path(base_dir, "versions", base_version)
   progress("reading the base version")
   sp <- splits_load(cfg, dir = base_dir, train_path = proj_path(root, cfg$paths$train), test_path = proj_path(root, cfg$paths$test))
   seed <- as.integer(params$seed %||% cfg$run$seed); devf <- cfg$run$dev_fraction
@@ -223,8 +227,8 @@ setup_reproduce_canonical <- function(cfg, root = cfg$.root) {
 }
 
 # the background job for Apply selected fixes
-setup_apply_job <- function(root, cfg_path, fixes, params) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+setup_apply_job <- function(root, cfg_path, fixes, params, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root)
   r <- setup_apply(cfg, root, fixes, params, base_version = if (identical(cfg$setup$splits_version %||% "v1", "v1")) NULL else cfg$setup$splits_version,
                    progress = function(m) job_progress(stage = m))

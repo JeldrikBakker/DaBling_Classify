@@ -109,7 +109,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       params <- list(min_per_class = input$es_min %||% 200L, eval_target = input$es_target %||% c$run$subsample_target,
                      cutoff = if (nzchar(trimws(input$cutoff %||% ""))) trimws(input$cutoff) else NULL)
       tryCatch(job_run(job, root, action = i18n("setup.job", lang = L()), owner = "setup", fn = setup_apply_job,
-                       args = list(root = root, cfg_path = c$.path, fixes = st$sel, params = params)),
+                       args = list(root = root, cfg_path = c$.path, fixes = st$sel, params = params, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     seen_job <- shiny::reactiveVal("")
     shiny::observe({ if (is.null(job)) return(); job$tick

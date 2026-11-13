@@ -155,8 +155,8 @@ compound_model_for <- function(cfg, root, train_texts) {
   else m$split_table <- if (is.null(st)) "computed (none stored)" else "computed (stored model differs)"
   m
 }
-prep_job <- function(root, cfg_path, steps) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+prep_job <- function(root, cfg_path, steps, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root); r <- prep_apply_project(cfg, root, steps, progress = function(m) job_progress(stage = m))
   cat(sprintf("cleaning: %s%s\n", paste(steps, collapse = ", "), if (!is.null(r$compound)) sprintf(" | compound model: %d words from %d train documents", r$compound$words, r$compound$docs) else ""))
   invisible(TRUE)

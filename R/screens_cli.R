@@ -14,7 +14,6 @@
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
-SCREENS_CLI_DECLARES <- list(files = c("screens_cli.R"), packages = c("data.table", "jsonlite"))
 
 .scr_save <- function(cfg, root) { validate_project(cfg); p <- intake_save_config(cfg, .data_config_name(cfg), root = root); load_config(path = p, root = root) }
 
@@ -23,6 +22,10 @@ screen1_script <- function(cfg, root, fixes = character(), params = NULL) {
   health_run(cfg, root)
   if (length(fixes)) {
     params <- params %||% list(min_per_class = 200L, eval_target = cfg$run$subsample_target, cutoff = NULL)
+    # the screen saves the evaluation-sample rule as its two inputs change (setup_server's rule observer)
+    es <- cfg$setup$eval_sample
+    if (!identical(as.integer(params$min_per_class), as.integer(es$min_per_class %||% 200L)) || !identical(as.integer(params$eval_target), as.integer(es$target %||% cfg$run$subsample_target)))
+      cfg <- .scr_save(setup_set_rules(cfg, list(min_per_class = params$min_per_class, eval_target = params$eval_target)), root)
     r <- setup_apply(cfg, root, fixes, params, base_version = if (identical(cfg$setup$splits_version %||% "v1", "v1")) NULL else cfg$setup$splits_version)
     cfg$setup$splits_version <- r$name; cfg <- .scr_save(cfg, root)
   }
@@ -42,7 +45,7 @@ screen3_script <- function(cfg, root, spec, coder, label, via = "drilldown", com
   b <- batch_read(cfg, root, batch_from_spec(cfg, root, spec)$manifest$id)
   u <- coder_queue(cfg, root, b, coder)$todo$unit_id[1]
   label_write(cfg, root, b, u, coder, "coded", label = label, label_secondary = NA_TEXT, comment = comment, via = via, suggestions_shown = character(),
-              suggestion_source = NA_TEXT, chosen_rank = -1L, first_choice = NA_TEXT, duration_s = NA_real_, edited_text = NA_TEXT)
+              suggestion_source = NA_TEXT, chosen_rank = -1L, first_choice = NA_TEXT, duration_s = 0, edited_text = NA_TEXT)
   list(batch = b$manifest$id, unit = u)
 }
 
@@ -62,7 +65,7 @@ screen5_script <- function(cfg, root, design_path, run_dir, formats = "html", pr
   bun <- research_bundle(cfg, root, run_dir, report_files = rep)
   prod <- NULL
   if (!is.null(promote)) {
-    pr <- design_promote_row(cfg, root, design_load(design_path), as.integer(promote$row), promote$reason)
+    pr <- design_promote_row(cfg, root, design_path, as.integer(promote$row), promote$reason)
     prod <- export_production(cfg, root, pr$run_dir); owd <- setwd(dirname(prod)); on.exit(setwd(owd)); utils::zip(paste0(prod, ".zip"), basename(prod), flags = "-qr9X")
   }
   list(report = rep, bundle = bun, production = prod)
@@ -77,7 +80,7 @@ SCREENS_SCRIPT_NOTE  <- "pipeline test: label copied from the data's truth by th
 screens_copy_project <- function(cfg_file, root, to = tempfile("e2e")) {
   cfg <- load_config(path = cfg_file, root = root); dir.create(file.path(to, "config"), recursive = TRUE)
   ins <- unique(c(vapply(intake_files(cfg), function(f) f$path %||% "", ""), unlist(cfg$paths[c("train", "test", "class_enrich", "klass_notes")])))
-  ins <- ins[nzchar(ins) & file.exists(proj_path(root, ins))]
+  ins <- ins[nzchar(ins)]; ins <- ins[vapply(ins, function(f) file.exists(proj_path(root, f)), TRUE)]
   for (f in ins) { d <- file.path(to, f); dir.create(dirname(d), recursive = TRUE, showWarnings = FALSE); file.copy(proj_path(root, f), d) }
   y <- yaml::read_yaml(cfg_file); y$labels$coders <- unique(c(unlist(y$labels$coders), SCREENS_SCRIPT_CODER)); y$setup <- NULL
   p <- file.path(to, "config", basename(cfg_file)); yaml::write_yaml(y, p)
@@ -98,7 +101,7 @@ screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = 
     spec <- list(purpose = "audit", design = "stratified", source = src, size = 40L, min_per_class = 1L, pps = TRUE, coders = SCREENS_SCRIPT_CODER, overlap = 0, gold_share = 0, by = SCREENS_SCRIPT_CODER)
     b <- batch_read(cfg, r, batch_from_spec(cfg, r, spec)$manifest$id); truth <- screens_unit_truth(cfg, r, b)
     for (u in coder_queue(cfg, r, b, SCREENS_SCRIPT_CODER)$todo$unit_id)
-      label_write(cfg, r, b, u, SCREENS_SCRIPT_CODER, "coded", label = truth[[u]], comment = SCREENS_SCRIPT_NOTE, via = "drilldown", suggestions_shown = character(), duration_s = NA_real_)
+      label_write(cfg, r, b, u, SCREENS_SCRIPT_CODER, "coded", label = truth[[u]], comment = SCREENS_SCRIPT_NOTE, via = "drilldown", suggestions_shown = character(), duration_s = 0)
     n <- nrow(labels_read(cfg, r, batch = b$manifest$id)); log("screen 3: audit batch %s (%d units) from %s; %d labels by the script coder (%s)", b$manifest$id, nrow(b$units), basename(src), n, SCREENS_SCRIPT_NOTE)
     list(batch = b$manifest$id, labels = n, source = src) })
   s4 <- step(4L, { x <- screen4_script(cfg, r, "e2e", "majority\nlogreg", sample_n = sample_n); log("screen 4: design run on dev %s", x$run_dir); x })
@@ -109,8 +112,8 @@ screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = 
 # the truth of a batch's units (most frequent label of the unit's records, ties by code), for the script coder only
 screens_unit_truth <- function(cfg, root, b) {
   rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test)); m <- as.data.table(arrow::read_parquet(file.path(units_project_dir(cfg, root), "members_test.parquet")))
-  idc <- cfg$data$id_col; lab <- cfg$data$label_col; d <- data.table(id = as.character(rec[[idc]]), code = as.character(rec[[lab]]))
-  d[, unit_id := m$unit_id[match(id, as.character(m[[idc]] %||% m$orgnr))]]
+  d <- data.table(id = as.character(rec$orgnr), code = as.character(rec[[cfg$data$label_col]]))     # proj_read_records names the id column orgnr
+  d[, unit_id := m$unit_id[match(id, as.character(m$orgnr))]]
   t <- d[unit_id %in% b$units$unit_id, .N, by = .(unit_id, code)][order(unit_id, -N, code)][, .SD[1], by = unit_id]
   stats::setNames(as.list(t$code), t$unit_id)
 }

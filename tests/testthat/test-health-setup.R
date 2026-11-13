@@ -25,8 +25,9 @@ test_that("the health check writes flags with consequences, belongs to its data,
 })
 
 test_that("group-wise re-split: no normalised text in two sets; a new sealed version; version 1 untouched; a run works on it", {
-  p <- fx(); expect_error(setup_apply(p$cfg, p$root, "groupwise"), "too few distinct texts")
-  diversify(p); v1 <- tree_hash(file.path(p$root, "splits"))
+  q <- fx(); for (f in c("train.parquet", "test.parquet")) { d <- as.data.table(read_parquet(file.path(q$root, f))); d[, company_activity := div2]; write_parquet(d, file.path(q$root, f)) }
+  expect_error(setup_apply(q$cfg, q$root, "groupwise"), "too few distinct texts")       # fixture v2 has enough distinct texts: collapse them to force the refusal
+  p <- fx(); n_test <- nrow(read_parquet(file.path(p$root, "test.parquet"))); diversify(p); v1 <- tree_hash(file.path(p$root, "splits"))
   r <- setup_apply(p$cfg, p$root, "groupwise")
   expect_identical(tree_hash(file.path(p$root, "splits")), v1)
   m <- r$manifest; expect_identical(m$layout, "pooled"); expect_equal(m$counts$train + m$counts$dev + m$counts$test, 601)
@@ -34,7 +35,7 @@ test_that("group-wise re-split: no normalised text in two sets; a new sealed ver
   tr <- c(read_parquet(file.path(r$dir, "train_ids.parquet"))$orgnr, read_parquet(file.path(r$dir, "dev_ids.parquet"))$orgnr)
   te <- read_parquet(file.path(r$dir, "test_ids.parquet"))$orgnr
   expect_length(intersect(P[orgnr %in% tr & blank == FALSE, key], P[orgnr %in% te & blank == FALSE, key]), 0L)
-  expect_true(file.exists(file.path(r$dir, "diff.json"))); expect_equal(r$diff$sets$base$test, 189)
+  expect_true(file.exists(file.path(r$dir, "diff.json"))); expect_equal(r$diff$sets$base$test, n_test)
   expect_error(setup_apply(p$cfg, p$root, "groupwise", name = r$name), "never overwritten")
   run <- run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE, splits_version = r$name)
   expect_true(file.exists(file.path(run$run_dir, "summary.json")))
@@ -45,11 +46,11 @@ test_that("group-wise re-split: no normalised text in two sets; a new sealed ver
 })
 
 test_that("inconsistent texts leave test; the evaluation sample keeps a minimum per class with weights to the population", {
-  p <- fx(); r <- setup_apply(p$cfg, p$root, c("inconsistent", "eval_sample"), list(min_per_class = 15L, eval_target = 60L))
+  p <- fx(); n_test <- nrow(read_parquet(file.path(p$root, "test.parquet"))); r <- setup_apply(p$cfg, p$root, c("inconsistent", "eval_sample"), list(min_per_class = 15L, eval_target = 60L))
   P <- .setup_pool(p$cfg, p$root); tr <- P[orgnr %in% c(read_parquet(file.path(r$dir, "train_ids.parquet"))$orgnr, read_parquet(file.path(r$dir, "dev_ids.parquet"))$orgnr)]
   amb <- tr[blank == FALSE, uniqueN(div2), by = key][V1 > 1L, key]
   te <- P[orgnr %in% read_parquet(file.path(r$dir, "test_ids.parquet"))$orgnr]
-  expect_false(any(te$key %in% amb)); expect_equal(r$manifest$info$inconsistent_excluded, 189 - nrow(te))
+  expect_false(any(te$key %in% amb)); expect_equal(r$manifest$info$inconsistent_excluded, n_test - nrow(te)); expect_gt(r$manifest$info$inconsistent_excluded, 0)
   sub <- as.data.table(read_parquet(file.path(r$dir, "eval_subsample.parquet")))
   pop <- te[!div2 %in% "00", .N, by = div2]; got <- sub[, .N, by = div2]
   chk <- merge(pop, got, by = "div2", suffixes = c("_pop", "_sub")); expect_true(all(chk$N_sub >= pmin(chk$N_pop, 15L)))

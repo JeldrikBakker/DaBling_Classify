@@ -311,7 +311,7 @@ intake_check_columns <- function(cfg, root = cfg$.root) {
   d <- cfg$data; need <- unique(unlist(c(d$id_col, d$text_roles, d$label_col, d$time_col, d$language_col, d$split_col,
                                          lapply(d$covariates %||% list(), function(v) v$col))))
   rbindlist(lapply(intake_files(cfg), function(f) {
-    cols <- src_with(f, src_columns, root); miss <- setdiff(need, cols)
+    cols <- src_with(f, src_columns, root); miss <- setdiff(if (identical(f$role, "unlabelled")) setdiff(need, d$label_col) else need, cols)   # an unlabelled file has no label column (task 15 part A)
     data.table(file = .intake_label(f), role = f$role, missing = paste(miss, collapse = ", "), ok = !length(miss)) }))
 }
 

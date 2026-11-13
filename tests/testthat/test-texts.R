@@ -83,7 +83,8 @@ test_that("synthetic examples (fake LLM, offline): one call per class, cached; l
   g2 <- synth_generate(cfg, p$root, desc, n = 3L, cache_dir = file.path(p$root, "cache"), chat = fake); expect_equal(g2$cost$calls, 0L); expect_equal(calls, nrow(desc))
   dd <- synth_dedup(cfg, p$root, g$examples)
   expect_equal(dd$counts$leakage_train, nrow(desc))                    # the train text, per class
-  expect_equal(dd$counts$leakage_test, 2L * nrow(desc))                 # the test-only text and the train text (every fixture train text also occurs in test)
+  te2 <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))                 # fixture v2: a train text is not always in test
+  expect_equal(dd$counts$leakage_test, (1L + { nk <- function(x) proj_normalise_text(x, proj_text_locale(cfg)); nk(tr$company_activity[1]) %in% nk(c(te2$company_activity, te2$company_purpose)) }) * nrow(desc))   # the test-only text (+ the train text if test has it)
   expect_equal(dd$counts$kept, nrow(desc)); expect_false(any(grepl("sykkelreparasjon", dd$kept$text)))
   x <- synth_layer(cfg, g, dd); expect_false(x$review$usable)
   w <- layers_write_project(cfg, p$root, ct = ct, extra = list(synthetic = x)); expect_identical(w$synthetic$review$status, "pending")

@@ -266,7 +266,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     # ---- data health: the check runs as the one background job; the page re-reads its result when the job ends ----
     shiny::observeEvent(input$health_run, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
       tryCatch(job_run(job, root, action = i18n("health.job", lang = L()), owner = "health", fn = health_job,
-                       args = list(root = root, cfg_path = c$.path)),
+                       args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
 
     list(saved = shiny::reactive(st$saved))

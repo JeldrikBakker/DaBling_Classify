@@ -137,10 +137,10 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$llm_estimate, tryCatch({ c <- cfg(); bt <- batch_read(c, root, qsel()); pc <- llm_resolve(llm_effective_cfg(c))
       st$estimate <- llm_rater_estimate(c, llm_rater_plan(c, root, bt, pc), as.integer(c$labels$llm_rater_max_calls %||% 50L), pc) }, error = fail))
     shiny::observeEvent(input$llm_run, { c <- cfg(); if (is.null(job)) return(tryCatch({ llm_rater_run(llm_effective_cfg(c), root, batch_read(c, root, qsel()), as.integer(c$labels$llm_rater_max_calls %||% 50L), by = user()); st$tick <- st$tick + 1L; st$estimate <- NULL }, error = fail))
-      tryCatch(job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches", fn = llm_rater_job, args = list(root = root, cfg_path = c$.path, batch_id = qsel(), max_calls = as.integer(c$labels$llm_rater_max_calls %||% 50L))),
+      tryCatch(job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches", fn = llm_rater_job, args = list(root = root, cfg_path = c$.path, batch_id = qsel(), max_calls = as.integer(c$labels$llm_rater_max_calls %||% 50L), engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")); st$estimate <- NULL })
     shiny::observeEvent(input$build_ref, { c <- cfg(); if (is.null(job)) return(tryCatch({ reference_index_build(c, root); st$tick <- st$tick + 1L }, error = fail))
-      tryCatch(job_run(job, root, action = i18n("batches.q_build_ref", lang = L()), owner = "batches", fn = reference_index_job, args = list(root = root, cfg_path = c$.path)),
+      tryCatch(job_run(job, root, action = i18n("batches.q_build_ref", lang = L()), owner = "batches", fn = reference_index_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
 
     output$form <- shiny::renderUI({
@@ -211,7 +211,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
                      components = Filter(function(x) x$share > 0, lapply(c("uncertainty", "disagreement", "llm_disagreement", "rare", "random"), function(k) list(kind = k, share = as.numeric(input[[paste0("share_", k)]] %||% 0))))),
         gold = list(audit_id = input$audit_id), `synthetic-review` = list(version = input$version)))
       if (is.null(job)) return(tryCatch({ batch_from_spec(c, root, spec); st$tick <- st$tick + 1L; st$new <- FALSE }, error = fail))
-      tryCatch(job_run(job, root, action = i18n("batches.create_job", lang = L()), owner = "batches", fn = batch_job, args = list(root = root, cfg_path = c$.path, spec = spec)),
+      tryCatch(job_run(job, root, action = i18n("batches.create_job", lang = L()), owner = "batches", fn = batch_job, args = list(root = root, cfg_path = c$.path, spec = spec, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"))
       st$new <- FALSE })
   })

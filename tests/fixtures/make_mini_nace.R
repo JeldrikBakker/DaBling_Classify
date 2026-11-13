@@ -9,6 +9,7 @@
 #     train (phrases 13-14 do), and the 8 deliberate verbatim cross-split duplicates of v1 are kept;
 #   - texts repeat within a split (text units with weight > 1 still exist);
 #   - one class with no words: division "99" has no title that survives tokenisation ("-" in nb, NA in en);
+#   - one text carried by two divisions in train (a label distribution) and by three test records;
 #   - one test text with no known words ("Zyxqv blorftande kvempel.");
 #   - an unlabelled population (mini_nace_population.parquet: orgnr, the two text columns, no label), for the intake
 #     role "unlabelled" (the coding / audit-from-population path is task 15 part A2).
@@ -54,6 +55,10 @@ rows[, orgnr := sprintf("F%05d", .I)]
 # explicit verbatim cross-split duplicates (v1 kept): the seen/unseen flag has known TRUE cases
 train_idx <- which(rows$split == "train")[1:8]; test_idx <- which(rows$split == "test")[1:8]
 rows[test_idx, company_activity := rows$company_activity[train_idx]]
+# texts with a label distribution (v2 rule 2; the health check's "inconsistent" flag): one division-01 phrase also carried
+# by 5 train records of division 68, and by 3 test records of division 01
+amb <- phrases[["01"]][1]; rows[which(rows$split == "train" & rows$div2 == "68")[1:5], company_activity := amb]
+rows[which(rows$split == "test" & rows$div2 == "01")[10:12], company_activity := amb]
 # one test text with no known words (in no class text and no train text)
 nk <- which(rows$split == "test" & rows$div2 == "47")[5]; rows[nk, `:=`(company_activity = "Zyxqv blorftande kvempel.", company_purpose = "")]
 # one English title deliberately missing (mirrors the real "00.00" case); with nb "-" division 99 has no title words

@@ -222,8 +222,8 @@ reference_index_load <- function(cfg, root) {
   if (!identical(digest::digest(file = p$rds, algo = "sha256"), meta$sha256)) return(list(ix = NULL, status = "changed", meta = meta))
   ix <- readRDS(p$rds); ix$tok <- .stem_tok(cfg); list(ix = ix, status = "ok", meta = meta)
 }
-reference_index_job <- function(root, cfg_path) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+reference_index_job <- function(root, cfg_path, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root); job_progress(stage = "reference index")
   m <- reference_index_build(cfg, root); cat(sprintf("reference index: %d train units, %d terms, %.1f s\n", m$units, m$vocabulary, m$seconds)); invisible(TRUE)
 }

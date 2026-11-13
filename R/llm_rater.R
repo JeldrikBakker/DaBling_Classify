@@ -138,8 +138,8 @@ llm_rater_run <- function(cfg, root, batch, max_calls = 50L, pcfg = llm_resolve(
   jsonlite::write_json(cost, file.path(d, sprintf("%s__%s__%s.json", batch$manifest$id, .coder_file(rater), format(Sys.time(), "%Y%m%d_%H%M%S"))), auto_unbox = TRUE, pretty = TRUE)
   list(cost = cost, invalid = rbindlist(bad), skipped = skipped)
 }
-llm_rater_job <- function(root, cfg_path, batch_id, max_calls = 50L) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+llm_rater_job <- function(root, cfg_path, batch_id, max_calls = 50L, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root); job_progress(stage = "LLM rater")
   r <- llm_rater_run(cfg, root, batch_read(cfg, root, batch_id), max_calls); k <- r$cost
   cat(sprintf("LLM rater %s on %s: %d calls, %d cached, %d labels, %d invalid, %d not rated (budget), %d + %d tokens\n", k$rater, k$batch, k$calls, k$cache_hits,

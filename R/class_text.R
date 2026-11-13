@@ -10,6 +10,10 @@ suppressMessages({library(arrow); library(data.table)})
 build_class_text <- function(cfg,
                              train_path = file.path(cfg$.root, cfg$paths$train),
                              out_path   = file.path(cfg$.root, "data/processed/class_text.parquet")) {
+  # task 15 part A (esco_none end to end): a project without a classification refuses here with the reason, instead of
+  # failing inside proj_target on a missing code column
+  if (identical(proj_classification_source(cfg), "none"))
+    stop("CLASS TEXT: this project has no classification (classification.source: none); class texts and class-text layers need the classes' codes and titles -- define the classification on screen 1 (title columns in the data, a file or an API snapshot)", call. = FALSE)
   vars     <- proj_class_variants(cfg)                          # list of {key, title_col}
   keys     <- vapply(vars, `[[`, "", "key")
   tcol     <- setNames(vapply(vars, `[[`, "", "title_col"), keys)

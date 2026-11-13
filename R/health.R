@@ -159,8 +159,8 @@ health_read <- function(cfg, root = cfg$.root) {
 health_open_flags <- function(h) if (is.null(h)) NA_integer_ else sum(vapply(h$flags, function(f) f$level %in% c("red", "amber"), logical(1)))
 
 # the background job (callr child through the job manager)
-health_job <- function(root, cfg_path) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+health_job <- function(root, cfg_path, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root)
   h <- health_run(cfg, root, progress = function(msg, f = NULL) job_progress(stage = msg, progress = f))
   cat(sprintf("health check: %d flags (%d red, %d amber)\n", length(h$flags),

@@ -83,10 +83,10 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       m <- if ("compound_split" %in% st$steps) prep_load_compound(c, root) %||% stop(i18n("texts.apply_first", lang = L()), call. = FALSE) else NULL
       st$preview <- prep_preview(c, st$steps, sample_texts(), m) }, error = fail) })
     shiny::observeEvent(input$apply_clean, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
-      tryCatch(job_run(job, root, action = i18n("texts.apply_job", lang = L()), owner = "texts", fn = prep_job, args = list(root = root, cfg_path = c$.path, steps = st$steps)),
+      tryCatch(job_run(job, root, action = i18n("texts.apply_job", lang = L()), owner = "texts", fn = prep_job, args = list(root = root, cfg_path = c$.path, steps = st$steps, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     shiny::observeEvent(input$apply_text, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
-      tryCatch(job_run(job, root, action = i18n("texts.apply_text_job", lang = L()), owner = "texts", fn = text_layers_job, args = list(root = root, cfg_path = c$.path)),
+      tryCatch(job_run(job, root, action = i18n("texts.apply_text_job", lang = L()), owner = "texts", fn = text_layers_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     shiny::observeEvent(input$open, st$open <- input$open$i)
     shiny::observeEvent(input$mark_seen, { c <- cfg(); o <- st$open; m <- stored()[[o]]; if (is.null(m)) return()

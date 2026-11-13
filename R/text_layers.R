@@ -104,8 +104,8 @@ text_layers_write <- function(cfg, root, progress = function(m) invisible()) {
     jsonlite::write_json(m, file.path(d, "manifest.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA); out[[id]] <- m }
   out
 }
-text_layers_job <- function(root, cfg_path) {
-  setwd(root); source(file.path(root, "R", "load_engine.R")); load_engine(root)
+text_layers_job <- function(root, cfg_path, engine_root = root) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- load_config(path = cfg_path, root = root); w <- text_layers_write(cfg, root, progress = function(m) job_progress(stage = m))
   cat(sprintf("text layers: %s\n", paste(sprintf("%s v%s", names(w), vapply(w, function(m) as.character(m$version), "")), collapse = ", "))); invisible(TRUE)
 }

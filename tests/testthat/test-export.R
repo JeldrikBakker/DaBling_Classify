@@ -46,7 +46,8 @@ test_that("the multi-project block: scaled performance, ranks, Friedman, the Nem
   expect_equal(mp$N, 2L); expect_equal(mp$k, 3L); expect_equal(mp$cd, 2.343 * sqrt(3 * 4 / (6 * 2)))               # q_0.05(k = 3) sqrt(k (k + 1) / (6 N))
   expect_match(mp$warning, "little power"); expect_setequal(mp$projects$evidence, c("benchmark", "smoke test"))
   per <- mp$per; for (pj in unique(per$project)) { x <- per[project == pj]
-    expect_equal(x[canonical == design_parse_row("majority")$canonical]$scaled, 0); expect_equal(max(x$scaled), 1); expect_equal(sort(x$rank), c(1, 2, 3)) }
+    expect_equal(x[canonical == design_parse_row("majority")$canonical]$scaled, 0); expect_equal(max(x$scaled), 1)
+    expect_equal(sum(x$rank), 6); expect_true(all(x$rank >= 1 & x$rank <= 3)) }      # average ranks (ties allowed: fixture v2, task 15 part A)
   expect_equal(mp$average$mean_rank, sort(mp$average$mean_rank))
   expect_null(results_multiproject(list(P$cfg), P$root, "mp"))                                                  # one project: no block
 })
