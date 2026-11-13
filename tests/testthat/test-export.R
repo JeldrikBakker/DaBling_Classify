@@ -60,6 +60,15 @@ test_that("the design report renders (HTML) from the script's function; its figu
   rep <- as.data.table(jsonlite::read_json(fj, simplifyVector = TRUE)); gui <- results_table(P$cfg, P$root, RUN$dir, compute = FALSE)
   for (k in c("top1", "top1_lo", "top1_hi", "top10", "coverage95", "macro_f1", "test_top1")) expect_equal(rep[[k]], gui[[k]], tolerance = 1e-12, info = k)
   expect_match(h, "validated: 1 promoted row"); expect_match(h, "validated (promoted", fixed = TRUE); expect_match(h, "Error framework"); expect_match(h, "Sign-off")
+  expect_false(grepl('href="[^"]*\\.(pdf|docx)"', h))                    # HTML only: no "Other formats" links to files that were not made
+})
+
+test_that("the HTML's 'Other formats' links point at the PDF and Word files next to it (task 15 part B)", {
+  skip_if(!nzchar(Sys.which("quarto")), "Quarto CLI not installed")
+  out <- tempfile("rep"); f <- render_design_report(P$cfg, P$root, RUN$dir, formats = c("html", "pdf", "docx"), out_dir = out)
+  h <- paste(readLines(f[1], warn = FALSE), collapse = "\n")
+  hrefs <- sub('^href="(.*)"$', "\\1", regmatches(h, gregexpr('href="[^"]*\\.(pdf|docx)"', h))[[1]])
+  expect_setequal(hrefs, basename(f[2:3])); expect_true(all(file.exists(file.path(out, hrefs))))
 })
 
 test_that("the screen: Make report and Export run as the one background job and list their output", {

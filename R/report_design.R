@@ -83,14 +83,22 @@ render_design_report <- function(cfg, root, run_dir, rows = NULL, formats = c("h
   if (!nzchar(Sys.which("quarto")) && is.null(tryCatch(quarto::quarto_path(), error = function(e) NULL))) stop("REPORT: the Quarto CLI is not installed", call. = FALSE)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   cp <- if (!is.null(cfg$.path)) { p <- cfg$.path; if (!file.exists(p)) p <- file.path(root, p); normalizePath(p) } else { f <- tempfile(fileext = ".rds"); saveRDS(cfg, f); f }
-  er <- get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root); src <- file.path(er, "reports", "design_report.qmd"); tmp <- tempfile("report"); dir.create(tmp); file.copy(src, tmp); qmd <- file.path(tmp, basename(src))
+  er <- get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root); src <- file.path(er, "reports", "design_report.qmd")
   base <- sprintf("%s_%s_%s", cfg$project$name %||% "project", basename(dirname(run_dir)), basename(run_dir)); out <- character()
+  # the copy carries the OUTPUT name, so the HTML's "Other formats" links (Quarto names them after the source) point at the
+  # files that land next to it in out_dir; the links list only the formats rendered in this call (task 15 part B)
+  tmp <- tempfile("report"); dir.create(tmp); qmd <- file.path(tmp, paste0(base, ".qmd")); file.copy(src, qmd)
+  others <- unname(c(pdf = "typst", docx = "docx")[intersect(c("pdf", "docx"), formats)])
+  links <- if (length(others)) others else FALSE
   old <- Sys.getenv("R_LIBS"); Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)); on.exit(Sys.setenv(R_LIBS = old), add = TRUE)
+  run_dir <- normalizePath(run_dir); root <- normalizePath(root); out_dir <- normalizePath(out_dir); er <- normalizePath(er)   # absolute before the cd
+  if (!is.null(figures_out)) figures_out <- normalizePath(figures_out, mustWork = FALSE)
+  owd <- setwd(tmp); on.exit(setwd(owd), add = TRUE)       # Quarto resolves the Typst output link against the working directory
   for (fm in formats) { qf <- switch(fm, html = "html", pdf = "typst", docx = "docx", stop("REPORT: format is html, pdf or docx", call. = FALSE)); ext <- if (fm == "pdf") "pdf" else fm
-    quarto::quarto_render(qmd, output_format = qf, quiet = quiet,
+    quarto::quarto_render(qmd, output_format = qf, quiet = quiet, metadata = if (fm == "html") list(`format-links` = links) else NULL,
                           execute_params = list(config = cp, run = normalizePath(run_dir), rows = if (is.null(rows)) NULL else as.list(as.integer(rows)), root = normalizePath(root), engine = normalizePath(er),
                                                 figures_out = if (identical(fm, formats[1])) figures_out else NULL))
-    f <- file.path(tmp, paste0(sub("\\.qmd$", "", basename(src)), ".", ext)); if (!file.exists(f)) stop("REPORT: Quarto produced no ", ext, call. = FALSE)
+    f <- file.path(tmp, paste0(base, ".", ext)); if (!file.exists(f)) stop("REPORT: Quarto produced no ", ext, call. = FALSE)
     dest <- file.path(out_dir, paste0(base, ".", ext)); file.copy(f, dest, overwrite = TRUE); out <- c(out, dest) }
   out
 }
