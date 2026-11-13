@@ -45,6 +45,9 @@ test_that("composed rows (stack; prior_adjust) export: the dev-fitted parts appl
     m <- readRDS(file.path(r$out, "artefacts", "model.rds")); expect_null(m$ctx$docs); expect_null(m$ctx$cfg$.tuning); expect_equal(sum(nzchar(m$ctx$core$text)), 0L)
     rb <- design_parse_row(jsonlite::read_json(file.path(pr$run_dir, "promotion.json"))$text); ids <- unique(unlist(lapply(rb$stages, function(s) vapply(s$branches, `[[`, "", "id"))))
     expect_false(any(names(r$cl$unreachable) %in% unlist(lapply(ids, function(b) DESIGN_BLOCKS[[b]]$declares$files))))   # only other blocks' branches
+    # after the executor split (task 15 part B) only two entries remain, both outside these rows' paths: the scorer's layer
+    # branch (cosine over layers; the row has none) and prior_adjust's macro-F1 tuning (the export applies a fixed alpha)
+    expect_true(all(sub(" \\(called by.*$", "", r$cl$unreachable) %in% c("register_layer_method", ".macro_f1_vec")), info = paste(r$cl$unreachable, collapse = "; "))
     expect_true(file.exists(file.path(r$out, "artefacts", "ft_model.bin"))) }
 })
 

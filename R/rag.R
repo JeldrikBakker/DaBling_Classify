@@ -15,7 +15,7 @@
 #   cost       : the estimate before any call (3 characters per token + 60 output tokens, the rater's rule); the
 #                design's LLM budget is checked before every call (design_llm_guard); the cache cache/llm is read first
 #                (a rerun makes 0 calls); per call: model, fingerprint, tokens, seconds, from cache, status.
-# No side effects at source time.
+# No side effects at source time beyond registering the RAG step with the executor (design_step_register).
 
 suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
@@ -163,3 +163,64 @@ rag_cost <- function(res, pcfg, est) {
        fingerprints = fingerprint_summary(res$fingerprint), fingerprints_fresh = fingerprint_summary(fr$fingerprint), aborted = attr(res, "aborted"),
        estimate = est, contamination = RAG_CONTAMINATION)
 }
+
+# ---- the RAG step (part C; moved here from R/design_exec.R in task 15 part B) ----------------------------------------------------
+# Which documents reach the LLM: all (RAG first, or a shortlist edge (top k)), or the routed ones of a cascade (< t /
+# not found). Candidates = the previous step's top k (default 10) + the example classes (rag_plan). The headline
+# prediction: the chosen code at rank 1 with its token probability (1 when the logprobs are missing; counted), then the
+# other candidates in the previous step's order with vanishing scores (top-k = the shortlist's recall); "none" and every
+# failure = no prediction. The fallback prediction keeps the previous step's prediction where RAG gave none.
+design_rag_step <- function(b, cur, ctx, ids) {
+  cd <- b$cond; k <- if (identical(cd$type, "top")) cd$k else RAG_K
+  if (is.null(cur)) { route <- ids; topk <- NULL; role <- "rag (first step)"; kept <- NULL }
+  else { t1 <- .top1(cur, ids)
+    route <- if (is.null(cd) || identical(cd$type, "top")) ids else if (identical(cd$type, "below")) t1$doc_id[is.na(t1$code) | t1$score < cd$t] else t1$doc_id[is.na(t1$code)]
+    tk <- cur[doc_id %in% route & !is.na(code) & rank <= k][order(doc_id, rank)]; topk <- split(tk$code, tk$doc_id)
+    role <- if (is.null(cd) || identical(cd$type, "top")) sprintf("rag (top %d)", k) else sprintf("cascade rag (%s)", if (identical(cd$type, "below")) paste("<", cd$t) else "not found")
+    kept <- if (!is.null(cd) && !identical(cd$type, "top")) 1 - length(route) / length(ids) else NULL }
+  pcfg <- ctx$pcfg %||% llm_resolve(ctx$cfg); cdir <- ctx$llm_cache_dir %||% .rater_cache_dir()
+  plan <- rag_plan(ctx, ctx$docs[doc_id %in% route][order(match(doc_id, route))], topk, pcfg, cache_dir = cdir); est <- rag_estimate(plan, pcfg)
+  if (is.function(ctx$on_rag_estimate)) ctx$on_rag_estimate(est, plan)
+  # all or nothing (C3c): a step that needs more fresh calls than the budget leaves makes no call at all
+  if (isTRUE(ctx$rag_all_or_nothing) && !is.null(ctx$llm_guard)) { left <- ctx$llm_budget_calls - ctx$llm_guard$used()[["calls"]]
+    if (est$calls > left) stop(sprintf("LLM BUDGET (all or nothing): this RAG step needs %d fresh calls, the budget leaves %d -- no call made", est$calls, left), call. = FALSE) }
+  res <- rag_run(ctx, plan, pcfg, chat = ctx$chat, guard = ctx$llm_guard, cache_dir = cdir)
+  coded <- res[outcome == "coded"]
+  rest <- rbindlist(lapply(seq_len(nrow(coded)), function(j) { d <- coded$doc_id[j]; ord <- topk[[d]] %||% plan$cands[[match(d, plan$doc_id)]]
+    o <- setdiff(unique(c(ord, plan$cands[[match(d, plan$doc_id)]])), coded$code[j]); if (!length(o)) return(NULL)
+    data.table(doc_id = d, code = o, score = 1e-6 * rev(seq_along(o)) / length(o), rank = seq_along(o) + 1L) }), fill = TRUE)
+  if (!nrow(rest)) rest <- data.table(doc_id = character(), code = character(), score = numeric(), rank = integer())
+  sc_col <- c(prob = "conf", margin = "margin", self = "self_conf")[[ctx$rag_score %||% RAG_DEFAULT_SCORE]]          # C3: which score is the confidence signal
+  sv <- coded[[sc_col]]
+  pr <- rbind(coded[, .(doc_id, code, score = ifelse(is.na(sv), 1, sv), rank = 1L)], rest,
+              data.table(doc_id = res[outcome != "coded"]$doc_id, code = NA_character_, score = 0, rank = 1L))
+  base <- if (is.null(cur)) NULL else cur[!doc_id %in% route]
+  head <- rbind(base, pr)[order(match(doc_id, ids), rank)]
+  fb_ids <- res[outcome != "coded"]$doc_id
+  fallback <- if (is.null(cur)) head else rbind(head[!doc_id %in% fb_ids], cur[doc_id %in% fb_ids])[order(match(doc_id, ids), rank)]
+  rec <- if (!is.null(ctx$truth) && nrow(plan)) { y <- ctx$truth$true_code[match(plan$doc_id, ctx$truth$doc_id)]; mean(mapply(function(c, t) t %in% c, plan$cands, y)) } else NA_real_
+  cost <- rag_cost(res, pcfg, est)
+  if (!is.null(ctx$truth) && nrow(res)) res[, `:=`(true_code = ctx$truth$true_code[match(doc_id, ctx$truth$doc_id)])][, correct := !is.na(code) & code == true_code]
+  if (nrow(res)) res[, candidates := vapply(plan$cands[match(doc_id, plan$doc_id)], paste, "", collapse = ";")]      # the prompt is fixed by the candidate set (+ examples)
+  list(pred = head, fallback = fallback, route = route, role = role, kept_share = kept,
+       notes = list(cost = cost, candidate_recall = rec, candidates_mean = mean(lengths(plan$cands)), examples_mean = mean(plan$n_examples),
+                    cand_source = as.list(table(plan$cand_source)), outcomes = as.list(table(res$outcome)), per_call = res, reference_set = rag_reference_index(ctx)$set,
+                    prompt = RAG_PROMPT, score = ctx$rag_score %||% RAG_DEFAULT_SCORE, contamination = RAG_CONTAMINATION, policy = ctx$cfg$policy$information %||% NA_character_))
+}
+
+# ---- the RAG step of a design row (E = the row's state; the executor's code before the split, task 15 part B) --------------------
+.design_step_rag <- function(b, i, E) {
+  ids <- E$ids; ctx <- E$ctx; cur <- E$cur
+  # part D rule: a RAG row stores the previous step's predictions in its run folder; a rerun of that folder reads them
+  # (so the shortlist, the prompts and the cache hits are identical)
+  if (!is.null(ctx$row_dir) && !is.null(cur)) { pf <- file.path(ctx$row_dir, sprintf("previous_step_s%02d.parquet", i))
+    if (file.exists(pf) && !isFALSE(ctx$reuse_previous)) { cur <- as.data.table(arrow::read_parquet(pf)); E$notes$previous_step <- list(file = basename(pf), reused = TRUE) }
+    else { arrow::write_parquet(cur[, .(doc_id, code, score, rank)], pf); E$notes$previous_step <- list(file = basename(pf), reused = FALSE) } }
+  rg <- design_rag_step(b, cur, ctx, ids)
+  E$cur <- rg$pred; E$fallback <- rg$fallback; E$notes$rag <- rg$notes
+  E$stages[[length(E$stages) + 1L]] <- data.table(stage = i, block = "rag", method = paste0("llm:", rg$notes$cost$model), role = rg$role, docs = length(rg$route),
+                                                  share = length(rg$route) / length(ids), accuracy = E$acc_of(E$cur, rg$route), candidate_recall = rg$notes$candidate_recall,
+                                                  fit_s = 0, predict_s = rg$notes$cost$seconds); E$own(ids %in% rg$route)
+  invisible(NULL)
+}
+design_step_register("rag", .design_step_rag)

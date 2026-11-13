@@ -68,20 +68,20 @@ DESIGN_BLOCKS <- list(
                                          packages = c("httr2", "jsonlite", "digest", "text2vec", "Matrix", "data.table")),
                          note = "LLM chooses among the previous step's top k + the example classes (classify_rag_v1.1); examples from the train core; confidence = token probability; calibrated on dev; production policy"),
   # combiners (fitted on dev or out-of-fold, never on test)
-  vote            = .blk("combiner", c("vote", "voting"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "top-1 votes; ties by RRF"),
-  rrf             = .blk("combiner", c("RRF", "rrf", "reciprocal rank fusion"), part = "13B", declares = list(files = "design_exec.R", packages = "data.table"), note = "k = 60"),
+  vote            = .blk("combiner", c("vote", "voting"), part = "13B", declares = list(files = c("design_exec.R", "design_exec_comb.R"), packages = "data.table"), note = "top-1 votes; ties by RRF"),
+  rrf             = .blk("combiner", c("RRF", "rrf", "reciprocal rank fusion"), part = "13B", declares = list(files = c("design_exec.R", "design_exec_comb.R"), packages = "data.table"), note = "k = 60"),
   stack           = .blk("combiner", c("stack", "stacking"), learns = "dev", part = "13B",
-                         declares = list(files = "design_exec.R", packages = c("data.table", "LiblineaR")), note = "pointwise logistic model on the members' scores and ranks; cross-fitted in K folds within dev; no tuning (fixed cost)"),
-  rerank          = .blk("combiner", c("rerank", "reranker"), learns = "dev", part = "13B (model) / 13C (llm)", declares = list(files = "design_exec.R", packages = c("data.table", "LiblineaR")),
+                         declares = list(files = c("design_exec.R", "design_exec_comb.R"), packages = c("data.table", "LiblineaR")), note = "pointwise logistic model on the members' scores and ranks; cross-fitted in K folds within dev; no tuning (fixed cost)"),
+  rerank          = .blk("combiner", c("rerank", "reranker"), learns = "dev", part = "13B (model) / 13C (llm)", declares = list(files = c("design_exec.R", "design_exec_comb.R"), packages = c("data.table", "LiblineaR")),
                          note = "rerank(model): pointwise logistic reranker with ranks, votes and the train prior, cross-fitted in K folds within dev; rerank(llm): LLM calls (part C)"),
   ensemble_select = .blk("combiner", c("ensemble_select", "ensemble select", "ensemble selection"), learns = "out-of-fold", tunes = c("top1", "macro_f1"), part = "13B",
-                         declares = list(files = c("design_exec.R", "crossfit.R"), packages = "data.table"), note = "Caruana hill-climbing on out-of-fold predictions of the train core"),
+                         declares = list(files = c("design_exec.R", "design_exec_comb.R", "crossfit.R"), packages = "data.table"), note = "Caruana hill-climbing on out-of-fold predictions of the train core"),
   # prior_adjust (part D1): a post step -- scores corrected towards the train class shares, alpha tuned on dev
   prior_adjust    = .blk("method", c("prior_adjust", "prior adjust", "prior"), learns = "dev", tunes = c("top1", "macro_f1"), part = "13D",
-                         declares = list(files = c("design_exec.R", "metrics.R"), packages = "data.table"),
+                         declares = list(files = c("design_exec.R", "design_exec_prior.R", "metrics.R"), packages = "data.table"),
                          note = "s'(c) = s(c) * (train share / predicted share)^alpha; alpha tuned on dev (grid 0-2, start 0.5); needs labels; shares before / after reported"),
   # the top-2 tie-breaker (a post step on the previous scorer: no condition, not first)
-  tiebreak        = .blk("method", c("tiebreak", "tie-break", "tiebreaker"), part = "13B", declares = list(files = c("design_exec.R", "layers.R", "method_tfidf_cosine.R"), packages = c("data.table", "text2vec", "Matrix")),
+  tiebreak        = .blk("method", c("tiebreak", "tie-break", "tiebreaker"), part = "13B", declares = list(files = c("design_exec.R", "design_exec_tiebreak.R", "layers.R", "method_tfidf_cosine.R"), packages = c("data.table", "text2vec", "Matrix")),
                          note = "top-2 classes that are neighbours (seen neighbour map) and closer than delta: re-scored on the neighbours' own seen layers"))
 # layer aliases of the grammar (the ids themselves are always accepted): notes = the includes part of the notes,
 # llm = the LLM keywords and typical descriptions; titles.default / titles.second = the configured title variants

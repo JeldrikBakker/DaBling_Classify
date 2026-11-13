@@ -214,6 +214,8 @@ export_run_clean <- function(out, texts, covariates = NULL, ids = NULL, top_k = 
                "p <- predict_new(x$texts, x$covariates, top_k = x$top_k, ids = x$ids); sec <- proc.time()[['elapsed']] - t0",
                "roots <- c('predict_new', 'proj_doc_text', 'predict_units', 'apply_calibration')",
                "if (is.function(EXPORT$method$predict)) { assign('.export_method_predict', EXPORT$method$predict, envir = globalenv()); roots <- c(roots, '.export_method_predict') }",
+               # the executor's registered steps (task 15 part B): only the families whose files the export carries are registered
+               "if (exists('.design_steps')) for (s in ls(.design_steps)) { nm <- paste0('.export_step_', s); assign(nm, get(s, envir = .design_steps), envir = globalenv()); roots <- c(roots, nm) }",
                "miss <- export_check_globals(roots)",
                sprintf("saveRDS(list(pred = p, missing = miss, seconds = sec, libpaths = .libPaths(), loaded = loadedNamespaces()), %s)", deparse(res))), scr)
   env <- c(paste0("R_LIBS=", lib), "R_LIBS_USER=", "R_LIBS_SITE=", "RENV_ACTIVATE_PROJECT=FALSE")
