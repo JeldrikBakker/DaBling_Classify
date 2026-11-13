@@ -65,3 +65,32 @@ test_that("a promoted plugin row (the R template) exports and runs in the clean 
   pr <- design_promote_row(P$cfg, P$root, f, 1L, "export test: plugin row"); r <- check_export(pr$run_dir)
   expect_true(file.exists(file.path(r$out, "methods", "TEMPLATE_method.R"))); expect_true("plugins.R" %in% list.files(file.path(r$out, "R")))
 })
+
+test_that("part B -- export validation: the evaluation subsample predicted by the export equals the promotion; logged as export-validation, not counted", {
+  pr <- design_promote_row(P$cfg, P$root, DF, 2L, "export test: validation"); out <- export_production(P$cfg, P$root, pr$run_dir, out_dir = file.path(tempfile("ex"), "e"))
+  n0 <- lockbox_uses(P$root); v <- export_validate(P$cfg, P$root, pr$run_dir, out)
+  expect_true(v$same_ids && v$same_codes && v$same_ranks && v$same_routes); expect_true(v$max_score_diff <= 1e-8); expect_true(v$max_calibrated_diff <= 1e-8)
+  expect_length(v$declaration_fail, 0L); expect_true(v$size_mb > 0); expect_true(v$texts_per_second > 0)
+  expect_equal(lockbox_uses(P$root), n0)                                                      # not counted
+  lg <- lapply(readLines(file.path(P$root, "runs", "lockbox_access.jsonl")), jsonlite::fromJSON); last <- lg[[length(lg)]]
+  expect_identical(last$scope, "export-validation"); expect_match(last$reason, "no metric")
+  expect_false("export-validation" %in% names(rv_lockbox(P$root)$method))                     # not in the counted view either
+})
+
+test_that("part B -- the Dockerfile is structurally valid (a broken one is not); the button exports a zip and logs it", {
+  pr <- design_promote_row(P$cfg, P$root, DF, 1L, "x"); out <- export_production(P$cfg, P$root, pr$run_dir, out_dir = file.path(tempfile("ex"), "e"))
+  expect_length(export_dockerfile_check(file.path(out, "Dockerfile")), 0L)
+  expect_true(any(grepl(sprintf("^FROM rocker/r-ver:%s$", jsonlite::read_json(file.path(root, "renv.lock"))$R$Version), readLines(file.path(out, "Dockerfile")))))   # the lockfile's R, not the session's
+  expect_match(paste(readLines(file.path(out, "README.md")), collapse = " "), "docker build")
+  bad <- tempfile(); writeLines(c("RUN echo x", "ENTRYPOINT Rscript predict_cli.R", "FOO bar"), bad); e <- export_dockerfile_check(bad)
+  expect_true(any(grepl("first instruction", e))); expect_true(any(grepl("unknown instruction", e))); expect_true(any(grepl("exec", e)))
+  ac <- shiny::reactiveVal(P$cfg); job <- do.call(shiny::reactiveValues, as.list(job_new()))
+  shiny::testServer(results_server, args = list(root = P$root, job = job, active_cfg = ac, lang = function() "en"), {
+    session$setInputs(design = "prod_v1"); expect_match(paste(as.character(output$prod_export$html), collapse = ""), "Export for production")
+    unlink(file.path(P$root, "reports", "out", "production"), recursive = TRUE)
+    session$setInputs(prod_row = 1L, prod_go = 1); t0 <- Sys.time(); while (job_busy(job) && difftime(Sys.time(), t0, units = "secs") < 300) { job_poll(job, P$root); Sys.sleep(0.5) }; job_poll(job, P$root)
+    expect_identical(job$state, "finished", info = paste(utils::tail(job$logs$results, 10), collapse = "\n"))
+  })
+  z <- Sys.glob(file.path(P$root, "reports", "out", "production", "*.zip")); expect_length(z, 1L); expect_true(any(grepl("export.R", utils::unzip(z, list = TRUE)$Name)))
+  expect_true("production export" %in% results_log(P$cfg, P$root)$kind)
+})

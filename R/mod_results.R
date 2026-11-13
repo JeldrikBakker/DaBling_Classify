@@ -52,6 +52,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::checkboxGroupInput(ns("rep_formats"), NULL, inline = TRUE, choices = stats::setNames(c("html", "pdf", "docx"), c(i18n("results.fmt_html", lang = l), i18n("results.fmt_pdf", lang = l), i18n("results.fmt_docx", lang = l))), selected = c("html", "pdf", "docx")),
           shiny::actionButton(ns("rep_go"), i18n("results.make_report", lang = l), class = "primary"),
           shiny::actionButton(ns("exp_openml"), i18n("results.export_openml", lang = l)), shiny::actionButton(ns("exp_bundle"), i18n("results.export_bundle", lang = l))),
+        shiny::uiOutput(ns("prod_export")),
         shiny::div(class = "wb-panel", style = "margin-top:12px", shiny::tags$b(i18n("results.report_contains_h", lang = l)), shiny::p(class = "small", style = "margin:6px 0 0", i18n("results.report_contains", lang = l))),
         shiny::uiOutput(ns("outputs")),
         shiny::h2(i18n("results.h_log", lang = l)), shiny::uiOutput(ns("log")))
@@ -279,6 +280,15 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         if (!is.na(mp$warning)) shiny::p(class = "small flag", i18n("results.multi_warning", mp$N, sprintf(.RES_FMT_RANK, mp$cd), lang = l)),
         shiny::plotOutput(ns("plot_cd"), height = "220px")) })
     output$plot_cd <- shiny::renderPlot({ mp <- multi(); if (is.null(mp$average)) return(NULL); results_plot_cd(mp) }, width = 720, height = 220)
+
+    # ---- task 14b: "Export for production" for promoted rows (the one background job; the folder and its zip) -------------------
+    output$prod_export <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t)) return(NULL); pr <- t[!is.na(promoted_run)]
+      if (!nrow(pr)) return(shiny::p(class = "small muted", i18n("results.prod_none", lang = l)))
+      shiny::div(class = "action wb-inline", style = "margin-top:6px",
+        shiny::selectInput(ns("prod_row"), i18n("results.prod_row", lang = l), stats::setNames(pr$row, sprintf(.RES_FMT_ROW, pr$row, pr$text)), selected = shiny::isolate(input$prod_row) %||% pr$row[1], selectize = FALSE),
+        shiny::actionButton(ns("prod_go"), i18n("results.prod_export", lang = l), class = "primary")) })
+    shiny::observeEvent(input$prod_go, { t <- tab(); r <- t[row == as.integer(input$prod_row)]; if (!nrow(r) || is.na(r$promoted_run)) return()
+      run_job(i18n("results.job_prod", r$text, lang = L()), export_production_job, list(run_dir = r$promoted_run)) })
     invisible(NULL)
   })
 }

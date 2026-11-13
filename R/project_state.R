@@ -21,6 +21,7 @@ project_name <- function(cfg) {
 
 # number of times the locked test set has been used for a REAL evaluation: distinct runs with a test read that
 # is not a regression-gate run and not a sample-mode run (a run logs two scope lines, so count run ids).
+LOCKBOX_NOT_COUNTED <- c("regression", "export-validation")
 lockbox_uses <- function(root) {
   f <- file.path(root, "runs", "lockbox_access.jsonl")
   if (!file.exists(f)) return(0L)
@@ -28,7 +29,9 @@ lockbox_uses <- function(root) {
   recs <- lapply(ll, function(x) tryCatch(jsonlite::fromJSON(x), error = function(e) NULL))
   recs <- Filter(Negate(is.null), recs)
   if (!length(recs)) return(0L)
-  keep <- vapply(recs, function(j) { sc <- j$scope %||% ""; !identical(sc, "regression") && !grepl("_sample$", sc) }, logical(1))
+  # not counted: gate runs, sample runs, and export validations (task 14b, reviewer: predictions compared with stored ones,
+  # no metric -- logged and visible, not a measurement; computing a metric would make it a promotion)
+  keep <- vapply(recs, function(j) { sc <- j$scope %||% ""; !sc %in% LOCKBOX_NOT_COUNTED && !grepl("_sample$", sc) }, logical(1))
   length(unique(vapply(recs[keep], function(j) j$run_id %||% NA_character_, character(1))))
 }
 

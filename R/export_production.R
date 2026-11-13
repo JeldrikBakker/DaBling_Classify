@@ -92,6 +92,7 @@ export_production <- function(cfg, root, run_dir, out_dir = NULL, register_max_m
   # ---- the entry points, the lockfile, README / model card, manifest
   writeLines(.export_entry(files, !is.null(plugin)), file.path(out, "export.R")); writeLines(.export_predict(), file.path(out, "predict.R"))
   writeLines(.export_cli(), file.path(out, "predict_cli.R"))
+  writeLines(.export_dockerfile(jsonlite::read_json(file.path(er, "renv.lock"))$R$Version), file.path(out, "Dockerfile"))
   pk <- export_lockfile(er, dec_pkgs, file.path(out, "renv.lock"))
   rd <- .export_readme(cfg, root, run_dir, pj, a, blocks, files, pk, th, train_derived, mb); writeLines(rd, file.path(out, "README.md"))
   fs <- setdiff(list.files(out, recursive = TRUE), "MANIFEST.json")
@@ -186,7 +187,7 @@ export_lockfile <- function(root, packages, path) {
     if (length(train_derived)) sprintf("- **Contains training-derived data:** %s.", paste(train_derived, collapse = "; ")) else "- Contains no training texts (fitted parameters only).",
     sprintf("- Size of the fitted model: %.1f MB.", mb), "",
     "## Run", "", "```r", "source('export.R')", "predict_new(texts = c('...'), covariates = data.frame(secondary = c('...')))", "```", "",
-    "or `Rscript predict_cli.R in.csv out.csv` (columns `text`, optional `id` and the other text roles). Install the packages from `renv.lock` (`renv::restore()`).", "",
+    "or `Rscript predict_cli.R in.csv out.csv` (columns `text`, optional `id` and the other text roles). Install the packages from `renv.lock` (`renv::restore()`), or build the image: `docker build -t classify-export .` then `docker run --rm -v \"$PWD/data:/data\" classify-export /data/in.csv /data/out.csv`.", "",
     "## Re-audit", "",
     "Draw an audit sample of the auto-coded records (route `auto`), code it blind, and compare: the workbench's audit batches (screen 3) do this with stored inclusion probabilities; the confusion matrix of that audit corrects the class totals of the auto-coded part (aggregate block, production version).", "",
     "## Contents", "", sprintf("- `R/` (source order): %s", paste(files, collapse = ", ")), sprintf("- Packages (`renv.lock`): %s", paste(pk, collapse = ", ")),
@@ -253,4 +254,54 @@ export_classify_missing <- function(missing, out) {
   idx <- .export_fn_index(er); where <- unname(idx[fn])
   fail <- missing[is.na(where) | where %in% have]                       # defined nowhere, or in a file the export carries (should have resolved)
   list(fail = fail, unreachable = setNames(missing[!(is.na(where) | where %in% have)], where[!(is.na(where) | where %in% have)]))
+}
+
+# ---- export validation (task 14b part B; reviewer decision 3): the export predicts the promotion's EVALUATION SUBSAMPLE texts
+# in the clean session; codes, ranks, scores, calibrated scores and routes are compared with what the promotion stored. Reading
+# those test texts is logged in the lockbox log with scope "export-validation" -- visible, NOT counted: no metric is computed.
+export_validate <- function(cfg, root, run_dir, out) {
+  ref <- as.data.table(arrow::read_parquet(file.path(run_dir, "predictions.parquet")))
+  cal <- as.data.table(arrow::read_parquet(file.path(run_dir, "eval_calibrated.parquet")))
+  pj <- .export_row(run_dir); a <- readRDS(file.path(run_dir, "artefacts.rds"))
+  log_test_access(list(id = basename(run_dir), dir = run_dir, root = root), a$method_id, "export-validation",
+                  reason = sprintf("export validation of promotion %s (predictions compared with stored predictions; no metric)", basename(run_dir)))
+  rc <- units_role_cols(cfg); rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE)
+  ids <- unique(ref$doc_id); rr <- rec[match(ids, as.character(rec$orgnr))]
+  cov <- as.data.frame(setNames(lapply(setdiff(names(rc), "primary"), function(k) rr[[rc[[k]]]]), setdiff(names(rc), "primary")))
+  x <- export_run_clean(out, rr[[rc$primary]], if (ncol(cov)) cov else NULL, ids = ids)
+  e <- as.data.table(x$pred); setkey(e, doc_id, rank); r <- copy(ref); setkey(r, doc_id, rank)
+  th <- jsonlite::read_json(file.path(out, "artefacts", "thresholds.json"), simplifyVector = TRUE)
+  t1 <- merge(r[rank == 1L, .(doc_id, code)], cal, by = "doc_id"); tc <- th$per_class$threshold[match(t1$code, th$per_class$class)]; tc[is.na(tc)] <- th$global
+  t1[, route := ifelse(!is.na(code) & p >= tc, "auto", "manual")]; e1 <- e[rank == 1L][match(t1$doc_id, doc_id)]
+  cl <- export_classify_missing(x$missing, out)
+  list(records = length(ids), rows = nrow(e), same_ids = identical(e$doc_id, r$doc_id), same_codes = identical(e$code, r$code), same_ranks = identical(e$rank, r$rank),
+       max_score_diff = max(abs(e$score - r$score)), max_calibrated_diff = max(abs(e1$score_calibrated - t1$p)), same_routes = identical(e1$route, t1$route),
+       auto_share = mean(e1$route == "auto"), seconds = x$seconds, texts_per_second = length(ids) / x$seconds,
+       size_mb = sum(file.size(list.files(out, recursive = TRUE, full.names = TRUE))) / 1e6, model_mb = file.size(file.path(out, "artefacts", "model.rds")) / 1e6,
+       declaration_fail = cl$fail, unreachable = cl$unreachable)
+}
+
+# ---- the Dockerfile (vergelijking §3k): an image that installs the export's renv.lock and maps a CSV in to a CSV out ----------
+# the R version comes from the export's renv.lock (the version the packages were locked under), not from the running session
+.export_dockerfile <- function(r_version) c(
+  "# Dockerfile -- the production export as an image (task 14b). Build and run:",
+  "#   docker build -t classify-export .",
+  "#   docker run --rm -v \"$PWD/data:/data\" classify-export /data/in.csv /data/out.csv",
+  "# in.csv: a column 'text' (the primary role), optional 'id' and columns named after the project's other text roles.",
+  sprintf("FROM rocker/r-ver:%s", r_version),
+  "RUN apt-get update && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev libxml2-dev && rm -rf /var/lib/apt/lists/*",
+  "WORKDIR /export",
+  "COPY renv.lock renv.lock",
+  "RUN R -q -e \"install.packages('renv', repos = 'https://cloud.r-project.org'); renv::restore(lockfile = 'renv.lock', prompt = FALSE)\"",
+  "COPY . /export",
+  "ENTRYPOINT [\"Rscript\", \"predict_cli.R\"]")
+# a structural check of a Dockerfile (the sandbox may not run docker): known instructions only, FROM first, an ENTRYPOINT in exec form
+export_dockerfile_check <- function(path) {
+  l <- trimws(readLines(path, warn = FALSE)); l <- l[nzchar(l) & !startsWith(l, "#")]; ins <- toupper(sub("\\s.*$", "", l)); errs <- character()
+  ok <- c("FROM", "RUN", "CMD", "LABEL", "EXPOSE", "ENV", "ADD", "COPY", "ENTRYPOINT", "VOLUME", "USER", "WORKDIR", "ARG", "ONBUILD", "STOPSIGNAL", "HEALTHCHECK", "SHELL")
+  if (!length(ins) || ins[1] != "FROM") errs <- c(errs, "the first instruction is not FROM")
+  if (any(!ins %in% ok)) errs <- c(errs, paste("unknown instruction(s):", paste(unique(ins[!ins %in% ok]), collapse = ", ")))
+  ep <- l[ins == "ENTRYPOINT"]; if (length(ep) != 1L || !tryCatch(is.character(jsonlite::fromJSON(sub("^ENTRYPOINT\\s+", "", ep))), error = function(e) FALSE)) errs <- c(errs, "ENTRYPOINT is missing or not in exec (JSON) form")
+  if (!any(grepl("renv::restore", l))) errs <- c(errs, "the packages are not restored from renv.lock")
+  errs
 }

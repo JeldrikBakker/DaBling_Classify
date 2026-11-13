@@ -1,0 +1,51 @@
+name: export_validation
+project: esco_isco
+objective: top1
+policy: research
+constraints:
+  time_budget_min: .na.real
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0
+  llm_tokens: 0
+splits:
+  version: canonical
+  manifest_sha256: 2306138233eb514e51cdcf288c984ebfa91e74e1cfef1bf43ce7347414667acf
+layers: []
+seed: 1
+text: logreg
+rows:
+- row: 1
+  text: logreg
+  canonical: logreg
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M0b_tfidf_logreg
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 14.822
+  last_mode: sample
+  steps:
+    stage: 1
+    block: logreg
+    kind: method
+    label: logreg
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: top1
+    tunable: top1 / macro_f1
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: method_tfidf_logreg.R
+    packages: text2vec, Matrix, LiblineaR, SparseM
+ablation: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-13 13:44:34
+git_commit: 89c71c48e003877fa6a7023d7ac4cea3f538bb26
+content_sha256: e43434e7c043aa7f1030bb99a7db90bb8bf28e798c36b406c44a34da8357fc61

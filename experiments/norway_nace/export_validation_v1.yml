@@ -1,0 +1,51 @@
+name: export_validation
+project: norway_nace
+objective: top1
+policy: research
+constraints:
+  time_budget_min: .na.real
+  cores: 4
+  memory_gb: .na.real
+  llm_calls: 0
+  llm_tokens: 0
+splits:
+  version: canonical
+  manifest_sha256: 7c3965b3672be6e3b09fc6db1b522be99f2ebe9e128fe9a11c081e25993240d5
+layers: []
+seed: 1
+text: fastText
+rows:
+- row: 1
+  text: fastText
+  canonical: fastText
+  ok: yes
+  errors: []
+  warnings: []
+  resolves_to: M3_fasttext
+  runnable: yes
+  llm_calls_per_record_max: 0.0
+  last_seconds: 634.161
+  last_mode: full
+  steps:
+    stage: 1
+    block: fasttext
+    kind: method
+    label: fastText
+    condition: ''
+    learns: yes
+    fit_on: train
+    tunes_on_dev: top1
+    tunable: top1
+    llm_calls_per_record: '0'
+    llm_max: 0.0
+    available: yes
+    built_in: 'yes'
+    files: method_fasttext.R
+    packages: fastText
+ablation: []
+errors: ~
+ok: yes
+version: 1
+saved: 2026-11-13 13:31:13
+git_commit: 89c71c48e003877fa6a7023d7ac4cea3f538bb26
+content_sha256: d355eecb5c29066f3740eab0107070e29e1707a8e2f7a155ea763e4a4b3b9c18

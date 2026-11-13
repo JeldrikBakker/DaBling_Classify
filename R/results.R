@@ -218,6 +218,9 @@ results_log <- function(cfg, root) {
                                           policy = s$policy %||% NA_character_, date = format(as.POSIXct(substr(basename(dirname(f)), 1, 15), format = "%Y%m%d_%H%M%S"), "%Y-%m-%d %H:%M:%S"), where = dirname(f)) }
   pr <- design_promotions(cfg, root)
   for (k in seq_len(nrow(pr))) out[[length(out) + 1L]] <- data.table(kind = "promotion", what = pr$canonical[k], rows = 1L, split = "test", policy = pr$policy[k], date = pr$date[k], where = pr$run_dir[k])
+  for (f in Sys.glob(file.path(root, "reports", "out", "production", "*", "MANIFEST.json"))) { m <- tryCatch(jsonlite::read_json(f), error = function(e) NULL)
+    if (is.null(m) || !m$promotion %in% basename(pr$run_dir)) next                      # this project's promotions only
+    out[[length(out) + 1L]] <- data.table(kind = "production export", what = m$row %||% m$method, rows = 1L, split = "test", policy = pr$policy[match(m$promotion, basename(pr$run_dir))], date = m$created, where = dirname(f)) }
   x <- rbindlist(out, fill = TRUE); if (!nrow(x)) return(data.table(kind = character(), what = character(), rows = integer(), split = character(), policy = character(), date = character(), where = character()))
   x[order(date, decreasing = TRUE)]
 }
