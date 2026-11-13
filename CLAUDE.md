@@ -2,7 +2,7 @@
 
 ## What this project is
 
-A **classification workbench**: an R-based, reproducible environment that standardises the *process* of text-to-code classification for official statistics — same splits, same metrics, same reporting, same quality gates for every method. It is not a "generic classifier that solves everything". First deliverable: a controlled benchmark of several methods on the Norwegian business register (NACE rev 2.1, **2-digit level only**), feeding the Cluster 2 Intermediate Report.
+A **classification workbench**: an R-based, reproducible environment that standardises the *process* of text-to-code classification for official statistics — same splits, same metrics, same reporting, same quality gates for every method. It is not a "generic classifier that solves everything". The first deliverable was a controlled benchmark of several methods on the Norwegian business register (NACE rev 2.1, **2-digit level only**) for the Cluster 2 Intermediate Report; tasks 09–15 rebuilt it as a five-screen workbench (Data & setup → Enrich → Label → Design & run → Results & report) over one engine, with a second project (ESCO → ISCO-08) as the genericity gate. The current state is in `HANDOVER.md`; every decision is in `docs/DECISIONS.md`.
 
 The work is reviewed step by step by a methodological reviewer (via chat). You build one task at a time and stop for review. Do not run ahead.
 
@@ -12,48 +12,45 @@ The work is reviewed step by step by a methodological reviewer (via chat). You b
 - Raw data (already here, **read-only, never move/modify/delete**):
   - `train_norwaydata_2026-01-13.parquet`
   - `test_norwaydata_2026-01-13.parquet`
-- **Base prototype to extend** — the unpacked zip inside this folder (expected name `10867983`, an R/Shiny app: `app.R`, `R/`, `config/`). This is the starting point. Its `R/` files are ported into the new structure and extended; the original folder is kept untouched as a pristine reference and is gitignored.
-- **Ollama reference code** (read-only, on the reference machine only, not in this repository): `C:\Users\Gebruiker\Documents\dabling\` — a related project that already talks to Ollama/`qwen3:14b` and has a small local embedding model under `models/`. Look here for how Ollama is called before writing your own client.
-- Reference machine for the committed runs: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`.
-- Stack: **R**. The base uses `shiny`, `shinyWidgets`, `DT`, `data.table`, `arrow`, `text2vec`, `Matrix`, `jsonlite`, `httr2`, `digest`, `stopwords` (optional `textcat`). Keep `text2vec` for tf-idf (it is proven in the base and sparse). Add: `quarto`, `testthat`, `renv`, `yaml`, `cli`. Use `renv` from the start and pin versions.
+- **Base prototype** (`10867983/`, an R/Shiny app): the starting point of task 01. Everything that was reused is ported into `R/`; the base itself is not part of the repository (gitignored, read-only where it still exists). Its unloaded copies (`R/utils_*.R`, `R/packages.R`, `R/legacy/`) were removed in task 15 part B; git history is their archive.
+- **Ollama reference code** (read-only, on the reference machine only, not in this repository): `C:\Users\Gebruiker\Documents\dabling\` — a related project that talks to Ollama/`qwen3:14b`. The provider layer (`R/llm_provider.R`, `R/llm_ollama.R`) is the workbench's own client.
+- Reference machine for the committed runs: Windows, 64 GB RAM, 16 cores, GPU available. Ollama runs locally at `http://localhost:11434` with `qwen3:14b`. Development containers: Linux, R 4.6.1 (renv.lock pins R 4.5.3; D-C4/D-C5 make results locale- and platform-independent within the gate tolerances).
+- Stack: **R**, `renv` (pinned). Engine: `data.table`, `arrow`, `text2vec`, `Matrix`, `LiblineaR`, `fastText`, `jsonlite`, `httr2`, `digest`, `stringi`, `yaml`; GUI: `shiny`, `shinyjs`, `DT`, `callr`; reports: `quarto` (Quarto CLI, PDF through Typst); tests: `testthat`. Sparse text math stays in `text2vec`/`Matrix`.
 
-## What in the base is proven and should be reused
+## Lessons from the base — kept as rules
 
-- `R/utils_vectorize.R::tfidf_similarity()` — sparse tf-idf cosine between documents and class texts (text2vec + Matrix). Keep the approach.
-- `R/utils_models.R` — the `register_model()` / `get_model()` registry. Extend it; every method becomes a registered model.
-- `R/utils_openai.R` — the enrichment functions (`enrich_categories_llm`, `enrich_texts_llm`) and especially their **digest-keyed cache pattern** and JSON-schema output. Port the pattern, replace the transport (see below).
-- `R/utils_hierarchy.R`, `R/utils_storage.R` (parquet checkpoints), `R/utils_seeding.R` (seed terms).
-- The Shiny module structure (`modules-*.R`) stays as the GUI layer; the benchmark runs headless via scripts and the GUI calls the same functions.
+The base prototype had these problems; the harness fixed them and they must not come back:
 
-## Known problems in the base — fix, do not inherit
+1. Vocabulary and IDF are fitted on **train + class texts only**, then dev/test are transformed (never on what is evaluated).
+2. Scoring is vectorised (doc × class score matrices may be dense at 2-digit; document-term matrices never are).
+3. Thresholds are tuned on **dev** only.
+4. Seed terms and everything derived from data come from **train** only.
+5. Every LLM call runs at temperature 0, explicitly.
+6. The LLM transport is the provider layer (Ollama native `/api/chat` with thinking off and a JSON schema via `format`); the OpenAI-compatible path is an optional provider, only for projects with `llm.external_allowed: true` and a mandatory `llm.external_reason` — the provider layer enforces it.
+7. **Secrets come from environment variables only.** The base's `config/config.yml` contained a real API key: never copy it, never commit it, never print it. `.gitignore` covers `config/*.yml` except the committed project configs and `config/example.yml`.
+8. Metrics come from the shared harness (top-k, confidence intervals, macro averages over the valid classes), never from a method.
 
-1. `tfidf_similarity()` fits the vocabulary and IDF on documents **and** class texts together, including whatever is being evaluated. In the harness: fit vocabulary/IDF on **train + class texts only**, then transform dev/test.
-2. `scores_long_dt()` loops row-by-row over the similarity matrix in R. At 110k rows this is needlessly slow. Vectorise it. (The doc × class score matrix at 2-digit is 110k × ~88 and *may* be dense — that is fine. The document-term matrix may not.)
-3. The scoring module tunes the threshold on the same labels it reports metrics on. Thresholds are tuned on **dev** only.
-4. `derive_seed_terms()` uses all labelled documents. Seeds come from **train** only.
-5. Enrichment functions default to `temperature = 0.2` while config says `0.0`. Everything runs at 0, explicitly.
-6. The LLM transport is hard-wired to `https://api.openai.com/...`. Replace with a provider layer that targets Ollama's native `/api/chat` (needed to disable thinking and to pass a JSON schema via `format`). Keep the OpenAI-compatible path only as an optional provider, and only for projects with `llm.external_allowed: true` (with a mandatory `llm.external_reason`); the provider layer enforces it.
-7. `config/config.yml` in the base contains a real API key. **Never copy it, never commit it, never print it.** Secrets come from environment variables only. `.gitignore` must cover `config/*.yml` except a committed `config/example.yml`.
-8. `compute_metrics()` has no top-k accuracy, no confidence intervals, and averages only over classes that occur in predictions ∪ truth. The harness replaces it.
-
-## Repository layout (create in task 01)
+## Repository layout
 
 ```
-config/            YAML configs (no secrets); every run = config + seed
-R/                 functions, ported from the base and extended (no side effects at source time)
-app.R              Shiny GUI (from the base), calls the same R/ functions
-scripts/           numbered entry points: 01_profile.R, 02_harness.R, ...
+config/            project configs (YAML, no secrets): norway_nace.yml, esco_isco.yml, esco_none.yml, schema.yml, example.yml
+R/                 the engine and the GUI modules (no side effects at source time); R/load_engine.R is the ONE load order
+app.R              Shiny GUI: shell + the five screens + Settings; calls the same R/ functions as the scripts
+scripts/           numbered entry points (02_harness.R, 11_regression_gate.R, 13c_design_run.R, 14c_report.R, 15_screens.R, ...)
+scripts/archive/   one-off scripts of earlier tasks that still run (README.md says why each is archived)
+methods/           user-added methods (plugins; TEMPLATE_method.R / .py)
 prompts/           versioned prompt templates: <name>_v<major>.<minor>.md
-data/processed/    parquet checkpoints (gitignored)
+inst/i18n/         interface strings en / nl / de (complete; tested)
+splits/            sealed split versions (read-only for the harness, D-C5)
+data/processed/    unit tables, layers, labels (gitignored)
 cache/llm/         content-addressed LLM cache (gitignored)
-runs/              one folder per run: config, seed, hardware, timings, metrics, predictions
-reports/           Quarto sources + rendered output
-tests/testthat/    unit tests + a synthetic mini-NACE fixture so tests run offline
-docs/              methodological notes, DECISIONS.md
-10867983/          pristine base prototype (gitignored, read-only)
+runs/              one folder per run (config, seed, hardware, timings, metrics, predictions); runs/design/ for design runs
+experiments/       saved designs per project
+reports/           Quarto sources (design_report.qmd, benchmark_report.qmd) + rendered output (reports/out/)
+tests/testthat/    unit tests, the GUI = script parity umbrella, the synthetic mini-NACE fixture (offline)
+tests/reference/   the regression reference runs (D-C1)
+docs/              DECISIONS.md, design documents (docs/design/), task briefs (docs/tasks/), results notes
 ```
-
-`git init` fresh at project root. `.gitignore`: `*.parquet` at root, `data/processed/`, `cache/`, `runs/*/predictions*`, `renv/library/`, `config/*.yml`, `!config/example.yml`, the base folder, `.Rproj.user/`, `.Rhistory`.
 
 ## Hard rules — these are methodological, not stylistic
 
@@ -87,21 +84,6 @@ docs/              methodological notes, DECISIONS.md
 
 **Honesty.** Never fabricate, estimate, or "fill in" numbers. If something cannot be measured, say so. If a result looks too good, suspect leakage first and say so. If instructions are ambiguous or conflict with these rules, stop and ask.
 
-## Definition of done (every task)
-
-1. Code runs from a clean session via the numbered script with the documented config.
-2. `testthat` passes, including on the synthetic fixture (no network needed).
-3. `docs/DECISIONS.md` updated with any choice that a reviewer might question.
-4. A short **status report** in this exact structure, pasted as your final message:
-   - What was built / measured
-   - Key numbers (with sample size and split used)
-   - Deviations from the task or from this file, and why
-   - Open questions / decisions needed before the next task
-   - Anything that looked suspicious
-
-Then stop. The next task comes after review.
-
-
 ## v2 rules (rebuild of the dashboard — read with the design documents)
 
 The design documents live in `docs/design/`: five screen specifications, `spec_instellingen_llm.md`, `bouwplan_v2.md`, and `workbench_mockup.html`. **The mockup is the visual contract** (layout, wording, button order, navigation); the specifications are the functional contract (what happens under each button). Build what is there; report every deviation.
@@ -127,3 +109,27 @@ Every task starts with a plan (files, order, risks to the regression gates) and 
 - **Re-referencing** (`tests/reference`) only with a documented cause and the diff shown in `docs/DECISIONS.md` (D-C1), on the reviewer's decision - never to make a failing gate pass.
 - Gate runs use `--regression` (logged as scope "regression", not counted in the lockbox). Never edit `scripts/02_harness.R` while a run executes.
 - **Lockbox rule (enforced by the harness, `lockbox_check`):** a full run reads the locked test set. `--regression` is allowed **only for methods with a reference run in `tests/reference`**; every other full run is a **promotion** and needs `--promote "<reason>"` (GUI: the reason field on the Benchmark tab), logged in `runs/lockbox_access.jsonl` with scope `"promotion"` and the reason, and counted. Without it the harness refuses before reading anything. Exploration and speed checks run in sample mode (`--sample`) or on dev (`scripts/11b_layer_rungs_dev.R`).
+
+## How to add a method, a layer or a screen
+
+Every addition goes through a plan, its own branch, the gates of the standard schedule and a line in `docs/DECISIONS.md`.
+
+- **A user method (no engine change):** copy `methods/TEMPLATE_method.R` (or `.py`) to `methods/<id>.R`, set `id`, `label`, `needs_labels`, `declares = list(files, packages)` and the two functions `fit(train_docs, train_labels, class_text, cfg)` and `predict(model, docs, top_k)` returning the output contract `(doc_id, code, score, rank)`. `plugins_load()` validates it on the fixture (contract, packages, the two edge cases) when the app starts; the Design screen then accepts its id in a row. A first dev run (`scripts/13b_design_dev.R`) is the real check.
+- **An engine method:** a file `R/method_<name>.R` that calls `register_method(id, label, fit, predict, needs_labels, needs_llm, fit_weights, declares)` at source time; add the file to the method group in `R/load_engine.R`; for use in designs add a building block to `DESIGN_BLOCKS` (`R/design.R`, `.blk(kind, aliases, learns, declares, ...)`) and map it in `.design_scorer()` (`R/design_exec.R`). `learns` decides where the code fits it (train core / dev / out-of-fold). Fixture tests for the contract; a full run is a promotion (`--promote`).
+- **A post step or combiner (design grammar):** a block in `DESIGN_BLOCKS` and a step function registered with `design_step_register(ids, fn)` in its own file (as `R/design_exec_comb.R`, `R/design_exec_tiebreak.R`, `R/design_exec_prior.R`, the RAG step in `R/rag.R`); the step reads and updates the row's state `E`. The block's `declares$files` must name that file (the production export is built from the declarations; `test-export-production.R` checks it in a clean session).
+- **A layer:** a kind in `LAYER_KINDS` (`R/layers.R`; negative evidence in `LAYER_NEGATIVE`, label-derived in `LAYER_LABEL_DERIVED`), a builder that returns `.layer(id, kind, key, content, source, cost, declares)` with its provenance and cost record, and a place in `LAYER_ORDER`. Layers are stored with a content hash, inspected and marked seen before any run may use them (the seen lock); a layer derived from data is built from train only. The Classes tab lists it once it is built and stored.
+- **A screen or sub-tab:** a module `R/mod_<name>.R` with `<name>_ui(id)` and `<name>_server(id, root, job, active_cfg, lang)`, added to the GUI group in `R/load_engine.R`; a container plus its toggle in `app.R`; the step or sub-tab in `WB_STEPS` / `WB_SUBS` (`R/shell.R`); every string as an i18n key in `inst/i18n/en.json`, `nl.json` and `de.json` (`test-i18n.R` fails on a missing key or a hard-coded string); long actions through the one job manager (`job_run`); the same action as a script function in `R/screens_cli.R` and a GUI = script block in `tests/testthat/test-gui-parity.R`.
+
+## Definition of done (every task)
+
+1. Code runs from a clean session via the numbered script with the documented config.
+2. `testthat` passes, including on the synthetic fixture (no network needed).
+3. `docs/DECISIONS.md` updated with any choice that a reviewer might question.
+4. A short **status report** in this exact structure, pasted as your final message:
+   - What was built / measured
+   - Key numbers (with sample size and split used)
+   - Deviations from the task or from this file, and why
+   - Open questions / decisions needed before the next task
+   - Anything that looked suspicious
+
+Then stop. The next task comes after review.
