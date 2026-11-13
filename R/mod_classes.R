@@ -18,13 +18,7 @@ classes_overview <- function(cfg, root, layers) {
   desc <- tab[, .(description = paste(unique(get(col)[!is.na(get(col))]), collapse = "; ")), by = .(class = div)]
   desc[, tokens := lengths(strsplit(trimws(description), "\\s+"))]
   desc[, n_layers := 1L + length(setdiff(spec$layers, "titles"))]
-  man <- units_manifest(cfg, root); d <- units_project_dir(cfg, root)
-  rec <- if (!is.null(man) && file.exists(file.path(d, "labels_train.parquet"))) {
-    lb <- as.data.table(arrow::read_parquet(file.path(d, "labels_train.parquet")))
-    u <- as.data.table(arrow::read_parquet(file.path(d, "units_train.parquet"), col_select = c("unit_id", "text_key", "blank")))
-    lb <- merge(lb, u, by = "unit_id")[, class := proj_target(cfg, code)]
-    lb[, .(records = sum(n), unique = uniqueN(text_key[!blank])), by = class]
-  } else data.table(class = character(), records = numeric(), unique = integer())
+  rec <- units_class_counts(cfg, root) %||% data.table(class = character(), records = numeric(), unique = integer())   # precomputed (task 15 part B)
   out <- merge(desc, rec, by = "class", all.x = TRUE)
   out[, needs := fifelse(!is.na(records) & records < 50, "synthetic", fifelse(tokens < 30, "enrichment", fifelse(!is.na(records) & records >= 5000, "cleaning", "")))]
   out[order(-records, class, method = "radix", na.last = TRUE)][]

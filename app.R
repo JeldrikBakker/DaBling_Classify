@@ -4,6 +4,10 @@
 # calls the engine (R/) and every long action goes through the ONE job manager (R/jobs.R). Start: shiny::runApp().
 
 suppressPackageStartupMessages({library(shiny); library(DT); library(shinyjs)})
+# No byte-code JIT in the app process (task 15 part B): compiling the sourced engine and module functions on their first call
+# cost about 7 s of every screen's first opening on Norway. It changes speed only, never a result; background jobs run in
+# their own R process with the default JIT, and the scripts and gates are not affected.
+compiler::enableJIT(0)
 source("R/load_engine.R")
 root <- load_engine()
 if (dir.exists(file.path(root, "reports")))      # rendered reports are served over http (a file:// link from an http page is blocked)

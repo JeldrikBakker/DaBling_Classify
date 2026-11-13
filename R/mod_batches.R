@@ -79,7 +79,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       c <- cfg(); l <- L(); b <- blist(); st$tick; if (is.null(c)) return(NULL)
       tr <- function(cells, th = FALSE) shiny::tags$tr(lapply(cells, function(x) if (th) shiny::tags$th(x) else shiny::tags$td(x)))
       pct <- function(x) ifelse(is.na(x), "—", sprintf("%.0f%%", 100 * x)); num <- function(x) ifelse(is.na(x), "—", sprintf("%.2f", x))
-      rl <- tryCatch(reference_index_load(c, root), error = function(e) list(status = "error"))
+      rl <- tryCatch(reference_index_status(c, root), error = function(e) list(status = "error"))
       refx <- shiny::div(class = "small", i18n(paste0("batches.q_refindex_", rl$status), if (identical(rl$status, "ok")) .data_fmt(rl$meta$units) else "", lang = l), " ",
         shiny::tags$button(id = ns("build_ref"), class = "btn btn-default action-button", disabled = if (!is.null(job) && job_busy(job)) NA else NULL, i18n("batches.q_build_ref", lang = l)))
       lab <- if (nrow(b)) b[purpose != "synthetic-review"] else b

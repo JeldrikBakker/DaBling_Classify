@@ -150,7 +150,44 @@ units_write_project <- function(cfg, root = cfg$.root, progress = function(msg) 
   man <- list(version = UNITS_VERSION, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
               mapping_sha256 = .units_mapping_hash(cfg), sets = sets, overlap_test_in_train = ov)
   jsonlite::write_json(man, file.path(out_dir, "manifest.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
+  if (!is.null(built$train)) units_class_counts_write(cfg, root, man)
   man
+}
+
+# ---- per-class counts of the train units (task 15 part B, precompute) -------------------------------------------------
+# The Classes screen shows records and unique texts per class; on Norway that read and joined 700k rows on every first
+# opening (> 3 s). The table is written with the units (and backfilled by scripts/09_perf_precompute.R) under a key of
+# the units' content hashes and the target rule; a missing or stale file means the same table computed live.
+UNITS_CLASS_COUNTS_VERSION <- "class-counts-v1"
+.units_class_counts_key <- function(cfg, root, man) {
+  tr <- cfg$labels$target_rule %||% list(kind = "as_is"); h <- man$sets$train$content_sha256
+  mf <- if (identical(tr$kind, "map")) digest::digest(file = file.path(root, tr$map_file), algo = "sha256") else NA_character_
+  digest::digest(list(UNITS_CLASS_COUNTS_VERSION, as.character(h$units), as.character(h$labels), tr, mf), algo = "sha256")
+}
+units_class_counts_compute <- function(cfg, root) {
+  d <- units_project_dir(cfg, root)
+  op <- options(arrow.use_altrep = FALSE); on.exit(options(op), add = TRUE)       # every value is used: read eagerly (3-4x faster)
+  lb <- setDT(arrow::read_parquet(file.path(d, "labels_train.parquet"), col_select = c("unit_id", "code", "n")))
+  u <- setDT(arrow::read_parquet(file.path(d, "units_train.parquet"), col_select = c("unit_id", "text_key", "blank")))
+  m <- chmatch(lb$unit_id, u$unit_id); lb <- lb[!is.na(m)]; m <- m[!is.na(m)]      # a match instead of a merge: no copies
+  lb[, `:=`(class = proj_target(cfg, code, root), text_key = u$text_key[m], blank = u$blank[m])]
+  lb[, .(records = as.integer(sum(n)), unique = as.integer(uniqueN(text_key[!blank]))), by = class][order(class, method = "radix")]
+}
+units_class_counts_write <- function(cfg, root, man = units_manifest(cfg, root)) {
+  d <- units_project_dir(cfg, root); if (is.null(man$sets$train) || !file.exists(file.path(d, "labels_train.parquet"))) return(invisible(NULL))
+  x <- units_class_counts_compute(cfg, root)
+  jsonlite::write_json(list(key = .units_class_counts_key(cfg, root, man), version = UNITS_CLASS_COUNTS_VERSION, rows = x),
+                       file.path(d, "class_counts_train.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
+  invisible(x)
+}
+# NULL when the project has no stored units with labels
+units_class_counts <- function(cfg, root, man = units_manifest(cfg, root)) {
+  d <- units_project_dir(cfg, root); if (is.null(man) || !file.exists(file.path(d, "labels_train.parquet"))) return(NULL)
+  f <- file.path(d, "class_counts_train.json")
+  if (file.exists(f)) { j <- tryCatch(jsonlite::read_json(f, simplifyVector = TRUE), error = function(e) NULL)
+    if (!is.null(j) && identical(j$key, .units_class_counts_key(cfg, root, man)) && length(j$rows))
+      return(data.table(class = as.character(j$rows$class), records = as.integer(j$rows$records), unique = as.integer(j$rows$unique))) }
+  units_class_counts_compute(cfg, root)
 }
 units_manifest <- function(cfg, root = cfg$.root) {
   f <- file.path(units_project_dir(cfg, root), "manifest.json")

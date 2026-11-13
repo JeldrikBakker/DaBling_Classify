@@ -28,7 +28,7 @@ design_splits_sha <- function(cfg, root) {
 # every promotion of this project: promotion.json in a run folder whose run id the lockbox log records with scope "promotion"
 design_promotions <- function(cfg, root) {
   lf <- file.path(root, "runs", "lockbox_access.jsonl"); proj <- cfg$project$name %||% "project"
-  ids <- if (file.exists(lf)) { ll <- readLines(lf, warn = FALSE); ll <- ll[nzchar(ll)]
+  ids <- if (file.exists(lf)) { ll <- readLines(lf, warn = FALSE); ll <- ll[nzchar(ll) & grepl('"scope"\\s*:\\s*"promotion"', ll)]   # parse only promotion lines (thousands of others)
     unique(unlist(lapply(ll, function(x) { j <- tryCatch(jsonlite::fromJSON(x), error = function(e) NULL); if (identical(j$scope, "promotion")) j$run_id else NULL }))) } else character()
   out <- rbindlist(lapply(ids, function(id) { f <- file.path(root, "runs", id, "promotion.json"); if (!file.exists(f)) return(NULL)
     p <- tryCatch(jsonlite::read_json(f), error = function(e) NULL); if (is.null(p) || !identical(p$project, proj)) return(NULL)

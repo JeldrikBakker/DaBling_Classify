@@ -146,3 +146,20 @@ test_that("v2 rule 8: every registered method declares files and packages; each 
     expect_identical(as.data.frame(got), as.data.frame(want), info = id)
   }
 })
+
+test_that("the per-class counts are written with the units and equal the live computation; a stale key means live (task 15 part B)", {
+  p <- fx(); man <- units_write_project(p$cfg, p$root); d <- units_project_dir(p$cfg, p$root); f <- file.path(d, "class_counts_train.json")
+  expect_true(file.exists(f))
+  live <- units_class_counts_compute(p$cfg, p$root); stored <- units_class_counts(p$cfg, p$root)
+  expect_identical(stored, live); expect_equal(sum(live$records), man$sets$train$nonblank_records + man$sets$train$blank_records)
+  # by hand: records = label weight per class; unique = distinct normalised texts (text_key) of non-blank units
+  lb <- as.data.table(arrow::read_parquet(file.path(d, "labels_train.parquet"))); u <- as.data.table(arrow::read_parquet(file.path(d, "units_train.parquet")))
+  h <- merge(lb, u[, .(unit_id, text_key, blank)], by = "unit_id")[, class := proj_target(p$cfg, code)][, .(records = sum(n), unique = uniqueN(text_key[!blank])), by = class][order(class)]
+  expect_identical(live, h)
+  # another target rule: the stored file no longer applies, the table is computed live
+  j <- jsonlite::read_json(f); j$rows <- list(list(class = "zz", records = 1L, unique = 1L)); jsonlite::write_json(j, f, auto_unbox = TRUE)
+  expect_identical(units_class_counts(p$cfg, p$root)$class, "zz")                       # same key: the stored table is used
+  p$cfg$labels$target_rule <- list(kind = "truncate", n_chars = 1L)
+  expect_identical(units_class_counts(p$cfg, p$root), units_class_counts_compute(p$cfg, p$root))
+  expect_true(all(nchar(units_class_counts(p$cfg, p$root)$class) == 1L))
+})

@@ -219,10 +219,15 @@ reference_index_build <- function(cfg, root) {
 }
 # the card's reader: list(ix, status = "ok" | "not_built" | "stale" | "changed", meta); never builds
 reference_index_load <- function(cfg, root) {
-  p <- reference_index_paths(cfg, root); if (!file.exists(p$rds) || !file.exists(p$json)) return(list(ix = NULL, status = "not_built"))
-  meta <- jsonlite::read_json(p$json); if (!identical(meta$hash, .reference_inputs(cfg, root, read = FALSE)$hash)) return(list(ix = NULL, status = "stale", meta = meta))
-  if (!identical(digest::digest(file = p$rds, algo = "sha256"), meta$sha256)) return(list(ix = NULL, status = "changed", meta = meta))
-  ix <- readRDS(p$rds); ix$tok <- .stem_tok(cfg); list(ix = ix, status = "ok", meta = meta)
+  s <- reference_index_status(cfg, root); if (!identical(s$status, "ok")) return(c(list(ix = NULL), s))
+  ix <- readRDS(reference_index_paths(cfg, root)$rds); ix$tok <- .stem_tok(cfg); list(ix = ix, status = "ok", meta = s$meta)
+}
+# the same checks without reading the index (the Batches screen shows only the state and the unit count; task 15 part B)
+reference_index_status <- function(cfg, root) {
+  p <- reference_index_paths(cfg, root); if (!file.exists(p$rds) || !file.exists(p$json)) return(list(status = "not_built"))
+  meta <- jsonlite::read_json(p$json); if (!identical(meta$hash, .reference_inputs(cfg, root, read = FALSE)$hash)) return(list(status = "stale", meta = meta))
+  if (!identical(digest::digest(file = p$rds, algo = "sha256"), meta$sha256)) return(list(status = "changed", meta = meta))
+  list(status = "ok", meta = meta)
 }
 reference_index_job <- function(root, cfg_path, engine_root = root) {
   setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)

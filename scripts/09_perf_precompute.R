@@ -5,9 +5,22 @@
 #   P2: prime the paired-bootstrap cache (runs/paired_cache/<hash>.json) for exactly the pairs the
 #       benchmark report tabulates (report_pairs()), so a render reads the cache instead of running
 #       32 bootstraps (~30 s each) live.
-# Idempotent: safe to re-run. Usage:  Rscript scripts/09_perf_precompute.R
+#   P3 (task 15 part B): the per-class record / unique-text counts of every project's stored train units
+#       (units_class_counts_write; the Classes screen reads them instead of joining the unit tables). The units step
+#       writes them itself from now on; P3 backfills unit tables built before.
+# Idempotent: safe to re-run. Usage:  Rscript scripts/09_perf_precompute.R [--class-counts]   (--class-counts: P3 only)
 suppressMessages({library(arrow); library(data.table); library(jsonlite)})
 source("R/load_engine.R"); root <- load_engine()
+only_p3 <- "--class-counts" %in% commandArgs(TRUE)
+
+cat("== P3: per-class counts of the stored train units ==\n")
+for (f in list.files(file.path(root, "config"), pattern = "\\.yml$", full.names = TRUE)) {
+  if (basename(f) %in% c("schema.yml", "example.yml")) next
+  cfg <- tryCatch(load_config(path = f, root = root), error = function(e) NULL); if (is.null(cfg) || is.null(cfg$paths$train)) next
+  x <- tryCatch(units_class_counts_write(cfg, root), error = function(e) { message("  ! ", basename(f), ": ", conditionMessage(e)); NULL })
+  cat(sprintf("  %s: %s\n", basename(f), if (is.null(x)) "no stored units with labels" else sprintf("%d classes", nrow(x))))
+}
+if (only_p3) quit(save = "no")
 
 cat("== P1: per-run view artefacts ==\n")
 all_runs <- list.dirs(file.path(root, "runs"), recursive = FALSE)
