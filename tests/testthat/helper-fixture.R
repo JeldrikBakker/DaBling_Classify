@@ -5,7 +5,22 @@ fixture_project <- function() {
   tmp <- tempfile("ro"); dir.create(file.path(tmp, "runs"), recursive = TRUE); dir.create(file.path(tmp, "data", "processed"), recursive = TRUE)
   all <- as.data.table(read_parquet(file.path(.fixture_code_root(), "tests", "fixtures", "mini_nace.parquet"))); all[, company_name := ""]
   write_parquet(all[split == "train"], file.path(tmp, "train.parquet")); write_parquet(all[split == "test"], file.path(tmp, "test.parquet"))
-  cfg <- list(.root = tmp, paths = list(train = "train.parquet", test = "test.parquet", klass_notes = "", class_enrich = ""),
+  cfg <- fixture_cfg(tmp)
+  sp <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
+  make_eval_subsample(cfg, sp$test[div2 %in% setdiff(txt_sort(unique(sp$test$div2)), "00")], out_dir = file.path(tmp, "splits"))
+  # task 11: the class-text layers of the fixture, stored and marked seen (the seen lock applies to every run)
+  cfg$project <- list(name = "fx")
+  w <- layers_write_project(cfg, tmp)
+  for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(cfg, tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
+  # task 13 part 0c: the fixture's own regression reference manifest -- the methods of the engine's manifest on the fixture's
+  # stored layers (a project without an entry has no reference, so --regression would be refused)
+  fixture_reference_manifest(cfg, tmp, w)
+  list(cfg = cfg, root = tmp)
+}
+
+# the fixture's project config (no files written): shared by fixture_project() and the parity copies (helper-parity.R)
+fixture_cfg <- function(tmp) {
+  list(.root = tmp, paths = list(train = "train.parquet", test = "test.parquet", klass_notes = "", class_enrich = ""),
     run = list(seed = 1L, dev_fraction = 0.1, subsample_target = 2000L),
     eval = list(valid_divisions = NULL, exclude_divisions = "00", topk = c(1L, 5L)),
     bootstrap = list(B = 20L, seed = 1L), calibrate = list(method = "isotonic", n_bins = 5L),
@@ -18,16 +33,6 @@ fixture_project <- function() {
       title_variants = list(list(key = "nb", title_col = "nace_21_name_nb"), list(key = "en", title_col = "nace_21_name_en")))),
     language = list(code = "nb", prompt_language = "Norwegian Bokmål", stemmer = list(snowball = "norwegian"), stopwords = "no", stopwords_by_variant = list(nb = "no", en = "en")),
     text = list(variants = list(activity = list("primary"), activity_purpose = list("primary", "secondary")), default_variant = "activity_purpose"))
-  sp <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
-  make_eval_subsample(cfg, sp$test[div2 %in% setdiff(txt_sort(unique(sp$test$div2)), "00")], out_dir = file.path(tmp, "splits"))
-  # task 11: the class-text layers of the fixture, stored and marked seen (the seen lock applies to every run)
-  cfg$project <- list(name = "fx")
-  w <- layers_write_project(cfg, tmp)
-  for (id in names(w)) if (!isTRUE(w[[id]]$negative)) layer_mark_seen(cfg, tmp, id, w[[id]]$version, by = "test fixture", basis = "fixture")
-  # task 13 part 0c: the fixture's own regression reference manifest -- the methods of the engine's manifest on the fixture's
-  # stored layers (a project without an entry has no reference, so --regression would be refused)
-  fixture_reference_manifest(cfg, tmp, w)
-  list(cfg = cfg, root = tmp)
 }
 
 fixture_reference_manifest <- function(cfg, root, stored, methods = NULL) {
