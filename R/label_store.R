@@ -117,7 +117,8 @@ train_pool <- function(cfg, root, reuse_audit = FALSE) {
 unit_texts <- function(cfg, root, batch) {
   u <- batch$units; if ("text" %in% names(u)) return(u[, .(unit_id, text, class = class %||% NA_character_)])
   role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
-  uf <- file.path(units_project_dir(cfg, root), sprintf("units_%s.parquet", role))
+  pop <- identical(batch$manifest$source$role, "unlabelled")                                                  # task 15 part A2: a population run's units
+  uf <- if (pop) proj_path(root, batch$manifest$source$dir) |> file.path("units.parquet") else file.path(units_project_dir(cfg, root), sprintf("units_%s.parquet", role))
   ut <- if (file.exists(uf)) as.data.table(arrow::read_parquet(uf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$units) }
   ut <- ut[unit_id %in% u$unit_id]; roles <- proj_text_variant_roles(cfg)
   ut[, text := .join_texts(lapply(intersect(roles, names(ut)), function(r) ut[[r]]))]
@@ -138,10 +139,11 @@ proj_text_variant_roles <- function(cfg) { v <- cfg$text$variants[[proj_default_
 # top-5 suggestions of the batch's score source for a unit (absent for blind batches -- the caller does not ask)
 unit_suggestions <- function(cfg, root, batch, unit_id, k = 5L) {
   run <- batch$manifest$source$run; if (is.null(run)) return(data.table(code = character(), score = numeric(), rank = integer()))
-  dir <- if (dir.exists(file.path(root, "runs", "crossfit", run))) file.path(root, "runs", "crossfit", run) else file.path(root, "runs", run)
-  f <- if (file.exists(file.path(dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
+  pop <- identical(batch$manifest$source$role, "unlabelled")                                                  # task 15 part A2: a population run
+  dir <- if (pop) proj_path(root, batch$manifest$source$dir) else if (dir.exists(file.path(root, "runs", "crossfit", run))) file.path(root, "runs", "crossfit", run) else file.path(root, "runs", run)
+  f <- if (pop) "population_predictions.parquet" else if (file.exists(file.path(dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
   role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
-  mf <- file.path(units_project_dir(cfg, root), sprintf("members_%s.parquet", role))
+  mf <- if (pop) file.path(dir, "members.parquet") else file.path(units_project_dir(cfg, root), sprintf("members_%s.parquet", role))
   mem <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
   uid <- unit_id; ids <- as.character(mem$orgnr[which(mem$unit_id == uid)])
   p <- as.data.table(arrow::read_parquet(file.path(dir, f)))[as.character(doc_id) %in% ids]

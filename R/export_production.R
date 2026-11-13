@@ -16,7 +16,7 @@ suppressMessages({library(data.table)})
 
 # the shared base every export needs (text building, the contract, the registry, calibration); everything else comes from
 # the declarations of the row's blocks and the method's own registration
-EXPORT_BASE_FILES <- c("text_locale.R", "config.R", "project.R", "units.R", "contract.R", "registry.R", "calibrate.R")
+EXPORT_BASE_FILES <- c("text_locale.R", "config.R", "project.R", "units.R", "contract.R", "registry.R", "calibrate.R", "production.R")   # production.R: the shared predict (task 15 part A2)
 EXPORT_BASE_PACKAGES <- c("data.table", "jsonlite", "stringi")      # what the base files themselves load (text_locale.R: stringi)
 EXPORT_REGISTER_MAX_MB <- 50
 EXPORT_FORBIDDEN <- c("lockbox_access", "test_norwaydata", "/cache/llm", "data/processed", "mod_", "app.R", "gui_actions", "predictions_full", "eval_docs", "test.parquet")
@@ -81,11 +81,8 @@ export_production <- function(cfg, root, run_dir, out_dir = NULL, register_max_m
   mb <- file.size(file.path(out, "artefacts", "model.rds")) / 1e6
   if (("register" %in% blocks || identical(method_id, "B_register")) && mb > register_max_mb) { unlink(out, recursive = TRUE); stop(sprintf("EXPORT refused: the register table is %.0f MB (> %d MB)", mb, register_max_mb), call. = FALSE) }
   # ---- the routing thresholds, fitted on the promotion's dev predictions (global; per class with >= 50 dev records, else global)
-  dv <- as.data.table(arrow::read_parquet(file.path(run_dir, "dev_routing.parquet")))[!is.na(pred1)]; dv[, weight := 1]
-  tgt <- tryCatch(rounds_opts(cfg)$target_accuracy, error = function(e) 0.95) %||% 0.95
-  rf <- .routing_fit(dv, tgt, DESIGN_ROUTING_MIN_N, FALSE, DESIGN_SHRINK_K)
-  th <- list(target_accuracy = tgt, global = rf$global, min_n = DESIGN_ROUTING_MIN_N, per_class = as.data.frame(rf$per_class[, .(class, n, threshold, source)]),
-             fitted_on = sprintf("the promotion's dev predictions (%d records), calibrated with the promotion's calibrator", nrow(dv)))
+  th <- production_thresholds(cfg, run_dir)                                                     # task 15 part A2: one function with the population path
+  th$fitted_on <- sub("the source's", "the promotion's", sub("its calibrator", "the promotion's calibrator", th$fitted_on, fixed = TRUE), fixed = TRUE)
   jsonlite::write_json(th, file.path(out, "artefacts", "thresholds.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, na = "null")
   saveRDS(list(cfg = .export_cfg(cfg), variant = a$text_variant, method_id = method_id, composed = composed, valid = a$valid, blocks = blocks,
                plugin = if (!is.null(plugin)) list(file = basename(plugin$file), lang = plugin$lang) else NULL), file.path(out, "artefacts", "settings.rds"))
@@ -127,27 +124,15 @@ export_lockfile <- function(root, packages, path) {
   "# reaches the threshold of the predicted class -- per class with >= 50 dev records, else global -- otherwise 'manual')",
   "# and threshold_used. `texts` = the primary text role; `covariates` = a data frame with the project's other text roles",
   "# (column names = role names, e.g. 'secondary'), from which the document text is built exactly as in the workbench.",
+  "# The body is the workbench's own production_predict() (R/production.R; task 15 part A2): the same function scores a",
+  "# project's unlabelled population in the workbench.",
   "EXPORT <- local({ a <- file.path(EXPORT_DIR, 'artefacts'); s <- readRDS(file.path(a, 'settings.rds'))",
   "  owd <- setwd(EXPORT_DIR); on.exit(setwd(owd)); m <- readRDS(file.path(a, 'model.rds'))",
   "  rebin <- function(x) { if (is.list(x)) { if (is.character(x$model_bin)) x$model_bin <- normalizePath(file.path(EXPORT_DIR, x$model_bin)); for (k in seq_along(x)) if (is.list(x[[k]])) x[[k]] <- rebin(x[[k]]) }; x }",
   "  m <- rebin(m); if (isTRUE(s$composed)) { e <- new.env(); for (k in names(m$ctx$models)) assign(k, m$ctx$models[[k]], envir = e); m$ctx$models <- e }",
   "  th <- jsonlite::read_json(file.path(a, 'thresholds.json'), simplifyVector = TRUE)",
-  "  meth <- if (isTRUE(s$composed)) list(predict = function(model, docs, top_k = 10L) { ctx <- model$ctx; ctx$docs <- docs[, c('doc_id', 'text'), with = FALSE]; ctx$truth <- NULL",
-  "      ctx$applied <- TRUE; ctx$cache <- new.env(); x <- design_exec_row(model$row, ctx, objective = model$objective, top_k = max(as.integer(top_k), 10L), fitted = model$fitted); x$pred[is.na(rank) | rank <= top_k] })",
-  "    else get_method(s$method_id)",
-  "  list(settings = s, model = m, method = meth, calibrator = readRDS(file.path(a, 'calibrator.rds')), thresholds = th) })",
-  "predict_new <- function(texts, covariates = NULL, top_k = 10L, ids = NULL) {",
-  "  s <- EXPORT$settings; texts <- as.character(texts); n <- length(texts)",
-  "  if (!is.null(covariates) && nrow(as.data.frame(covariates)) != n) stop('predict_new: covariates must have one row per text', call. = FALSE)",
-  "  values <- c(list(primary = texts), if (!is.null(covariates)) lapply(as.list(as.data.frame(covariates, stringsAsFactors = FALSE)), as.character))",
-  "  doc <- proj_doc_text(s$cfg, values, s$variant); id <- if (is.null(ids)) sprintf('r%06d', seq_len(n)) else as.character(ids)",
-  "  docs <- data.table::data.table(doc_id = id, text = doc)",
-  "  p <- data.table::as.data.table(predict_units(EXPORT$method, EXPORT$model, docs, top_k = max(as.integer(top_k), 10L)))[rank <= top_k]",
-  "  top <- p[rank == 1L]; pc <- apply_calibration(EXPORT$calibrator, top$score); th <- EXPORT$thresholds",
-  "  t <- th$per_class$threshold[match(top$code, th$per_class$class)]; t[is.na(t)] <- th$global",
-  "  rt <- data.table::data.table(doc_id = top$doc_id, score_calibrated = pc, threshold_used = t, route = ifelse(!is.na(top$code) & pc >= t, 'auto', 'manual'))",
-  "  out <- merge(p, rt, by = 'doc_id', all.x = TRUE, sort = FALSE); out[rank != 1L, score_calibrated := NA_real_]",
-  "  as.data.frame(out[order(match(doc_id, id), rank), .(doc_id, code, score, rank, score_calibrated, route, threshold_used)]) }")
+  "  list(settings = s, model = m, method = production_method(s, m), calibrator = readRDS(file.path(a, 'calibrator.rds')), thresholds = th) })",
+  "predict_new <- function(texts, covariates = NULL, top_k = 10L, ids = NULL) production_predict(EXPORT, texts, covariates, top_k, ids)")
 .export_cli <- function() c(
   "# predict_cli.R -- CSV in, CSV out (the Dockerfile's entry point; task 14b). Usage: Rscript predict_cli.R in.csv out.csv",
   "# in.csv: a column 'text' (the primary role), optional 'id' and columns named after the project's other text roles.",

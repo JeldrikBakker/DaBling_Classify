@@ -91,7 +91,8 @@ evaluate_on_audit <- function(cfg, root, run_dir, batch_id, threshold = NULL) {
   if (!identical(b$manifest$purpose, "audit"))
     stop(sprintf("AUDIT: a quality figure comes from an audit batch only (%s is '%s': its labels never enter a quality figure)", batch_id, b$manifest$purpose), call. = FALSE)
   f <- final_labels(cfg, root, batch_id); if (!nrow(f)) stop("AUDIT: ", batch_id, " has no labels yet", call. = FALSE)
-  fr <- audit_frame(cfg, root, run_dir, "test")[, .(unit_id, pred1 = proj_target(cfg, pred1), score1)]
+  pop <- is_population_run(run_dir)                                                                   # task 15 part A2: a population run (calibrated score)
+  fr <- if (pop) audit_frame(cfg, root, run_dir, "unlabelled")[, .(unit_id, pred1 = proj_target(cfg, pred1), score1 = p)] else audit_frame(cfg, root, run_dir, "test")[, .(unit_id, pred1 = proj_target(cfg, pred1), score1)]
   bu <- b$units[, intersect(c("unit_id", "pi", "n", "stratum"), names(b$units)), with = FALSE]; setnames(bu, "n", "records")
   u <- merge(bu, f[, .(unit_id, final, basis)], by = "unit_id", all.x = TRUE)
   u <- merge(u, fr, by = "unit_id", all.x = TRUE)
@@ -139,17 +140,19 @@ rounds_table <- function(cfg, root) {
 round_add <- function(cfg, root, run_dir, audit_id, threshold_used = NULL, by = "user") {
   o <- rounds_opts(cfg); prev <- rounds_read(cfg, root); b <- batch_read(cfg, root, audit_id)
   if (!identical(b$manifest$purpose, "audit")) stop("ROUND: a round is measured on an audit batch (", audit_id, " is '", b$manifest$purpose, "')", call. = FALSE)
+  pop <- is_population_run(run_dir)                                                                   # task 15 part A2: thresholds per class from the population run
+  if (pop && !identical(b$manifest$source$run, basename(run_dir))) stop("ROUND: the audit was drawn from population run ", b$manifest$source$run %||% "(none)", ", not from ", basename(run_dir), call. = FALSE)
   if (audit_id %in% vapply(prev, function(x) x$audit$id, "")) stop("ROUND: every round draws a FRESH audit (", audit_id, " was used in an earlier round)", call. = FALSE)
   old_units <- unique(unlist(lapply(prev, function(x) batch_read(cfg, root, x$audit$id)$units$unit_id)))
   if (length(intersect(old_units, b$units$unit_id))) stop("ROUND: the audit shares units with an earlier round's audit (not fresh)", call. = FALSE)
   l <- labels_read(cfg, root, batch = audit_id); l <- l[!startsWith(coder, "llm:")]
   open <- b$assignments[is_gold == FALSE][!paste(unit_id, coder) %in% paste(l$unit_id, l$coder)]
   if (nrow(open)) stop(sprintf("ROUND: the audit is not complete (%d assignment(s) open)", nrow(open)), call. = FALSE)
-  t_used <- threshold_used %||% { p <- b$manifest$source$population %||% "all"; if (grepl("^score >= ", p)) as.numeric(sub("^score >= ", "", p)) else NA_real_ }
+  t_used <- if (pop) NA_real_ else threshold_used %||% { p <- b$manifest$source$population %||% "all"; if (grepl("^score >= ", p)) as.numeric(sub("^score >= ", "", p)) else NA_real_ }
   e <- evaluate_on_audit(cfg, root, run_dir, audit_id, if (is.na(t_used)) NULL else t_used)
   valid <- run_valid_classes(cfg, root, run_dir)
   curve <- audit_threshold_curve(e$rows, valid, if (is.na(t_used)) 0 else t_used, o$z); t_ch <- choose_threshold(curve, o$target_accuracy)
-  fr <- audit_frame(cfg, root, run_dir, "test")
+  fr <- if (pop) audit_frame(cfg, root, run_dir, "unlabelled")[, score1 := p] else audit_frame(cfg, root, run_dir, "test")
   pt <- if (length(prev)) prev[[length(prev)]]$threshold_chosen else NULL
   pe <- if (!is.null(pt) && !is.na(as.numeric(pt))) { if (!is.na(t_used) && as.numeric(pt) < t_used) list(state = "not measurable", note = "the previous threshold lies below this audit's population")
         else { x <- audit_estimate(e$rows, valid, as.numeric(pt), o$z); list(state = .check_state(x, o$target_accuracy), threshold = as.numeric(pt), accuracy = x$accuracy, lo = x$lo, hi = x$hi) } } else NULL
@@ -157,9 +160,10 @@ round_add <- function(cfg, root, run_dir, audit_id, threshold_used = NULL, by = 
               run = list(id = basename(run_dir), method = jsonlite::read_json(file.path(run_dir, "summary.json"))$method %||% NA_character_),
               audit = list(id = audit_id, units = e$units_drawn, labelled = e$units_drawn - e$unlabelled, disputed = e$disputed, population = b$manifest$source$population %||% "all"),
               threshold_used = t_used, target = o$target_accuracy,
+              thresholds = if (pop) { pj <- jsonlite::read_json(file.path(run_dir, "population.json")); c(pj$thresholds, list(source = "the population run's routing (calibrated score >= class threshold)", source_kind = pj$source$kind, source_run = pj$source$run)) },
               quality = list(accuracy = e$accuracy, se = e$se, lo = e$lo, hi = e$hi, units = e$units, records = e$records, shared_accuracy = e$shared_accuracy,
                              not_a_class_share = e$not_a_class_share, estimator = "Hajek ratio, weight = records / pi; linearised Poisson variance"),
-              coverage = coverage_at(fr, if (is.na(t_used)) 0 else t_used), threshold_chosen = t_ch, coverage_chosen = coverage_at(fr, t_ch),
+              coverage = if (pop) sum(fr$n[fr$route == "auto"]) / sum(fr$n) else coverage_at(fr, if (is.na(t_used)) 0 else t_used), threshold_chosen = t_ch, coverage_chosen = coverage_at(fr, t_ch),
               previous_check = pe, labels_spent = .human_labels_spent(cfg, root), test_labels_read = FALSE)
   out <- c(prev, list(rec)); dir.create(dirname(rounds_path(cfg, root)), recursive = TRUE, showWarnings = FALSE)
   jsonlite::write_json(out, rounds_path(cfg, root), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")

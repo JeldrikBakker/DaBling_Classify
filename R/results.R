@@ -221,6 +221,9 @@ results_log <- function(cfg, root) {
   for (f in Sys.glob(file.path(root, "reports", "out", "production", "*", "MANIFEST.json"))) { m <- tryCatch(jsonlite::read_json(f), error = function(e) NULL)
     if (is.null(m) || !m$promotion %in% basename(pr$run_dir)) next                      # this project's promotions only
     out[[length(out) + 1L]] <- data.table(kind = "production export", what = m$row %||% m$method, rows = 1L, split = "test", policy = pr$policy[match(m$promotion, basename(pr$run_dir))], date = m$created, where = dirname(f)) }
+  for (f in Sys.glob(file.path(population_dir(cfg, root), "*", "population.json"))) { j <- tryCatch(jsonlite::read_json(f), error = function(e) NULL); if (is.null(j)) next   # task 15 part A2
+    out[[length(out) + 1L]] <- data.table(kind = "population scoring", what = paste0(j$source$text %||% j$source$method, if (identical(j$source$kind, "dev fit")) " [dev fit]" else ""), rows = 1L,
+                                          split = "population", policy = j$policy %||% NA_character_, date = j$date, where = dirname(f)) }
   x <- rbindlist(out, fill = TRUE); if (!nrow(x)) return(data.table(kind = character(), what = character(), rows = integer(), split = character(), policy = character(), date = character(), where = character()))
   x[order(date, decreasing = TRUE)]
 }

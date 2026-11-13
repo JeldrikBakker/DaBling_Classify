@@ -65,7 +65,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::tags$td(thr(t$threshold_used[k])), shiny::tags$td(i18n("batches.it_cell_quality", p1(t$accuracy[k]), p1(t$lo[k]), p1(t$hi[k]), lang = l)), shiny::tags$td(i18n("batches.it_cell_pct", p1(t$coverage[k]), lang = l)),
           shiny::tags$td(thr(t$threshold_chosen[k])), shiny::tags$td(chk(t$previous_check[k])), shiny::tags$td(class = "num", .data_fmt(t$labels_spent[k])))))
       used <- if (nrow(t)) t$audit else character()
-      au <- if (nrow(b)) b[purpose == "audit" & !id %in% used & status != "locked"] else b; src <- sources(); s <- if (nrow(src)) src[kind == "test"] else src
+      au <- if (nrow(b)) b[purpose == "audit" & !id %in% used & status != "locked"] else b; src <- sources(); s <- if (nrow(src)) src[kind %in% c("test", "population")] else src
       form <- if (nrow(au) && nrow(s)) shiny::div(class = "wb-form", shiny::h3(i18n("batches.it_close", lang = l)),
         shiny::div(class = "wb-two", shiny::selectInput(ns("it_audit"), i18n("batches.it_audit", lang = l), au$id), shiny::selectInput(ns("it_run"), i18n("batches.it_run", lang = l), stats::setNames(s$dir, paste(s$method, s$id)))),
         shiny::p(class = "small muted", i18n("batches.it_rules", rounds_opts(c)$target_accuracy * 100, lang = l)),
@@ -149,7 +149,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::div(class = paste("purp", if (identical(pu, p)) "on"), onclick = sprintf("Shiny.setInputValue('%s', {p: '%s', n: Math.random()}, {priority: 'event'})", ns("purpose"), p),
                    shiny::tags$b(i18n(paste0("batches.card_", k), lang = l)), shiny::span(i18n(paste0("batches.card_", k, "_text"), lang = l))) })
       body <- if (is.null(pu)) NULL else switch(pu,
-        audit = { s <- src[kind == "test"]
+        audit = { s <- src[kind %in% c("test", "population")]
           shiny::tagList(shiny::radioButtons(ns("design"), i18n("batches.design", lang = l), stats::setNames(c("stratified", "threshold"), c(i18n("batches.design_stratified", lang = l), i18n("batches.design_threshold", lang = l))), inline = TRUE),
             shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
             shiny::checkboxInput(ns("pps"), i18n("batches.pps", lang = l), value = TRUE),
@@ -157,8 +157,8 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
               shiny::numericInput(ns("min_per_class"), i18n("batches.min_per_class", lang = l), 5, min = 0),
               shiny::numericInput(ns("threshold"), i18n("batches.threshold_optional", lang = l), NA, min = 0, max = 1, step = 0.05)),
             shiny::uiOutput(ns("advice"))) },
-        coding = { s <- src[kind == "test"]
-          shiny::tagList(if (proj_labelled(c)) shiny::p(class = "wb-notice small", i18n("batches.coding_no_population", lang = l)),shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
+        coding = { s <- src[kind %in% c("test", "population")]
+          shiny::tagList(if (proj_labelled(c) && is.null(proj_population_path(c))) shiny::p(class = "wb-notice small", i18n("batches.coding_no_population", lang = l)),shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
             shiny::div(class = "wb-two", shiny::numericInput(ns("threshold"), i18n("batches.threshold_required", lang = l), 0.8, min = 0, max = 1, step = 0.05),
               shiny::numericInput(ns("size"), i18n("batches.size_routed", lang = l), NA, min = 1, step = 100)),
             shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = "suggestions-first")) },

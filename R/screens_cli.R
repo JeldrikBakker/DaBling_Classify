@@ -65,10 +65,10 @@ screen5_script <- function(cfg, root, design_path, run_dir, formats = "html", pr
   bun <- research_bundle(cfg, root, run_dir, report_files = rep)
   prod <- NULL
   if (!is.null(promote)) {
-    pr <- design_promote_row(cfg, root, design_path, as.integer(promote$row), promote$reason)
+    pr <- design_promote_row(cfg, root, design_path, as.integer(promote$row), promote$reason); prom <- pr$run_dir
     prod <- export_production(cfg, root, pr$run_dir); owd <- setwd(dirname(prod)); on.exit(setwd(owd)); utils::zip(paste0(prod, ".zip"), basename(prod), flags = "-qr9X")
   }
-  list(report = rep, bundle = bun, production = prod)
+  list(report = rep, bundle = bun, production = prod, promotion_run = if (!is.null(promote)) prom else NULL)
 }
 
 # ---- a project end to end in a temporary copy (scripts/15_screens.R) ----------------------------------------------------------
@@ -86,7 +86,7 @@ screens_copy_project <- function(cfg_file, root, to = tempfile("e2e")) {
   p <- file.path(to, "config", basename(cfg_file)); yaml::write_yaml(y, p)
   list(root = to, cfg_path = p, files = ins)
 }
-screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = FALSE, log = function(...) invisible()) {
+screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = FALSE, log = function(...) invisible(), population = FALSE) {
   cp <- screens_copy_project(cfg_file, root); r <- cp$root; if (!keep) on.exit(unlink(r, recursive = TRUE), add = TRUE)
   out <- list(root = r, files = cp$files, stopped = NULL); log("copy: %s (%d input files)", r, length(cp$files))
   step <- function(n, expr) { if (!is.null(out$stopped) || n > through) return(invisible(NULL))
@@ -107,7 +107,45 @@ screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = 
   s4 <- step(4L, { x <- screen4_script(cfg, r, "e2e", "majority\nlogreg", sample_n = sample_n); log("screen 4: design run on dev %s", x$run_dir); x })
   s5 <- step(5L, { x <- screen5_script(cfg, r, s4$design, s4$run_dir, promote = list(row = 2L, reason = "task 15 end-to-end test in a temporary copy"))
     log("screen 5: report %s | bundle %s | production export %s", paste(basename(x$report), collapse = ", "), basename(x$bundle), basename(x$production)); x })
-  out$screens <- list(s1, s2, s3, s4, s5); out
+  # task 15 part A2 (population = TRUE): the unlabelled population path in the copy, after screen 5's promotion
+  s6 <- if (isTRUE(population) && through >= 5L && is.null(out$stopped)) tryCatch(screens_population_e2e(cfg, r, s5$promotion_run, log), error = function(e) { out$stopped <<- list(screen = 6L, reason = conditionMessage(e)); NULL })
+  out$screens <- list(s1, s2, s3, s4, s5); out$population <- s6; out
+}
+
+# the population path in a temporary copy (task 15 part A2, acceptance on ESCO): the copy's population file, when the project
+# has none, is the TEST file's records with the label columns removed (ids prefixed "pop_") -- a pipeline test in the copy
+# only: the promotion already read those texts, the script coder copies the truth, and nothing here is a quality figure.
+# Steps: score the population with the promoted row -> first-phase audit of the auto-coded part -> coding batch of the routed
+# part -> both coded by the script coder -> coding labels in the reference set and the train pool -> round 1 -> a fresh
+# audit -> round 2 (the previous threshold checked).
+SCREENS_POPULATION_NOTE <- "pipeline test: the copy's population is the test file without labels; labels by the script coder; never a quality figure"
+screens_population_e2e <- function(cfg, root, promotion_run, log = function(...) invisible()) {
+  if (is.null(proj_population_path(cfg))) {
+    rec <- as.data.table(arrow::read_parquet(proj_path(root, cfg$paths$test))); keep <- setdiff(names(rec), c(cfg$data$label_col, unlist(lapply(proj_class_variants(cfg), `[[`, "title_col"))))
+    po <- rec[, ..keep]; po[[cfg$data$id_col]] <- paste0("pop_", po[[cfg$data$id_col]]); arrow::write_parquet(po, file.path(root, "population_e2e.parquet"))
+    cfg <- intake_add_file(cfg, list(path = "population_e2e.parquet", role = "unlabelled"), root = root); cfg <- .scr_save(cfg, root) }
+  s <- population_score(cfg, root, promotion_run, by = SCREENS_SCRIPT_CODER); fr <- population_frame(cfg, root, s$dir)
+  truth <- .scr_population_truth(cfg, root, s$dir)
+  code <- function(b) { for (u in coder_queue(cfg, root, b, SCREENS_SCRIPT_CODER)$todo$unit_id)
+    label_write(cfg, root, b, u, SCREENS_SCRIPT_CODER, "coded", label = truth[[u]] %||% b$units$pred1[b$units$unit_id == u], comment = SCREENS_POPULATION_NOTE, via = "drilldown", duration_s = 0); b }
+  spec <- function(purpose, ...) c(list(purpose = purpose, source = s$dir, coders = SCREENS_SCRIPT_CODER, by = SCREENS_SCRIPT_CODER), list(...))
+  a1 <- code(batch_read(cfg, root, batch_from_spec(cfg, root, spec("audit", size = 30L))$manifest$id))
+  cb <- if (any(fr$route == "manual")) code(batch_read(cfg, root, batch_from_spec(cfg, root, spec("coding", size = 30L, mode = "blind"))$manifest$id)) else NULL
+  r1 <- round_add(cfg, root, s$dir, a1$manifest$id, by = SCREENS_SCRIPT_CODER)
+  a2 <- code(batch_read(cfg, root, batch_from_spec(cfg, root, spec("audit", size = 30L, seed = 2L))$manifest$id))
+  r2 <- round_add(cfg, root, s$dir, a2$manifest$id, by = SCREENS_SCRIPT_CODER)
+  tp <- suppressWarnings(train_pool(cfg, root)); rv <- reference_validated(cfg, root)
+  x <- list(run = s$dir, records = s$info$file$records, auto_share = s$info$routed$auto_share, audit1 = nrow(a1$units), coding = if (is.null(cb)) 0L else nrow(cb$units),
+            coding_in_train_pool = if (is.null(cb)) NA else all(cb$units$unit_id %in% tp$unit_id), coding_in_reference = if (is.null(cb)) NA else all(cb$units$unit_id %in% rv$unit_id),
+            audit_in_train_pool = any(a1$units$unit_id %in% tp$unit_id), rounds = rounds_table(cfg, root), audit2_fresh = !length(intersect(a1$units$unit_id, a2$units$unit_id)),
+            previous_check = r2$previous_check$state %||% NA_character_)
+  log("population: %d records scored, %.1f%% auto; audit %d units, coding %d units; rounds %d (previous check: %s) -- %s", x$records, 100 * x$auto_share, x$audit1, x$coding, nrow(x$rounds), x$previous_check, SCREENS_POPULATION_NOTE)
+  x
+}
+.scr_population_truth <- function(cfg, root, pop_dir) {
+  m <- as.data.table(arrow::read_parquet(file.path(pop_dir, "members.parquet"))); rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test))
+  m[, code := as.character(rec[[cfg$data$label_col]])[match(sub("^pop_", "", as.character(orgnr)), as.character(rec$orgnr))]]
+  t <- m[!is.na(code), .N, by = .(unit_id, code)][order(unit_id, -N, code)][, .SD[1], by = unit_id]; stats::setNames(as.list(t$code), t$unit_id)
 }
 # the truth of a batch's units (most frequent label of the unit's records, ties by code), for the script coder only
 screens_unit_truth <- function(cfg, root, b) {

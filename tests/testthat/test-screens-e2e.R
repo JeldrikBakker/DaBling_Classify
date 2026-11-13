@@ -35,3 +35,13 @@ test_that("the copy holds only the project's inputs and a coder list with the sc
   f <- list.files(cp$root, recursive = TRUE); expect_false(any(grepl("^(splits|runs|labels|experiments|cache)/", f)))
   expect_true(SCREENS_SCRIPT_CODER %in% unlist(yaml::read_yaml(cp$cfg_path)$labels$coders)); expect_identical(tools::md5sum(p), h0)
 })
+
+test_that("task 15 part A2 -- esco_isco: the unlabelled population path in the copy (score -> audit -> coding -> pools -> two rounds)", {
+  p <- esco("esco_isco.yml"); skip_if(is.null(p), "ESCO data not present (gitignored / CI)"); skip_if_not(nzchar(Sys.which("quarto")), "Quarto CLI not installed")
+  u0 <- untouched(); r <- suppressWarnings(suppressMessages(screens_e2e(p, root, through = 5L, population = TRUE)))
+  expect_null(r$stopped); x <- r$population; expect_false(dir.exists(r$root))
+  expect_gt(x$records, 0L); expect_true(x$auto_share > 0 && x$auto_share < 1); expect_gt(x$audit1, 0L); expect_gt(x$coding, 0L)
+  expect_true(isTRUE(x$coding_in_train_pool)); expect_true(isTRUE(x$coding_in_reference)); expect_false(x$audit_in_train_pool)
+  expect_equal(nrow(x$rounds), 2L); expect_true(x$audit2_fresh); expect_false(is.na(x$previous_check))
+  expect_identical(untouched(), u0)                                                                  # the real project is untouched
+})

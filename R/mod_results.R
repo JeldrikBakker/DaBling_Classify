@@ -52,7 +52,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::checkboxGroupInput(ns("rep_formats"), NULL, inline = TRUE, choices = stats::setNames(c("html", "pdf", "docx"), c(i18n("results.fmt_html", lang = l), i18n("results.fmt_pdf", lang = l), i18n("results.fmt_docx", lang = l))), selected = c("html", "pdf", "docx")),
           shiny::actionButton(ns("rep_go"), i18n("results.make_report", lang = l), class = "primary"),
           shiny::actionButton(ns("exp_openml"), i18n("results.export_openml", lang = l)), shiny::actionButton(ns("exp_bundle"), i18n("results.export_bundle", lang = l))),
-        shiny::uiOutput(ns("prod_export")),
+        shiny::uiOutput(ns("prod_export")), shiny::uiOutput(ns("pop_score")),
         shiny::div(class = "wb-panel", style = "margin-top:12px", shiny::tags$b(i18n("results.report_contains_h", lang = l)), shiny::p(class = "small", style = "margin:6px 0 0", i18n("results.report_contains", lang = l))),
         shiny::uiOutput(ns("outputs")),
         shiny::h2(i18n("results.h_log", lang = l)), shiny::uiOutput(ns("log")))
@@ -287,6 +287,19 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       shiny::div(class = "action wb-inline", style = "margin-top:6px",
         shiny::selectInput(ns("prod_row"), i18n("results.prod_row", lang = l), stats::setNames(pr$row, sprintf(.RES_FMT_ROW, pr$row, pr$text)), selected = shiny::isolate(input$prod_row) %||% pr$row[1], selectize = FALSE),
         shiny::actionButton(ns("prod_go"), i18n("results.prod_export", lang = l), class = "primary")) })
+    # ---- task 15 part A2: "Score the population" (promoted rows; under the research policy also dev rows, fitted first and labelled so)
+    output$pop_score <- shiny::renderUI({ t <- tab(); l <- L(); c <- cfg(); if (is.null(t) || is.null(c)) return(NULL)
+      if (is.null(proj_population_path(c))) return(shiny::p(class = "small muted", i18n("results.pop_none", lang = l)))
+      research <- identical(tryCatch(design_load(sel()$file)$policy, error = function(e) NULL) %||% "production", "research")   # dev rows only under the research policy
+      ok <- t[failed == FALSE & (!is.na(promoted_run) | research)]; if (!nrow(ok)) return(shiny::p(class = "small muted", i18n("results.pop_no_rows", lang = l)))
+      lab <- sprintf(.RES_FMT_ROW, ok$row, ok$text); lab[is.na(ok$promoted_run)] <- paste(lab[is.na(ok$promoted_run)], i18n("results.pop_dev_mark", lang = l))
+      shiny::div(class = "action wb-inline", style = "margin-top:6px",
+        shiny::selectInput(ns("pop_row"), i18n("results.pop_row", lang = l), stats::setNames(ok$row, lab), selected = shiny::isolate(input$pop_row) %||% ok$row[1], selectize = FALSE),
+        shiny::actionButton(ns("pop_go"), i18n("results.pop_go", lang = l), class = "primary"),
+        shiny::p(class = "small muted", i18n("results.pop_note", lang = l))) })
+    shiny::observeEvent(input$pop_go, { t <- tab(); s <- sel(); r <- t[row == as.integer(input$pop_row)]; if (!nrow(r)) return()
+      run_job(i18n("results.job_pop", r$text, lang = L()), population_job,
+              if (!is.na(r$promoted_run)) list(run_dir = r$promoted_run) else list(design_path = s$file, row = r$row)) })
     shiny::observeEvent(input$prod_go, { t <- tab(); r <- t[row == as.integer(input$prod_row)]; if (!nrow(r) || is.na(r$promoted_run)) return()
       run_job(i18n("results.job_prod", r$text, lang = L()), export_production_job, list(run_dir = r$promoted_run)) })
     invisible(NULL)

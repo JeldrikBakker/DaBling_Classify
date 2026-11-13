@@ -24,8 +24,8 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 # a coding batch on a fully labelled population (the test split is the population): the labels cannot enter a pool
-# without evaluation leakage -- accepted with this notice (reviewer, task 12 part C); an unlabelled fixture population
-# follows in task 15
+# without evaluation leakage -- accepted with this notice (reviewer, task 12 part C); with a population run as the source
+# (task 15 part A2) the coding batch is drawn from the routed part of the unlabelled population and its labels enter the pools
 CODING_NO_POPULATION <- "no unlabelled population; coding labels are not added to pools"
 LABEL_PURPOSES <- c("audit", "train", "coding", "gold", "synthetic-review")
 LABEL_MODES    <- c("blind", "decide-first", "suggestions-first")
@@ -160,9 +160,10 @@ batches_dir_manifests <- function(cfg, root) lapply(list.dirs(batches_dir(cfg, r
 
 # ---- the population frame for an audit, from a run's predictions -----------------------------------------------------------
 # role "test": the test file's units (the population when everything is labelled); "train": the train file's units
-# (for train batches, with OUT-OF-FOLD scores: a cross-fit run). Reads predictions and the unit membership, no labels.
-audit_frame <- function(cfg, root, run_dir, role = c("test", "train"), file = NULL) {
-  role <- match.arg(role); f <- file %||% if (file.exists(file.path(run_dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
+# (for train batches, with OUT-OF-FOLD scores: a cross-fit run); "unlabelled": the units of a population run (R/population.R). Reads predictions and the unit membership, no labels.
+audit_frame <- function(cfg, root, run_dir, role = c("test", "train", "unlabelled"), file = NULL) {
+  role <- match.arg(role); if (role == "unlabelled") return(population_frame(cfg, root, run_dir))       # task 15 part A2: a population run
+  f <- file %||% if (file.exists(file.path(run_dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
   pred <- arrow::read_parquet(file.path(run_dir, f))
   ud <- units_project_dir(cfg, root); mf <- file.path(ud, sprintf("members_%s.parquet", role))
   members <- if (file.exists(mf)) arrow::read_parquet(mf) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); units_build(cfg, rec, label_col = NULL)$members }
@@ -181,7 +182,8 @@ label_score_sources <- function(cfg, root) {
     if (is.na(p) && !identical(c$paths$train, cfg$paths$train)) return(NULL)
     data.table(kind = "test", dir = x, id = basename(x), method = s$method) }), fill = TRUE)
   cf <- crossfit_runs(root, pj); if (nrow(cf)) cf <- cf[, .(kind = "train", dir, id, method)]
-  rbind(full, cf, fill = TRUE)
+  pop <- tryCatch(population_runs(cfg, root), error = function(e) data.table()); if (nrow(pop)) pop <- pop[, .(kind, dir, id, method)]   # task 15 part A2
+  rbind(full, cf, pop, fill = TRUE)
 }
 
 # ---- one entry point for the GUI job, scripts and tests: a batch from a specification ------------------------------------
@@ -216,7 +218,8 @@ batch_from_spec <- function(cfg, root, spec) {
   s <- function(k, d = NULL) spec[[k]] %||% d
   purpose <- s("purpose"); seed <- as.integer(s("seed", 1L)); src <- list()
   sel <- switch(purpose,
-    audit = if (identical(s("frame"), "subsample")) audit_second_phase(cfg, root, s("source"), as.numeric(s("threshold")), as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed) else {
+    audit = if (!is.null(s("source")) && is_population_run(s("source"))) population_batch_selection(cfg, root, spec, "audit")             # task 15 part A2: first phase
+            else if (identical(s("frame"), "subsample")) audit_second_phase(cfg, root, s("source"), as.numeric(s("threshold")), as.integer(s("size")), as.integer(s("min_per_class", 5L)), seed) else {
               fr <- audit_frame(cfg, root, s("source"), "test"); fr <- fr[!unit_id %in% labelled_units(cfg, root, c("audit", "gold"))]   # every audit is fresh
               fr <- audit_population(fr, s("threshold"))                                                      # the auto-coded part when the project routes
               src <- list(run = basename(s("source")), role = "test", population = if (is.null(s("threshold"))) "all" else sprintf("score >= %s", s("threshold")))
@@ -228,7 +231,7 @@ batch_from_spec <- function(cfg, root, spec) {
                 if (!is.null(p) && nrow(p)) attr(p, "target") <- function(x) proj_target(cfg, x); p } else NULL
               if (!is.null(pairs)) src$llm_pairs <- nrow(pairs)
               design_train(fr, as.integer(s("size")), s("components"), fr2, s("threshold"), exclude = labelled_units(cfg, root), seed = seed, pairs = pairs) },
-    coding = { fr <- audit_frame(cfg, root, s("source"), "test"); src <- list(run = basename(s("source")), role = "test", population = sprintf("score < %s (routed)", s("threshold")))
+    coding = if (!is.null(s("source")) && is_population_run(s("source"))) population_batch_selection(cfg, root, spec, "coding") else { fr <- audit_frame(cfg, root, s("source"), "test"); src <- list(run = basename(s("source")), role = "test", population = sprintf("score < %s (routed)", s("threshold")))
                if (proj_labelled(cfg)) { src$pools <- "none"; src$notice <- CODING_NO_POPULATION; message("BATCH: ", CODING_NO_POPULATION) }  # reviewer, part C
                design_coding(fr, as.numeric(s("threshold")), if (is.null(s("size"))) NULL else as.integer(s("size")), exclude = labelled_units(cfg, root)) },
     gold = if (!is.null(s("audit_id"))) gold_from_audit(cfg, root, s("audit_id")) else gold_from_ids(audit_frame(cfg, root, s("source"), "test"), s("ids")),
