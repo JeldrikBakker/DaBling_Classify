@@ -47,7 +47,7 @@ from task 13 part D1 the full gate also runs **through the design path** (every 
 | 2026-11-13 | 14b part B | full gate + ESCO + parity | 166 / 0; suite 5,184, 0 failed |
 | 2026-11-13 | 15 part A2 | full gate + ESCO + parity | 166 / 0; suite 5,316, 0 failed; parity 71 / 0 |
 | 2026-11-13 | 15 part B | quick + full gate + ESCO + parity | 48 / 0 and 166 / 0 (with the executor split); suite 5,262 with 1 error (a leftover Legacy test, removed) |
-| 2026-11-14 | 15 part C | suite on the merged commit; full gate + ESCO + parity at the end | §2.1 |
+| 2026-11-14 | 15 part C | suite on the merged commit; full gate + ESCO + parity | suite 5,261, 0 failed, 0 errors; 166 / 0; parity 59 / 0 (§2.1) |
 
 **ESCO parity** (`config/esco_isco.yml`, `--regression`, weighted accuracy): M0a 0.0918, M1_stem_maxcode 0.3509,
 M2a_kw_maxcode 0.3887, M2a_full_maxcode 0.4224, M0b 0.6100 — unchanged at every end-of-task gate since the ESCO LLM
@@ -59,7 +59,11 @@ They are logged and not counted. Busiest days: 2026-11-13 (73 runs), 2026-11-11 
 
 ### 2.1 Gates of part C
 
-_Filled in when the runs are done (§2.1 of the final commit; the same figures are in DECISIONS, task 15 part C)._
+- Offline suite on the merged commit of part B (`ccda7921`): **5,261 expectations, 0 failed, 0 errors, 0 skipped**
+  (217 warnings; 55 files, 379 tests); `test-gui-parity.R` 59 / 0.
+- On the part-C head (`25920f54`, documentation only): `test-gui-parity.R` **59 / 0**; full gate through the design path
+  **166 checks, 0 failed**; ESCO parity 0.0918 / 0.3509 / 0.3887 / 0.4224 / 0.6100, equal to the reference; `splits/`
+  and `data/processed/` unchanged. 0 LLM calls; lockbox counter 3.
 
 ## 3. LLM totals
 
