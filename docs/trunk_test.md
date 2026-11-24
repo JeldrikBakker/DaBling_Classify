@@ -104,10 +104,10 @@ independently, on separate machines or one after the other, and do not talk abou
    suggestion).
 4. Write down the batch id and the seed.
 
-**Before you start — the lockbox:** the audit units come from the locked test split. Coding them is not a test-set
-measurement, but **an audit estimate computed against the run** (Screen 3, rounds) is a quality figure on test data. The
-reviewer decides before the test whether the round is closed (and the estimate reported) or whether this test reports
-only the agreement between the coders. Note the decision here: ______________________.
+**The lockbox — decided (reviewer, 2026-11-24):** the audit units come from the locked test split. This test reports
+**only the agreement between the coders** (α, κ, time per unit). **No audit estimate is computed** on these units and
+no round is closed: that would be a counted look at the test set for a test about the screen, not about the quality of
+a model.
 
 **Procedure:**
 
@@ -130,7 +130,6 @@ only the agreement between the coders. Note the decision here: _________________
 | overall agreement, Krippendorff's α, κ (two coders), number of disagreements | Screen 3 › Quality (`batch_agreement()`) |
 | disagreements resolved and how (third coder / decision) | the adjudication records |
 | agreement of each coder with the run's predicted code (informative only; never a quality figure of the coders) | the batch's units and the run's predictions |
-| if the reviewer allowed it: the audit estimate with its interval | Screen 3 › rounds (`round_add()`) |
 
 **Acceptance (for the screen, not for the coders):** both coders finish the 50 units without the observer's help after
 the practice texts; no coder fails to find how to look up a class; every label has its provenance (coder, mode, time,
@@ -171,7 +170,7 @@ Coder B: coded ___ skipped ___ none ___ median s/unit ___ p90 s/unit ___
 Overall agreement: ___ %   Krippendorff's alpha: _____   kappa (A-B): _____   on ___ units
 Disagreements: ___   adjudicated: ___ (third coder ___ / decision ___)
 Agreement with the run's code (informative): A ___ %  B ___ %  final label ___ %
-Audit estimate (only if the reviewer allowed it): ______ [ ______ , ______ ]   round id: ______
+(No audit estimate: reviewer decision of 2026-11-24.)
 ```
 
 ---

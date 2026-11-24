@@ -164,8 +164,8 @@ In the ESCO export folder: `docker build -t esco-export .` then
 
 1. **Settings:** provider *Ollama (local)*; **Refresh models** lists `qwen3:14b`; **Test connection** makes **one** chat
    call of about 60 tokens and shows reachable, latency, JSON schema accepted, and the model fingerprint.
-   - This is the one real call of this list. It needs the reviewer's permission under the token rule (budget: 1 call,
-     ~60 tokens).
+   - This is the one real call of this list. **Permitted by the reviewer (2026-11-24)** under the token rule: budget
+     1 call, ~60 tokens; record the tokens and the fingerprint in the results table.
 2. **Cache rerun with 0 calls:** the class enrichment v0.1 of task 05 (623 codes) from the cache. `scripts/03_class_enrich.R`
    rewrites its output file, and a cached rerun changes that file's `from_cache` column — **so run it in a copy of the
    project** (a second clone with `cache/llm/` and `data/processed/` copied in), never in the working project:
