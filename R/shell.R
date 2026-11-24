@@ -106,22 +106,45 @@ wb_status_card_ui <- function(ps, lang = NULL) {
 
 # job status bar: visible on every screen while a job runs (and for a moment after it ends)
 wb_job_bar_ui <- function(js, lang = NULL) {
-  if (is.null(js) || identical(js$state, "idle")) return(NULL)
+  if (is.null(js)) return(NULL)
+  setv <- function(name, value) sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'})", name, value)
+  # task 16: what waits in the queue, a paused queue, interrupted jobs (shown at once; resumed only on request)
+  q <- js$queue; it <- js$interrupted %||% list()
+  extra <- shiny::tagList(
+    if (isTRUE(js$paused) && !is.null(q) && nrow(q)) shiny::tags$div(class = "wb-job-paused", id = "jobqueue_paused",
+      shiny::tags$span(i18n("job.queue_paused", nrow(q), lang = lang)), " ",
+      shiny::tags$button(id = "wb_queue_start_btn", onclick = setv("wb_queue_start", "go"), i18n("job.queue_start", lang = lang))),
+    if (!is.null(q) && nrow(q)) shiny::tags$div(class = "wb-job-queue", id = "jobqueue",
+      shiny::tags$b(i18n("job.queue_n", nrow(q), lang = lang)),
+      lapply(seq_len(nrow(q)), function(k) shiny::tags$span(class = "wb-job-queued", `data-id` = q$id[k], i18n("job.queue_item", k, q$action[k], lang = lang), " ",
+        shiny::tags$button(class = "wb-job-remove", onclick = setv("wb_queue_remove", q$id[k]), i18n("job.queue_remove", lang = lang))))),
+    lapply(it, function(x) { done <- paste(c(if (nzchar(x$stage %||% "")) x$stage,
+        if (!is.na(x$progress %||% NA)) i18n("job.interrupted_done", round(100 * x$progress), lang = lang)), collapse = ", ")
+      if (!nzchar(done)) done <- i18n("job.interrupted_unknown", lang = lang)
+      shiny::tags$div(class = "wb-job-interrupted", `data-id` = x$id,
+      shiny::tags$span(i18n("job.interrupted", x$action, x$started %||% "", done, lang = lang)), " ",
+      shiny::tags$button(class = "wb-job-resume", onclick = setv("wb_job_resume", x$id), i18n("job.resume", lang = lang)), " ",
+      shiny::tags$button(class = "wb-job-discard", onclick = setv("wb_job_discard", x$id), i18n("job.discard", lang = lang))) }))
+  has_extra <- (!is.null(q) && nrow(q) > 0) || length(it) > 0
+  if (identical(js$state, "idle") || is.null(js$state)) return(if (has_extra) shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = "idle", extra) else NULL)
   if (!isTRUE(js$busy)) {
     msg <- switch(js$state, finished = i18n("job.finished", js$action, lang = lang), failed = i18n("job.failed", js$action, lang = lang),
                   cancelled = i18n("job.cancelled", js$action, lang = lang), NULL)
-    return(if (is.null(msg)) NULL else shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = js$state, msg))
+    if (is.null(msg) && !has_extra) return(NULL)
+    return(shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = js$state, msg, extra))
   }
   bar <- if (!is.na(js$progress)) shiny::tags$div(class = "bar", shiny::tags$span(style = sprintf("width:%d%%", round(100 * js$progress))))
   shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = "running",
     shiny::tags$b(i18n("job.running", js$action, lang = lang)),
+    if (nzchar(js$since %||% "")) shiny::tags$span(class = "wb-job-since", i18n("job.running_since", js$since, lang = lang)),
     if (nzchar(js$stage)) shiny::tags$span(i18n("job.stage", js$stage, lang = lang)),
     shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
     shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)),
     bar,
     if (!is.na(js$progress)) shiny::tags$span(i18n("job.progress", round(100 * js$progress), lang = lang)),
     shiny::tags$button(id = "wb_job_cancel_btn", onclick = "Shiny.setInputValue('wb_job_cancel', Math.random(), {priority: 'event'})",
-                       i18n("job.cancel", lang = lang)))
+                       i18n("job.cancel", lang = lang)),
+    extra)
 }
 
 # Previous / Next bar at the bottom of every screen (not on settings)

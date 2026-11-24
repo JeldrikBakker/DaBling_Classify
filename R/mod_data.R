@@ -114,7 +114,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
                    shiny::span(class = "note", i18n("data.formats", lang = l))),
         shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block,
         .data_cls_ui(c, sc$cls, ns, l, isTRUE(st$show_all)),
-        { if (!is.null(job)) job$tick; wb_health_ui(c, root, ns, l, busy = !is.null(job) && job_busy(job)) })
+        { if (!is.null(job)) job$tick; wb_health_ui(c, root, ns, l) })
     })
 
     # ---- file rows: role, reference period/version, replace, remove ----

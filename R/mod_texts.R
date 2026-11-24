@@ -36,7 +36,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         shiny::p(class = "small muted", i18n("texts.train_only", lang = l), " ",
                  if (!is.null(man$compound)) i18n("texts.compound_stored", .data_fmt(man$compound$words), .data_fmt(man$compound$docs), lang = l)),
         shiny::div(class = "action", shiny::actionButton(ns("preview"), i18n("texts.preview", lang = l)),
-          shiny::tags$button(id = ns("apply_clean"), class = "btn btn-default action-button primary", disabled = if (!is.null(job) && job_busy(job)) NA else NULL,
+          shiny::tags$button(id = ns("apply_clean"), class = "btn btn-default action-button primary",
                              i18n("texts.apply_cleaning", lang = l))), prev)
       # enrichment
       pvs <- sub("\\.md$", "", list.files(file.path(get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root), "prompts"), pattern = "^doc_enrich_v.*\\.md$"))
@@ -58,7 +58,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         shiny::div(class = "action", shiny::tags$button(class = "btn btn-default", disabled = NA, i18n("texts.enrich_button", lang = l)),
                    shiny::span(class = "note", i18n("texts.no_calls_note", lang = l))),
         shiny::tags$table(class = "wb-table", shiny::tags$tr(shiny::tags$th(i18n("enrich.th_layer", lang = l)), shiny::tags$th(i18n("texts.th_version", lang = l)), shiny::tags$th(i18n("enrich.th_inspected", lang = l))), lay_rows),
-        shiny::div(class = "action", shiny::tags$button(id = ns("apply_text"), class = "btn btn-default action-button", disabled = if (!is.null(job) && job_busy(job)) NA else NULL,
+        shiny::div(class = "action", shiny::tags$button(id = ns("apply_text"), class = "btn btn-default action-button",
                                                         i18n("texts.apply_text_layers", lang = l))))
       # inspection of a text layer
       insp <- NULL; o <- st$open; m <- if (!is.null(o)) sl[[o]] else NULL

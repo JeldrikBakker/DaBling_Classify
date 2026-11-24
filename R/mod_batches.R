@@ -81,7 +81,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       pct <- function(x) ifelse(is.na(x), "—", sprintf("%.0f%%", 100 * x)); num <- function(x) ifelse(is.na(x), "—", sprintf("%.2f", x))
       rl <- tryCatch(reference_index_status(c, root), error = function(e) list(status = "error"))
       refx <- shiny::div(class = "small", i18n(paste0("batches.q_refindex_", rl$status), if (identical(rl$status, "ok")) .data_fmt(rl$meta$units) else "", lang = l), " ",
-        shiny::tags$button(id = ns("build_ref"), class = "btn btn-default action-button", disabled = if (!is.null(job) && job_busy(job)) NA else NULL, i18n("batches.q_build_ref", lang = l)))
+        shiny::tags$button(id = ns("build_ref"), class = "btn btn-default action-button", i18n("batches.q_build_ref", lang = l)))
       lab <- if (nrow(b)) b[purpose != "synthetic-review"] else b
       if (!nrow(lab)) return(shiny::tagList(shiny::h2(i18n("batches.quality", lang = l)), refx))
       sel <- qsel()
@@ -109,7 +109,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         if (!is.null(st$estimate)) { e <- st$estimate; shiny::p(class = "small", i18n("batches.q_estimate", e$units, e$cached, e$calls, .data_fmt(e$tokens), e$model, e$provider,
                                                                                      if (is.na(e$cost_usd)) "—" else sprintf("%.4f", e$cost_usd), e$over_budget, lang = l)) },
         shiny::div(class = "action", shiny::actionButton(ns("llm_estimate"), i18n("batches.q_llm_estimate", lang = l)),
-          if (!is.null(st$estimate) && st$estimate$calls + st$estimate$cached > 0) shiny::tags$button(id = ns("llm_run"), class = "btn btn-default action-button", disabled = if (!is.null(job) && job_busy(job)) NA else NULL,
+          if (!is.null(st$estimate) && st$estimate$calls + st$estimate$cached > 0) shiny::tags$button(id = ns("llm_run"), class = "btn btn-default action-button",
                                                                        i18n("batches.q_llm_run", st$estimate$calls, lang = l))),
         shiny::p(class = "small muted", i18n("batches.q_llm_note", lang = l)))
       cqt <- if (nrow(cq)) shiny::tags$table(class = "wb-table", tr(c(i18n("batches.q_coder", lang = l), i18n("batches.th_batch", lang = l), i18n("batches.q_labels", lang = l), i18n("batches.q_agree", lang = l),
@@ -182,7 +182,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::selectInput(ns("overlap"), i18n("batches.overlap", lang = l), c("20%" = 0.2, "10%" = 0.1, "0%" = 0)),
           shiny::selectInput(ns("gold_share"), i18n("batches.gold_share", lang = l), c("0%" = 0, "5%" = 0.05))),
         if (pu %in% LABEL_BLIND_PURPOSES) shiny::p(class = "small", i18n("batches.blind_forced", lang = l)),
-        shiny::div(class = "action", shiny::tags$button(id = ns("create"), class = "btn btn-default action-button primary", disabled = if (!is.null(job) && job_busy(job)) NA else NULL,
+        shiny::div(class = "action", shiny::tags$button(id = ns("create"), class = "btn btn-default action-button primary",
                                                         i18n("batches.create", lang = l)), shiny::actionButton(ns("cancel"), i18n("batches.cancel", lang = l))))
       shiny::div(class = "wb-form", shiny::h2(i18n("batches.what_for", lang = l)), shiny::div(class = "purps", cards), body, common)
     })

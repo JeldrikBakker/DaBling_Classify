@@ -89,13 +89,20 @@
   "failed": "Fehlgeschlagen: %s",
   "cancelled": "Abgebrochen: %s (Lauf als ABORTED markiert)",
   "busy": "Es läuft bereits eine Aufgabe: %s",
-  "started": "Gestartet: %s"
- },
- "orphan": {
-  "title": "Eine Hintergrundaufgabe aus einer früheren Sitzung läuft noch",
-  "body": "PID %s (%s), gestartet %s. Darauf warten, oder beenden und den Lauf als ABORTED markieren?",
-  "wait": "Warten",
-  "terminate": "Beenden"
+  "started": "Gestartet: %s",
+  "running_since": "seit %s",
+  "queued": "In der Warteschlange als Nummer %s: %s",
+  "queued_paused": "In der Warteschlange als Nummer %s: %s (die Warteschlange ist angehalten: Start drücken)",
+  "queue_n": "Wartend (%s):",
+  "queue_item": "%s. %s",
+  "queue_remove": "Entfernen",
+  "queue_paused": "Warteschlange angehalten: %s Job(s) warteten beim Start der App; nichts läuft, bis Sie Start drücken.",
+  "queue_start": "Start",
+  "interrupted": "Unterbrochen: %s (gestartet %s). Bei der Unterbrechung: %s.",
+  "interrupted_done": "%s%% erledigt",
+  "interrupted_unknown": "Fortschritt nicht erfasst",
+  "resume": "Fortsetzen",
+  "discard": "Verwerfen"
  },
  "placeholder": {
   "body": "Dieser Bildschirm wird in einer späteren Aufgabe gebaut (%s). Schrittleiste, Statuskarte und Navigation sind bereits aktiv; die frühere Funktionalität ist unter Legacy erreichbar.",

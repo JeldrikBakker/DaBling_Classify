@@ -139,7 +139,7 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       shiny::tagList(head, shiny::h2(i18n("enrich.classes", lang = l), wb_help("enrich.classes_help", l)), cls_tbl, cp,
         shiny::h2(i18n("enrich.layers", lang = l), wb_help("enrich.layers_help", l)), lay_tbl,
         shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
-          disabled = if (!is.null(job) && job_busy(job)) NA else NULL, i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))),
+          i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))),
         insp)
     })
 

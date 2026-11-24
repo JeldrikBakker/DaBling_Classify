@@ -37,7 +37,8 @@ GATES <- list(quick = c("M0a_majority", "M1_stem_maxcode", "M2a_full_maxcode"),
 gate <- flag("gate", "quick"); if (!gate %in% names(GATES)) stop("--gate must be quick, full or ladder")
 methods <- if (!is.null(flag("methods"))) strsplit(flag("methods"), ",")[[1]] else GATES[[gate]]
 reference <- flag("reference", "tests/reference")
-config <- flag("config"); text_variant <- flag("text-variant")      # NULL: the project's text.default_variant
+config <- flag("config", "config/norway_nace.yml")   # the Norwegian gate by default (task 16: it relied on an untracked config/config.yml)
+text_variant <- flag("text-variant")                  # NULL: the project's text.default_variant
 # task 13 part D1 (acceptance): --runner design runs every method as the DESIGN ROW of the deliverable preset that resolves
 # to it (scripts/13c_design_run.R --row ... --full --regression) -- the committed figures must come out of the design path
 runner <- flag("runner", "harness"); if (!runner %in% c("harness", "design")) stop("--runner must be harness or design")

@@ -96,7 +96,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       shiny::tagList(head, lock_line,
         shiny::h2(i18n("setup.fix_title", lang = l)), fix_tbl,
         shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
-          disabled = if (locked || !length(st$sel) || (!is.null(job) && job_busy(job))) NA else NULL, i18n("setup.apply_fixes", lang = l)),
+          disabled = if (locked || !length(st$sel)) NA else NULL, i18n("setup.apply_fixes", lang = l)),
           shiny::span(class = "note", i18n("setup.apply_note", lang = l))),
         diff_line, ver_sel,
         shiny::h2(i18n("setup.rules_title", lang = l)),

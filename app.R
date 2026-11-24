@@ -41,17 +41,15 @@ server <- function(input, output, session) {
   job  <- do.call(shiny::reactiveValues, as.list(job_new()))     # the single app-wide job (same object shape as in the tests)
   active_cfg <- shiny::reactiveVal(tryCatch(load_config(root = root), error = function(e) NULL))
 
-  # ---- start-up: a job still alive from a previous session? (pid file, cross-platform) ----
-  orphan <- job_find_orphan(root)
-  if (!is.null(orphan)) {
-    shiny::showModal(shiny::modalDialog(title = i18n("orphan.title"),
-      i18n("orphan.body", orphan$pid, orphan$action, orphan$since),
-      footer = shiny::tagList(shiny::actionButton("job_wait", i18n("orphan.wait")),
-                              shiny::actionButton("job_kill", i18n("orphan.terminate"), class = "btn-danger")),
-      easyClose = FALSE))
-  }
-  shiny::observeEvent(input$job_kill, { job_resolve_orphan(root, orphan, terminate = TRUE); shiny::removeModal() })
-  shiny::observeEvent(input$job_wait, shiny::removeModal())
+  # ---- start-up (task 16): a job that still runs (detached from any earlier app process) is re-attached at once; jobs
+  # that wait in the queue without a running supervisor wait for Start; interrupted jobs are shown, never resumed by
+  # themselves (Resume / Discard in the status bar)
+  shiny::isolate({ job_queue_init(root); job_attach(job, root) })
+  shiny::observeEvent(input$wb_queue_start, job_queue_start(root))
+  shiny::observeEvent(input$wb_queue_remove, job_queue_remove(root, input$wb_queue_remove))
+  shiny::observeEvent(input$wb_job_resume, tryCatch(job_resume(job, root, input$wb_job_resume),
+    wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "message")))
+  shiny::observeEvent(input$wb_job_discard, job_discard(root, input$wb_job_discard))
 
   # ---- the job timer: collect output, detect the end (isolate: polling must not retrigger itself) ----
   shiny::observe({ shiny::invalidateLater(700, session); shiny::isolate(job_poll(job, root)) })
@@ -81,7 +79,7 @@ server <- function(input, output, session) {
   output$wb_header <- shiny::renderUI(wb_header_ui(pstatus()$name %||% NA_character_, lang()))
   output$wb_stepper <- shiny::renderUI(wb_stepper_ui(pstatus()$steps %||% list(), nav$screen, lang()))
   output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
-  output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job), lang()) })
+  output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job, root), lang()) })
   output$wb_navbar <- shiny::renderUI({
     on_setup <- identical(nav$screen, "data") && identical(cur_sub(), "setup")
     nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))

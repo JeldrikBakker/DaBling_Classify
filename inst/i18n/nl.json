@@ -85,13 +85,20 @@
   "failed": "Mislukt: %s",
   "cancelled": "Geannuleerd: %s (run gemarkeerd als ABORTED)",
   "busy": "Er draait al een taak: %s",
-  "started": "Gestart: %s"
- },
- "orphan": {
-  "title": "Er draait nog een achtergrondtaak uit een vorige sessie",
-  "body": "PID %s (%s), gestart %s. Wachten tot hij klaar is, of beëindigen en de run als ABORTED markeren?",
-  "wait": "Wachten",
-  "terminate": "Beëindigen"
+  "started": "Gestart: %s",
+  "running_since": "sinds %s",
+  "queued": "In de wachtrij als nummer %s: %s",
+  "queued_paused": "In de wachtrij als nummer %s: %s (de wachtrij staat stil: druk op Start)",
+  "queue_n": "Wachtend (%s):",
+  "queue_item": "%s. %s",
+  "queue_remove": "Verwijderen",
+  "queue_paused": "Wachtrij gepauzeerd: %s job(s) wachtten toen de app startte; er draait niets tot je op Start drukt.",
+  "queue_start": "Start",
+  "interrupted": "Onderbroken: %s (gestart %s). Bij de onderbreking: %s.",
+  "interrupted_done": "%s%% klaar",
+  "interrupted_unknown": "voortgang niet vastgelegd",
+  "resume": "Hervatten",
+  "discard": "Weggooien"
  },
  "placeholder": {
   "body": "Dit scherm wordt in een latere taak gebouwd (%s). De stappenbalk, de statuskaart en de navigatie werken al; de eerdere functionaliteit is bereikbaar onder Legacy.",

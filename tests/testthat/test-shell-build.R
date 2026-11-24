@@ -112,3 +112,18 @@ test_that("blank texts are not unique texts: left out of the count and the total
   expect_match(html(wb_status_card_ui(list(loaded = TRUE, sets = list(train = 8L, dev = 1L, test = 2L), unique = 2L, total = 5L, blank = 3L, units_computed = TRUE,
                                            overlap = 0.1, flags = 0L, lockbox = 0L), "de")), "3 leer", fixed = TRUE)
 })
+
+test_that("task 16: the status bar shows the queue, a paused queue and interrupted jobs (Resume / Discard), also when idle", {
+  q <- data.frame(id = c("20260101_000000_aaaaaa", "20260101_000001_bbbbbb"), action = c("design run", "report"), owner = "x", queued = "", stringsAsFactors = FALSE)
+  it <- list(list(id = "20260101_000002_cccccc", action = "population scoring", started = "2026-01-01 22:00", stage = "chunk 3 of 8", progress = 0.375))
+  h <- html(wb_job_bar_ui(list(state = "idle", busy = FALSE, queue = q, paused = TRUE, interrupted = it)))
+  expect_match(h, "Queue paused: 2 job", fixed = TRUE); expect_match(h, "wb_queue_start", fixed = TRUE)
+  expect_match(h, "1. design run", fixed = TRUE); expect_match(h, "2. report", fixed = TRUE); expect_match(h, "wb_queue_remove", fixed = TRUE)
+  expect_match(h, "Interrupted: population scoring (started 2026-01-01 22:00). At the interruption: chunk 3 of 8, 38% done.", fixed = TRUE)
+  expect_match(h, "wb_job_resume", fixed = TRUE); expect_match(h, "wb_job_discard", fixed = TRUE)
+  r <- html(wb_job_bar_ui(list(state = "running", busy = TRUE, action = "design run", stage = "row 2", progress = 0.5, elapsed_s = 60, eta_s = 60,
+                               since = "2026-01-01 21:00", queue = q[2, ], paused = FALSE, interrupted = list())))
+  expect_match(r, "since 2026-01-01 21:00", fixed = TRUE); expect_match(r, "1. report", fixed = TRUE); expect_false(grepl("Queue paused", r, fixed = TRUE))
+  expect_null(wb_job_bar_ui(list(state = "idle", busy = FALSE, queue = q[0, ], paused = FALSE, interrupted = list())))
+  expect_match(html(wb_job_bar_ui(list(state = "idle", busy = FALSE, queue = q, paused = FALSE, interrupted = list()), "nl")), "Verwijderen", fixed = TRUE)
+})

@@ -85,13 +85,20 @@
   "failed": "Failed: %s",
   "cancelled": "Cancelled: %s (run marked ABORTED)",
   "busy": "A job is already running: %s",
-  "started": "Started: %s"
- },
- "orphan": {
-  "title": "A background job is still running from a previous session",
-  "body": "PID %s (%s), started %s. Wait for it, or terminate it and mark its run ABORTED?",
-  "wait": "Wait for it",
-  "terminate": "Terminate it"
+  "started": "Started: %s",
+  "running_since": "since %s",
+  "queued": "Queued as number %s: %s",
+  "queued_paused": "Queued as number %s: %s (the queue is paused: press Start)",
+  "queue_n": "Waiting (%s):",
+  "queue_item": "%s. %s",
+  "queue_remove": "Remove",
+  "queue_paused": "Queue paused: %s job(s) waited when the app started; nothing runs until you press Start.",
+  "queue_start": "Start",
+  "interrupted": "Interrupted: %s (started %s). At the interruption: %s.",
+  "interrupted_done": "%s%% done",
+  "interrupted_unknown": "progress not recorded",
+  "resume": "Resume",
+  "discard": "Discard"
  },
  "placeholder": {
   "body": "This screen is built in a later task (%s). The stepper, status card and navigation are already live; the earlier functionality is reachable under Legacy.",

@@ -48,9 +48,7 @@ write_job_pid <- function(root, pid, action = "job", job_dir = "") {
 
 # Shared app-wide single-job helper used by the GUI modules and the job manager. `job` is a
 # reactiveValues (app) or an environment (tests) with a `proc` field.
-job_busy <- function(job) {
-  p <- job$proc; !is.null(p) && isTRUE(tryCatch(p$is_alive(), error = function(e) FALSE))
-}
+# job_busy() lives in R/jobs.R (task 16: the job runs detached; its state is read from the job folder)
 clear_job_pid <- function(root) { f <- .pidfile(root); if (file.exists(f)) unlink(f) }
 
 # Is a job from a previous session still alive? Returns NULL, or a list(pid, action, since, alive, job_dir).
