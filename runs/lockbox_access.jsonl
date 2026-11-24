@@ -52,3 +52,5 @@
 {"run_id":"20261124_173127_07a41e","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-24 17:31:29.819407","what":"full_valid"}
 {"run_id":"20261124_173150_6a24db","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-24 17:31:54.559716","what":"subsample"}
 {"run_id":"20261124_173150_6a24db","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-24 17:31:54.702786","what":"full_valid"}
+{"run_id":"20261124_173248_14ea5d","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-24 18:35:00.756521","what":"subsample"}
+{"run_id":"20261124_173248_14ea5d","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-24 18:35:04.042902","what":"full_valid"}
