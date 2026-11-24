@@ -81,7 +81,8 @@ design_row_method <- function(r, objective = "top1", policy = "research", root =
 }
 
 # promote row `row` (its index) of a SAVED design: one measurement on the locked test set through the harness
-design_promote_row <- function(cfg, root, design, row, reason) {
+# resume_run (task 16 part B): the folder of this row's interrupted promotion -- resumed under its own run id (counted once)
+design_promote_row <- function(cfg, root, design, row, reason, resume_run = NULL) {
   d <- if (is.character(design)) design_load(design) else design
   if (is.null(d$version) || is.null(d$content_sha256)) stop("PROMOTION: only a saved design is promoted", call. = FALSE)
   if (is.null(reason) || !nzchar(trimws(reason))) stop("PROMOTION: a reason is required (it is logged with the lockbox access)", call. = FALSE)
@@ -94,7 +95,9 @@ design_promote_row <- function(cfg, root, design, row, reason) {
   if (!is.null(prev)) return(c(prev, list(reused = TRUE)))                                          # shown with date and reason, not counted again
   holder <- new.env(); method_id <- if (is.na(m)) design_row_method(r, d$objective, d$policy, root, holder) else m
   cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = 1L))
-  res <- run_benchmark(cfg, method_id = method_id, mode = "full", root = root, promote = reason)
+  rid <- if (!is.null(resume_run) && dir.exists(resume_run) && !file.exists(file.path(resume_run, "summary.json")) &&
+             identical(tryCatch(jsonlite::read_json(file.path(resume_run, "run_meta.json"))$method, error = function(e) NULL), method_id)) basename(resume_run) else NULL
+  res <- run_benchmark(cfg, method_id = method_id, mode = "full", root = root, promote = reason, run_id = rid)
   if (!is.null(holder$model)) {                                                                     # the composed row's kept models: their records (a promotion keeps them)
     for (k in ls(holder$model$ctx$models)) ft_model_release(get(k, envir = holder$model$ctx$models), keep = TRUE, record_dir = res$run_dir)
     jsonlite::write_json(list(dev_stages = as.data.frame(holder$model$dev_stages), fit_seconds = holder$model$fit_seconds,

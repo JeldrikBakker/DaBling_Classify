@@ -83,8 +83,10 @@ DESIGN_LOADING_STAGE <- "loading dev context\u2026"
 DESIGN_OOF_FOLDS <- 2L; DESIGN_OOF_CORE_N <- 20000L
 .row_has <- function(r, id) id %in% unlist(lapply(r$stages, function(s) vapply(s$branches, `[[`, "", "id")))
 design_row_oof <- function(r, ctx, objective = "top1") if (.row_has(r, "ensemble_select")) design_oof(r, ctx, folds = DESIGN_OOF_FOLDS, core_n = DESIGN_OOF_CORE_N, objective = objective) else NULL
+# resume_dir (task 16 part B): an interrupted run of the SAME saved design -- its finished rows (done or failed, with their
+# row checkpoint) are taken over, the others run again in that folder; the result equals an uninterrupted run (tested).
 design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed %||% 1L, rows = NULL, ctx = NULL, out_dir = NULL,
-                       llm = list(), progress = function(...) invisible()) {
+                       llm = list(), progress = function(...) invisible(), resume_dir = NULL) {
   d <- if (is.character(design)) design_load(design) else design
   if (is.null(d$version) || is.null(d$content_sha256)) stop("DESIGN: a design runs only after it is saved (design_save): rows are written before anything runs", call. = FALSE)
   if (!isTRUE(d$ok)) stop("DESIGN: the saved design has errors", call. = FALSE)
@@ -93,10 +95,16 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   ctx <- ctx %||% design_ctx_dev(cfg, root, sample_n = sample_n, seed = seed); ctx$cfg$m3$thread <- 1L; ctx$cfg$policy$information <- d$policy
   if (length(llm)) { for (k in names(llm)) ctx[[k]] <- llm[[k]] }
   ctx$llm_guard <- ctx$llm_guard %||% design_llm_guard(design_constraints(d$constraints[names(d$constraints) %in% names(DESIGN_CONSTRAINTS)])); ctx$llm_budget_calls <- d$constraints$llm_calls %||% 0
-  dir <- out_dir %||% file.path(design_run_dir(cfg, root, d), format(Sys.time(), "%Y%m%d_%H%M%S")); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  dir <- resume_dir %||% out_dir %||% file.path(design_run_dir(cfg, root, d), format(Sys.time(), "%Y%m%d_%H%M%S")); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   job_note_run(dir)
   idx <- rows %||% seq_along(d$rows); n <- length(idx)
   st <- data.table(row = idx, text = vapply(d$rows[idx], `[[`, "", "text"), state = "pending", seconds = NA_real_, error = NA_character_, type = NA_character_)
+  prev <- NULL
+  if (!is.null(resume_dir)) {
+    ps <- tryCatch(jsonlite::read_json(file.path(dir, "status.json"), simplifyVector = TRUE), error = function(e) NULL)
+    if (is.null(ps) || !identical(ps$content_sha256, d$content_sha256)) stop("DESIGN: ", dir, " is not a run of this saved design: nothing to resume", call. = FALSE)
+    if (file.exists(file.path(dir, "summary.json"))) stop("DESIGN: ", dir, " is finished: nothing to resume", call. = FALSE)
+    prev <- as.data.table(ps$rows); unlink(file.path(dir, "ABORTED")) }
   wst <- function() jsonlite::write_json(list(design = d$name, version = d$version, content_sha256 = d$content_sha256, split = "dev", n_dev = nrow(ctx$docs), rows = st),
                                          file.path(dir, "status.json"), auto_unbox = TRUE, pretty = TRUE, na = "null", null = "null")
   wst()
@@ -104,6 +112,14 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   maj <- .eval_row(design_exec_row(design_parse_row("majority"), ctx), ctx)
   res <- list(); t_all <- proc.time()[["elapsed"]]
   for (k in seq_len(n)) { i <- idx[k]; r <- design_parse_row(d$rows[[i]]$text, d$policy); el <- proc.time()[["elapsed"]] - t_all
+    # resume: a row that finished in the interrupted run is taken over from its checkpoint (done) or its FAILED record
+    if (!is.null(prev)) { pr <- prev[row == i]; rd0 <- file.path(dir, sprintf("row%02d", i))
+      if (nrow(pr) && identical(pr$state[1], "done") && file.exists(file.path(rd0, "row_result.rds")) && file.exists(file.path(rd0, "result.json"))) {
+        res[[sprintf("row%02d", i)]] <- readRDS(file.path(rd0, "row_result.rds")); st[k, `:=`(state = "done", seconds = pr$seconds[1])]; wst(); next }
+      if (nrow(pr) && identical(pr$state[1], "failed") && file.exists(file.path(rd0, "FAILED"))) {
+        st[k, `:=`(state = "failed", seconds = pr$seconds[1], error = pr$error[1], type = pr$type[1])]
+        res[[sprintf("row%02d", i)]] <- c(maj$metrics, list(row = i, text = r$text, imputed = TRUE)); wst(); next }
+      if (dir.exists(rd0)) unlink(setdiff(list.files(rd0, full.names = TRUE), list.files(rd0, pattern = "^previous_step_s[0-9]+\\.parquet$", full.names = TRUE)), recursive = TRUE) }
     done <- st[state %in% c("done", "failed")]; eta <- if (nrow(done)) mean(done$seconds) * (n - k + 1L) else NA_real_
     progress(sprintf("row %d/%d: %s", k, n, r$text), (k - 1L) / n, el, eta); job_progress(stage = sprintf("row %d/%d: %s (elapsed %.0fs, ETA %s)", k, n, r$text, el, if (is.na(eta)) "-" else sprintf("%.0fs", eta)), progress = (k - 1L) / n)
     st[k, state := "running"]; wst()
@@ -116,6 +132,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
     e <- .eval_row(x, ctx)
     arrow::write_parquet(x$pred, file.path(rd, "predictions.parquet")); if (!is.null(x$pred_fallback)) arrow::write_parquet(x$pred_fallback, file.path(rd, "predictions_fallback.parquet"))
     arrow::write_parquet(x$owner, file.path(rd, "owner.parquet"))
+    job_test_kill_point(sprintf("design_row_mid:%d", k))                                       # test hook: killed halfway through a row
     # task 14 part A: the row's evaluation table (valid classes) with the cross-fitted calibrated score and the rank of the
     # true class -- what screen 5 reads for CIs, curves, the routing slider and the drill-down (no metric changes)
     ev <- merge(e$tb[true %in% ctx$valid], e$coverage$calibrated, by = "doc_id", all.x = TRUE)
@@ -127,6 +144,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
                               routing = e$routing, stages = as.data.frame(x$stages), notes = x$notes, seconds = proc.time()[["elapsed"]] - t0),
                          file.path(rd, "result.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
     res[[sprintf("row%02d", i)]] <- c(e$metrics, list(row = i, text = r$text, imputed = FALSE, routing_coverage = e$routing$per_class_thresholds$coverage))
+    saveRDS(res[[sprintf("row%02d", i)]], file.path(rd, "row_result.rds"))                   # the row's checkpoint (removed when the run is finished)
     st[k, `:=`(state = "done", seconds = proc.time()[["elapsed"]] - t0)]; wst() }
   tab <- rbindlist(lapply(res, function(m) data.table(row = m$row, text = m$text, imputed = m$imputed, top1 = m$accuracy, macro_f1 = m$macro_f1, top5 = m$top5, top10 = m$top10,
                                                       coverage95 = m$coverage95, routing_coverage = m$routing_coverage %||% NA_real_)), fill = TRUE)
@@ -134,6 +152,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   jsonlite::write_json(list(table = tab, valid = ctx$valid, n_dev = nrow(ctx$docs), policy = d$policy, objective = d$objective, hardware = design_hardware(), failures = st[state == "failed", .(row, text, type, error)], failures_by_type = fails, majority = maj$metrics[c("accuracy", "macro_f1")],
                             imputation = "failed rows carry the majority row's figures (imputed = TRUE)", fasttext_thread = ctx$cfg$m3$thread, seconds = proc.time()[["elapsed"]] - t_all),
                        file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
+  unlink(file.path(dir, sprintf("row%02d", idx), "row_result.rds"))                          # finished: the checkpoints go
   progress("done", 1, proc.time()[["elapsed"]] - t_all, 0); job_progress(stage = "Done, rows are in Results", progress = 1)
   list(dir = dir, table = tab, status = st, failures = fails)
 }
@@ -201,11 +220,15 @@ design_cost <- function(rows, n, index, cfg = NULL) {
 }
 
 # ---- the Design tab's background job (R/jobs.R; one job app-wide): a SAVED design on dev ----------------------------------
-design_run_job <- function(root, design_path, sample_n = 10000L, cfg_path = NULL, cfg = NULL, engine_root = root) {
+design_run_job <- function(root, design_path, sample_n = 10000L, cfg_path = NULL, cfg = NULL, engine_root = root, resume_dirs = NULL) {
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root))
   job_progress(stage = "design run (dev)")
-  r <- design_run(cfg, root, design_path, sample_n = if (is.na(sample_n %||% NA)) NULL else as.integer(sample_n),
+  sha <- design_load(design_path)$content_sha256        # Resume (task 16 part B): the interrupted run of the same saved design
+  rd <- Filter(function(x) dir.exists(x) && !file.exists(file.path(x, "summary.json")) &&
+                 identical(tryCatch(jsonlite::read_json(file.path(x, "status.json"))$content_sha256, error = function(e) NULL), sha), as.character(resume_dirs %||% character()))
+  if (length(rd)) cat("resuming the interrupted run", rd[[1]], "\n")
+  r <- design_run(cfg, root, design_path, sample_n = if (is.na(sample_n %||% NA)) NULL else as.integer(sample_n), resume_dir = if (length(rd)) rd[[1]] else NULL,
                   progress = function(stage, frac, el, eta) cat(sprintf("[%3.0f%%] %s (elapsed %.0fs%s)\n", 100 * frac, stage, el, if (is.na(eta)) "" else sprintf(", ETA %.0fs", eta))))
   cat(sprintf("design run: %d rows on dev, %d failed -> %s\n", nrow(r$table), sum(r$status$state == "failed"), r$dir))
   invisible(list(dir = r$dir, table = r$table))

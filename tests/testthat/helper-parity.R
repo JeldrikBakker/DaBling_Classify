@@ -25,7 +25,8 @@ PARITY_VOLATILE <- list(
   id_pattern = "[0-9]{8}_[0-9]{6}(_[0-9a-f]{6})?|[0-9]{14}\\.[0-9]{3}_[0-9a-f]{8}",   # run / job / batch / promotion ids; label file names
   # whole files that are machine or clock state by nature (not results): R session info, hardware fingerprint, zips (their
   # entries carry file times; the zipped folder itself is compared), job status folders (GUI path only), pid files
-  files = c("session_info\\.txt$", "hardware\\.json$", "\\.zip$", "(^|/)runs/jobs(/|$)", "\\.pid$", "(^|/)timings\\.json$"),
+  files = c("session_info\\.txt$", "hardware\\.json$", "\\.zip$", "(^|/)runs/jobs(/|$)", "\\.pid$", "(^|/)timings\\.json$",
+            "(^|/)ft_train_log\\.txt$"),   # task 16 part B: fastText's training progress log (words/sec/thread: machine speed, not a result)
   # rendered reports: only the embedded figures are compared (the HTML carries the render time and the copy's paths)
   report = "^reports/out/.*\\.html$"
 )

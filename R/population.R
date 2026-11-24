@@ -42,7 +42,7 @@ population_fit_dev <- function(cfg, root, design, row, by = "user") {
   r <- design_parse_row(d$rows[[row]]$text, d$policy); if (!r$ok) stop("POPULATION: the row has errors: ", paste(r$errors, collapse = "; "), call. = FALSE)
   if (.row_has(r, "rag") || .row_has(r, "tiebreak") || any(vapply(r$stages, function(s) any(vapply(s$branches, function(b) identical(b$id, "rerank") && "llm" %in% b$args$positional, TRUE)), TRUE)))
     stop("POPULATION: a row with an LLM step or the tie-breaker is not scored here (token budget 0; the tie-breaker refits on training texts)", call. = FALSE)
-  out <- file.path(population_fit_root(cfg, root), .pop_id()); dir.create(out, recursive = TRUE)
+  out <- file.path(population_fit_root(cfg, root), .pop_id()); dir.create(out, recursive = TRUE); job_note_run(out)
   ctx <- design_ctx_dev(cfg, root); cf <- ctx$cfg; cf$.run_dir <- out; cf$.keep_model <- TRUE                       # the test file is not read
   holder <- new.env(); id <- design_row_method(r, d$objective, d$policy, root, holder); m <- get_method(id)
   model <- m$fit(ctx$core[, .(doc_id, text)], ctx$core$label, ctx$ct$class_text, cf)
@@ -76,15 +76,32 @@ population_bundle <- function(cfg, root, run_dir) {
 }
 
 # ---- score the population ------------------------------------------------------------------------------------------------------
-population_score <- function(cfg, root, run_dir, by = "user") {
+# Scored in chunks of `chunk` records, each written as a checkpoint (task 16 part B); resume_dir: an interrupted scoring of
+# this source -- its finished chunks are kept, the rest is scored. Every text is predicted on its own (the property every
+# registered method has, tested), so the joined chunks equal one prediction of all records (tested).
+POPULATION_CHUNK <- 5000L
+population_score <- function(cfg, root, run_dir, by = "user", resume_dir = NULL, chunk = POPULATION_CHUNK) {
   pf <- proj_population_path(cfg); if (is.null(pf)) stop("POPULATION: the project has no file with role 'unlabelled' (add it on screen 1)", call. = FALSE)
   src <- population_source(run_dir); B <- population_bundle(cfg, root, run_dir); t0 <- proc.time()[["elapsed"]]
   full <- proj_path(root, pf); rec <- proj_read_records(cfg, full, label = FALSE); ub <- units_build(cfg, rec, label_col = NULL)
   rc <- units_role_cols(cfg); other <- setdiff(names(rc), "primary")
   cov <- if (length(other)) as.data.frame(stats::setNames(lapply(other, function(k) if (rc[[k]] %in% names(rec)) as.character(rec[[rc[[k]]]]) else rep("", nrow(rec))), other)) else NULL
-  pred <- as.data.table(production_predict(B, rec[[rc$primary]], cov, top_k = 10L, ids = as.character(rec$orgnr)))
-  out <- file.path(population_dir(cfg, root), .pop_id()); dir.create(out, recursive = TRUE)
-  arrow::write_parquet(pred, file.path(out, "population_predictions.parquet"))
+  out <- resume_dir %||% file.path(population_dir(cfg, root), .pop_id()); dir.create(out, recursive = TRUE, showWarnings = FALSE); job_note_run(out)
+  cdir <- file.path(out, "chunks"); dir.create(cdir, showWarnings = FALSE); unlink(file.path(out, "ABORTED"))
+  ck <- list(source = basename(run_dir), file_sha256 = digest::digest(file = full, algo = "sha256"), records = nrow(rec), chunk = as.integer(chunk))
+  ckf <- file.path(cdir, "checkpoint.json")
+  if (file.exists(ckf) && !identical(jsonlite::read_json(ckf), ck)) stop("POPULATION: ", out, " was scored from another source, file or chunk size: nothing to resume", call. = FALSE)
+  jsonlite::write_json(ck, ckf, auto_unbox = TRUE)
+  texts <- rec[[rc$primary]]; ids <- as.character(rec$orgnr); n <- nrow(rec); starts <- seq.int(1L, max(n, 1L), by = as.integer(chunk))
+  for (j in seq_along(starts)) {
+    f <- file.path(cdir, sprintf("chunk_%04d.parquet", j)); if (file.exists(f)) next
+    rr <- starts[j]:min(n, starts[j] + as.integer(chunk) - 1L)
+    pj <- as.data.table(production_predict(B, texts[rr], if (is.null(cov)) NULL else cov[rr, , drop = FALSE], top_k = 10L, ids = ids[rr]))
+    arrow::write_parquet(pj, paste0(f, ".tmp")); file.rename(paste0(f, ".tmp"), f)
+    job_progress(stage = sprintf("scoring the population: chunk %d of %d", j, length(starts)), progress = j / length(starts))
+    job_test_kill_point(sprintf("population_chunk:%d", j)) }                                    # test hook: killed between chunks
+  pred <- rbindlist(lapply(seq_along(starts), function(j) as.data.table(arrow::read_parquet(file.path(cdir, sprintf("chunk_%04d.parquet", j))))))
+  arrow::write_parquet(pred, file.path(out, "population_predictions.parquet")); unlink(cdir, recursive = TRUE)
   arrow::write_parquet(ub$members, file.path(out, "members.parquet")); arrow::write_parquet(ub$units, file.path(out, "units.parquet"))
   top <- pred[rank == 1L]; auto <- top$route == "auto"; th <- B$thresholds
   info <- list(kind = "population scoring", scope = "population: no test set read, no lockbox entry", project = cfg$project$name %||% "project",
@@ -135,10 +152,18 @@ population_batch_selection <- function(cfg, root, spec, purpose) {
 }
 
 # the job behind screen 5's "Score the population": a promoted row's run, or (research policy) a dev row fitted first
-population_job <- function(root, run_dir = NULL, design_path = NULL, row = NULL, cfg_path = NULL, cfg = NULL, engine_root = root) {
+# resume_dirs (task 16 part B, Resume): a finished dev fit of the interrupted job is used again; an unfinished scoring
+# folder is continued from its chunks
+population_job <- function(root, run_dir = NULL, design_path = NULL, row = NULL, cfg_path = NULL, cfg = NULL, engine_root = root, resume_dirs = NULL,
+                           chunk = POPULATION_CHUNK) {
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root))
+  rd <- as.character(resume_dirs %||% character()); rd <- rd[dir.exists(rd)]
+  fit_done <- Filter(function(x) grepl("/runs/population_fit/", x, fixed = TRUE) && file.exists(file.path(x, "fit.json")), rd)
+  if (is.null(run_dir) && length(fit_done)) { run_dir <- fit_done[[1]]; cat("resuming: the dev fit", run_dir, "is used again\n") }
   if (is.null(run_dir)) { job_progress(stage = "fitting the dev row (research policy)"); run_dir <- population_fit_dev(cfg, root, design_path, as.integer(row))$dir }
-  job_progress(stage = "scoring the population"); r <- population_score(cfg, root, run_dir)
+  open_out <- Filter(function(x) grepl("/runs/population/", x, fixed = TRUE) && !file.exists(file.path(x, "population.json")), rd)
+  if (length(open_out)) cat("resuming the scoring in", open_out[[1]], "\n")
+  job_progress(stage = "scoring the population"); r <- population_score(cfg, root, run_dir, resume_dir = if (length(open_out)) open_out[[1]] else NULL, chunk = chunk)
   cat(sprintf("population: %d records, %d units, %.1f%% auto -> %s\n", r$info$file$records, r$info$file$units, 100 * r$info$routed$auto_share, r$dir)); invisible(r$dir)
 }

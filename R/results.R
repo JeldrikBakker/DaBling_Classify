@@ -229,11 +229,16 @@ results_log <- function(cfg, root) {
 }
 
 # ---- the promotion job (one background job; the reason is logged with every lockbox access) -----------------------------------
-results_promote_job <- function(root, design_path, rows, reason, cfg_path = NULL, cfg = NULL, engine_root = root) {
+# resume_dirs (task 16 part B, Resume): the run folders the interrupted job noted. Rows promoted before are found again by
+# design_promote_row (shown, not counted again); the interrupted row's unfinished run folder is resumed under its run id.
+results_promote_job <- function(root, design_path, rows, reason, cfg_path = NULL, cfg = NULL, engine_root = root, resume_dirs = NULL) {
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root)); out <- list()
+  open_runs <- Filter(function(d) dir.exists(d) && file.exists(file.path(d, "run_meta.json")) && !file.exists(file.path(d, "summary.json")), as.character(resume_dirs %||% character()))
   for (k in seq_along(rows)) { job_progress(stage = sprintf("promotion %d/%d: row %d", k, length(rows), rows[k]), progress = (k - 1) / length(rows))
-    r <- tryCatch(design_promote_row(cfg, root, design_path, rows[k], reason), error = function(e) list(error = conditionMessage(e)))
+    rr <- if (length(open_runs)) open_runs[[length(open_runs)]] else NULL      # the last unfinished run: the row that was running
+    r <- tryCatch(design_promote_row(cfg, root, design_path, rows[k], reason, resume_run = rr), error = function(e) list(error = conditionMessage(e)))
+    if (!is.null(rr) && identical(r$run_dir, rr)) open_runs <- open_runs[-length(open_runs)]
     cat(sprintf("row %d: %s\n", rows[k], if (!is.null(r$error)) paste("REFUSED/FAILED:", r$error) else if (isTRUE(r$reused)) paste("earlier promotion", r$run_id, "shown, not counted again") else paste("promoted ->", r$run_dir)))
     out[[k]] <- r }
   job_progress(stage = "promotions done", progress = 1); invisible(out)

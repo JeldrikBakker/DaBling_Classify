@@ -11,11 +11,21 @@ suppressMessages({library(jsonlite); library(data.table)})
   if (length(out) >= 1 && grepl("^[0-9a-f]{7,}", out[1])) out[1] else NA_character_
 }
 
-start_run <- function(cfg, method = NA_character_, mode = "full", label = NULL) {
+# run_id (task 16 part B): resume an interrupted run under its own id -- the folder exists and has no summary.json; it
+# is written again from the start (its ABORTED marker removed), so a resumed promotion stays ONE run, counted once.
+start_run <- function(cfg, method = NA_character_, mode = "full", label = NULL, run_id = NULL) {
   root <- cfg$.root
-  id <- paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_",
-               substr(digest::digest(list(Sys.time(), runif(1))), 1, 6))
-  dir <- file.path(root, "runs", id)
+  if (!is.null(run_id)) {
+    dir <- file.path(root, "runs", run_id)
+    if (!dir.exists(dir) || file.exists(file.path(dir, "summary.json"))) stop("RUN: ", run_id, " is not an interrupted run folder (missing, or finished)", call. = FALSE)
+    m <- tryCatch(jsonlite::read_json(file.path(dir, "run_meta.json")), error = function(e) list())
+    if (!identical(m$method %||% NA_character_, method %||% NA_character_)) stop("RUN: ", run_id, " was a run of ", m$method %||% "?", ", not of ", method, call. = FALSE)
+    unlink(file.path(dir, "ABORTED")); id <- run_id
+  } else {
+    id <- paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_",
+                 substr(digest::digest(list(Sys.time(), runif(1))), 1, 6))
+    dir <- file.path(root, "runs", id)
+  }
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
 
   # write the config, dropping transient dot-prefixed fields (.root, .path, .tuning, ...)
@@ -54,8 +64,13 @@ log_test_access <- function(run, method, scope, regression = FALSE, promote = NU
   if (is.null(promote) && !is.null(reason)) rec$reason <- reason              # e.g. scope "audit-validation" (task 12 part D), counted
   line <- jsonlite::toJSON(rec, auto_unbox = TRUE)
   p <- file.path(run$root, "runs", "lockbox_access.jsonl")
+  # a resumed run (task 16 part B) reads the test set again under the SAME run id: that read is already in the log -> once
+  if (file.exists(p) && any(vapply(grep(rec$run_id, readLines(p, warn = FALSE), fixed = TRUE, value = TRUE), function(x) { j <- tryCatch(jsonlite::fromJSON(x), error = function(e) NULL)
+        !is.null(j) && identical(j$run_id, rec$run_id) && identical(j$scope, rec$scope) && identical(j$what %||% NA, rec$what %||% NA) }, TRUE)))
+    { if (exists("job_test_kill_point", mode = "function")) job_test_kill_point("lockbox_logged"); return(invisible(p)) }
   con <- file(p, open = "a", encoding = "UTF-8"); on.exit(close(con))
-  writeLines(line, con)
+  writeLines(line, con); close(con); on.exit()
+  if (exists("job_test_kill_point", mode = "function")) job_test_kill_point("lockbox_logged")
   invisible(p)
 }
 

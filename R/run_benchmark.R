@@ -10,7 +10,7 @@ suppressMessages({library(arrow); library(data.table)})
 # Runs one method/variant end-to-end and writes a run folder. Returns the run id, dir and metrics.
 run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
                           mode = c("sample", "full"), sample_n = 10000L, predict_text = NA_character_,
-                          root = project_root(), regression = FALSE, splits_version = NULL, promote = NULL) {
+                          root = project_root(), regression = FALSE, splits_version = NULL, promote = NULL, run_id = NULL) {
   mode <- match.arg(mode)
   lockbox_check(method_id, mode, regression, promote, project = cfg$project$name, root = root)   # before anything is read: a full run is a regression or a promotion
   # the document-text variant defaults to the project's configured default variant (not a hard-wired
@@ -28,7 +28,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
     stop(sprintf("method '%s' needs class texts, but classification.source is 'none' for this project; only supervised methods run.",
                  method_id), call. = FALSE)
   t_all <- proc.time()[["elapsed"]]
-  run <- start_run(cfg, method = method_id, mode = mode, label = text_variant)
+  run <- start_run(cfg, method = method_id, mode = mode, label = text_variant, run_id = run_id)   # run_id: resume an interrupted run (task 16)
   cfg$.run_dir <- run$dir   # methods that persist a model on disk (e.g. fastText) write it here
   cat(sprintf("run %s  method=%s  text=%s  mode=%s%s\n", run$id, method_id, text_variant, mode,
               if (mode == "sample") sprintf(" (n=%d)", sample_n) else ""))

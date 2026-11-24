@@ -91,7 +91,8 @@ bbc_estimate <- function(pred_list, truth, valid, objective = "top1", B = 1000L,
 design_search <- function(cfg, root, name, objective = "top1", policy = cfg$policy$information %||% "research", constraints = list(),
                           r_min = SEARCH_DEFAULTS$r_min, eta = SEARCH_DEFAULTS$eta, eval_n = SEARCH_DEFAULTS$eval_n, seed = cfg$run$seed %||% 1L,
                           min_candidates_top = SEARCH_DEFAULTS$min_candidates_top,
-                          rows = NULL, bbc = FALSE, B = SEARCH_DEFAULTS$B, ctx = NULL, out_dir = NULL, progress = function(...) invisible()) {
+                          rows = NULL, bbc = FALSE, B = SEARCH_DEFAULTS$B, ctx = NULL, out_dir = NULL, progress = function(...) invisible(),
+                          resume_dir = NULL) {
   cons <- design_constraints(modifyList(list(time_budget_min = SEARCH_DEFAULTS$time_budget_min), constraints))
   cfg$m3 <- modifyList(cfg$m3 %||% list(), list(thread = 1L))                       # part D rule: deterministic fastText
   if (is.null(ctx)) { progress(DESIGN_LOADING_STAGE, 0, if (is.na(cons$time_budget_min)) NA_real_ else 60 * cons$time_budget_min); job_progress(stage = DESIGN_LOADING_STAGE, progress = 0) }   # task 14 part 0: its own phase in the status box
@@ -103,12 +104,20 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
   dfile <- design_save(d, ctx$cfg, root)
   ctx$llm_guard <- design_llm_guard(cons); ctx$llm_budget_calls <- cons$llm_calls
   core_all <- ctx$core; rungs <- search_rungs(min(r_min, nrow(core_all)), eta, nrow(core_all))
-  dir <- out_dir %||% file.path(root, "runs", "search", ctx$cfg$project$name %||% "project", name, format(Sys.time(), "%Y%m%d_%H%M%S")); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  dir <- resume_dir %||% out_dir %||% file.path(root, "runs", "search", ctx$cfg$project$name %||% "project", name, format(Sys.time(), "%Y%m%d_%H%M%S")); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   job_note_run(dir)
   budget_s <- 60 * cons$time_budget_min; t0 <- proc.time()[["elapsed"]]; el <- function() proc.time()[["elapsed"]] - t0
   cand <- data.table(candidate = sprintf("c%02d", seq_along(space)), text = space); alive <- cand$candidate
-  log <- list(); curve <- list(); preds <- list(); stopped <- NA_character_; n_eval <- 0L; reached <- 0L
-  for (k in seq_along(rungs)) { r <- rungs[k]
+  log <- list(); curve <- list(); preds <- list(); stopped <- NA_character_; n_eval <- 0L; reached <- 0L; k0 <- 1L; resumed <- NULL
+  # resume (task 16 part B): the checkpoint of the last finished rung; the elapsed time counted against the budget is the
+  # recorded one plus the new one, so the result equals an uninterrupted search while the budget does not bind
+  ck <- file.path(dir, "checkpoint.rds")
+  if (!is.null(resume_dir) && file.exists(ck)) { cp <- readRDS(ck)
+    if (!identical(cp$space, space) || !identical(cp$rungs, rungs)) stop("SEARCH: ", dir, " is a search of another space or schedule: nothing to resume", call. = FALSE)
+    log <- cp$log; curve <- cp$curve; preds <- cp$preds; alive <- cp$alive; n_eval <- cp$n_eval; reached <- cp$reached; k0 <- cp$k + 1L
+    t0 <- proc.time()[["elapsed"]] - cp$elapsed; resumed <- list(after_rung = cp$k, elapsed_at_checkpoint = cp$elapsed); unlink(file.path(dir, "ABORTED"))
+    cat(sprintf("search resumed after rung %d (%.0f s of the budget counted)\n", cp$k, cp$elapsed)) }
+  for (k in if (k0 <= length(rungs)) seq.int(k0, length(rungs)) else integer()) { r <- rungs[k]
     set.seed(seed + k); ctx_r <- ctx; ctx_r$core <- if (r < nrow(core_all)) core_all[sort(sample(.N, r))] else core_all; ctx_r$cache <- new.env()
     res_k <- list(); prev <- if (k > 1L) log[[k - 1L]] else NULL
     for (cid in alive) {
@@ -132,6 +141,7 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
       tb <- build_eval_table(x$pred, ctx$truth, ctx$meta, c(1L, 5L, 10L)); o <- .search_objective(tb, ctx, objective, x$owner)
       res_k[[cid]] <- data.table(candidate = cid, text = txt, rung = k, fidelity = r, dev_n = nrow(ctx$docs), objective = o$value, top1 = o$top1, macro_f1 = o$macro_f1, seconds = sec, error = NA_character_)
       preds[[sprintf("%s@%d", cid, k)]] <- x$pred
+      job_test_kill_point(sprintf("search_rung_mid:%d", k))                                   # test hook: killed halfway through a rung
       rk <- rbindlist(res_k); best <- max(rk$objective, na.rm = TRUE)
       curve[[length(curve) + 1L]] <- data.table(evaluations = n_eval, elapsed = el(), rung = k, fidelity = r, best_at_rung = best,
                                                 best_at_top_rung_reached = if (k >= reached) best else NA_real_) }
@@ -144,11 +154,14 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
     ne <- sum(!is.na(rk$objective)); rk[, selection := if (ne > 1L) sprintf("selection among %d", ne) else if (ne == 1L) "learning curve (1 candidate): no selection" else "no evaluation"]
     log[[k]] <- rk
     if (!is.na(stopped) || !length(nxt)) break
-    alive <- nxt }                                              # a single survivor still climbs to the top rung (its full-fidelity figure)
-  lg <- rbindlist(log, fill = TRUE); cv <- rbindlist(curve, fill = TRUE)
+    alive <- nxt
+    saveRDS(list(k = k, space = space, rungs = rungs, log = log, curve = curve, preds = preds, alive = alive, n_eval = n_eval, reached = reached, elapsed = el()), ck) }                                              # a single survivor still climbs to the top rung (its full-fidelity figure)
+  lg <- rbindlist(log, fill = TRUE); cv <- rbindlist(curve, fill = TRUE); unlink(ck)
+  # reviewer (task 16, decision 4): when the budget bound, a resumed search says it was resumed (its end point may differ)
+  resumed_note <- if (!is.null(resumed) && !is.na(stopped)) c(resumed, list(note = "the search was interrupted and resumed; the time budget bound, so its end point may differ from an uninterrupted search")) else NULL
   if (!nrow(lg) || !any(!is.na(lg$objective))) {                              # nothing evaluated (budget, failures): no winner, said so
     sm <- list(name = name, objective = objective, evaluations = n_eval, seconds = el(), stopped = stopped %|na|% "no candidate could be evaluated", search_design = dfile,
-               winner = NULL, failures = if (nrow(lg)) lg[!is.na(error), .(candidate, text, rung, error)] else NULL)
+               winner = NULL, failures = if (nrow(lg)) lg[!is.na(error), .(candidate, text, rung, error)] else NULL, resumed = resumed_note)
     jsonlite::write_json(sm, file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
     return(list(dir = dir, log = lg, curve = cv, winner = NULL, bbc = NULL, summary = sm)) }
   top <- lg[!is.na(objective)][rung == max(rung)][order(-objective, candidate)]          # the highest rung that was evaluated (skips do not count)
@@ -170,20 +183,21 @@ design_search <- function(cfg, root, name, objective = "top1", policy = cfg$poli
                            warning = sprintf("chosen from %d candidates on dev: expect the test figure to be lower", length(space)),
                            excluded = as.list(attr(space, "excluded") %||% SEARCH_EXCLUDED),
                            note = sprintf("the best within the search space; not searched: %s", paste(names(attr(space, "excluded") %||% SEARCH_EXCLUDED), collapse = ", "))),
-             bbc = bb, failures = lg[!is.na(error), .(candidate, text, rung, error)])
+             bbc = bb, failures = lg[!is.na(error), .(candidate, text, rung, error)], resumed = resumed_note)
   jsonlite::write_json(sm, file.path(dir, "summary.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null", na = "null")
   list(dir = dir, log = lg, curve = cv, winner = winner, bbc = bb, summary = sm)
 }
 
 # ---- the Design tab's background job (task 13 part D4): the automatic search on dev ----------------------------------------
 design_search_job <- function(root, name, objective = "top1", policy = "research", time_budget_min = 60, llm_calls = 0, llm_tokens = 0,
-                              cfg_path = NULL, cfg = NULL, engine_root = root) {
+                              cfg_path = NULL, cfg = NULL, engine_root = root, resume_dirs = NULL, ...) {   # ...: r_min, eta, rows, eval_n (scripts, tests)
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- cfg %||% load_config(path = cfg_path, root = root); invisible(plugins_load(engine_root))
   job_progress(stage = "automatic search (dev)")
   s <- design_search(cfg, root, name, objective = objective, policy = policy,
-                     constraints = list(time_budget_min = as.numeric(time_budget_min), llm_calls = as.numeric(llm_calls), llm_tokens = as.numeric(llm_tokens)),
-                     progress = function(stage, el, budget) cat(sprintf("[%5.0fs / %5.0fs] %s\n", el, budget, stage)))
+                     constraints = list(time_budget_min = as.numeric(time_budget_min), llm_calls = as.numeric(llm_calls), llm_tokens = as.numeric(llm_tokens)), ...,
+                     progress = function(stage, el, budget) cat(sprintf("[%5.0fs / %5.0fs] %s\n", el, budget, stage)),
+                     resume_dir = Filter(function(x) dir.exists(x) && grepl("/runs/search/", x, fixed = TRUE) && !file.exists(file.path(x, "summary.json")), as.character(resume_dirs %||% character()))[1] %|na|% NULL)
   if (!is.null(s$winner)) cat(sprintf("winner: %s (rung %d, objective %.4f) -> %s\n", s$winner$text, s$winner$rung, s$winner$objective, s$summary$winner$design %||% ""))
   invisible(list(dir = s$dir, winner = s$winner$text %||% NA_character_))
 }

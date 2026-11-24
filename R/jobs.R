@@ -90,6 +90,14 @@ job_progress <- function(stage = NULL, progress = NULL, note = NULL) {
   .status_write(f, s); invisible(TRUE)
 }
 
+# TEST HOOK (task 16 part B): the process kills itself at a named checkpoint when WB_TEST_KILL_AT names it -- how the
+# resume tests interrupt a job at an exact place ("killed halfway"). A no-op unless that variable is set; never set by the app.
+job_test_kill_point <- function(label) {
+  k <- Sys.getenv("WB_TEST_KILL_AT", "")
+  if (nzchar(k) && identical(k, label)) { cat("*** test kill point:", label, "\n"); flush(stdout()); tools::pskill(Sys.getpid(), tools::SIGKILL); Sys.sleep(5) }
+  invisible(FALSE)
+}
+
 # CHILD side: the job is producing this run folder -> note it and drop a job.pid inside it.
 job_note_run <- function(run_dir) {
   f <- Sys.getenv("WB_JOB_STATUS", "")
@@ -400,7 +408,9 @@ job_interrupted <- function(root) {
 # is closed as "resumed". Returns the new id, or signals wb_job_queued when it has to wait.
 job_resume <- function(job, root, id) {
   jd <- file.path(.jobs_dir(root), id); spec <- readRDS(file.path(jd, "spec.rds"))
-  args <- spec$args; if ("resume" %in% names(formals(spec$fn))) args$resume <- TRUE
+  args <- spec$args; fa <- names(formals(spec$fn))
+  if ("resume" %in% fa) args$resume <- TRUE
+  if ("resume_dirs" %in% fa) args$resume_dirs <- .job_run_dirs_of(jd)              # the run folders the interrupted job noted (task 16 part B)
   .job_done_write(jd, "resumed", "queued again by Resume")
   for (d in .job_run_dirs_of(jd)) { f <- file.path(d, "ABORTED"); if (file.exists(f)) unlink(f) }   # the run continues there
   busy <- job_busy(job) || .job_any_running(root)

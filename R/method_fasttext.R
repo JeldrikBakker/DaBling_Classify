@@ -37,8 +37,12 @@ suppressMessages({library(fastText); library(data.table); library(jsonlite)})
 
 # Predict top-k for a set of docs. Writes a test file, runs predict-prob, parses "label prob ..."
 # lines (fastText preserves input order). Returns the ranked contract table.
+# The input and output files are temporary per call (task 16 part B): they used to stay in the model's folder as
+# ft_test.txt / ft_pred.txt holding whatever batch was predicted last -- scratch, not a result, and different between a
+# resumed and an uninterrupted job. The predictions themselves are unchanged.
 .ft_predict_file <- function(model_bin, docs, top_k, workdir, locale = TXT_DEFAULT_LOCALE) {
-  test_file <- file.path(workdir, "ft_test.txt"); pred_file <- file.path(workdir, "ft_pred.txt")
+  test_file <- tempfile("ft_test_", fileext = ".txt"); pred_file <- tempfile("ft_pred_", fileext = ".txt")
+  on.exit(unlink(c(test_file, pred_file)), add = TRUE)
   writeLines(.ft_norm(docs$text, locale), test_file, useBytes = TRUE)
   invisible(fasttext_interface(list(command = "predict-prob", model = model_bin,
     test_data = test_file, k = as.integer(top_k), th = 0.0), path_output = pred_file))
