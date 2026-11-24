@@ -7,7 +7,9 @@
 cache/*
 !cache/llm/
 # runs: prediction files and local run output stay out; tracked reference runs live in tests/reference/
-runs/
+# the lockbox log IS tracked (reviewer, task 16): every read of a test set, counted or not, is part of the history
+runs/*
+!runs/lockbox_access.jsonl
 runs/*/predictions*
 # R / renv
 renv/library/

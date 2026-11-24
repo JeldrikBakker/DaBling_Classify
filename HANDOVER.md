@@ -31,6 +31,12 @@ public data) runs from file to report without a code change and is a regression 
 - **Environment of the last tasks:** a Linux container, R 4.6.1 against a renv.lock for R 4.5.3 (accepted, D-C4/D-C5);
   Quarto 1.5 with Typst for PDF; no Ollama in the container (the provider layer's offline tests use a fake transport).
 
+- **Container loss of 2026-11-24 (task 16):** a fresh container lost every untracked file — run folders, the two
+  promotion run folders and their production exports, rendered reports, the unit tables, the lockbox log. The
+  environment is rebuilt by `scripts/setup_container.sh` (quick gate 48 / 0 afterwards); the lockbox log is
+  reconstructed from DECISIONS (3 counted uses, marked "reconstructed") and is **tracked in git** from now on; the lost
+  promotions and exports are recorded as lost and not re-run — a new production export needs a new, counted promotion.
+
 ## 3. Resuming
 
 1. Clone; `Rscript -e "renv::restore()"`; put the two Norwegian parquet files in the root (`scripts/00_fetch_data.R`

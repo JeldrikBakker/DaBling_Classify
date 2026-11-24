@@ -1,0 +1,16 @@
+{"run_id": "20261023_174449_a87597", "method": "M3_fasttext", "scope": "audit-validation", "date": "2026-11-02", "reason": "task 12 part D acceptance test: an audit of 1,200 units drawn from the test split, coded with the register labels (scripts/12d_audit_validation.R)", "source": "docs/DECISIONS.md, Task 12 part D (acceptance test)", "reconstructed": "reconstructed 2026-11-24 from DECISIONS; original lost with container"}
+{"run_id": "20261023_174449_a87597", "method": "M3_fasttext", "scope": "audit-validation", "date": "2026-11-05", "reason": "task 13 part 0 (reviewer 2026-11-05): coverage check of the audit interval, 1,000 draws of 1,200 units", "source": "docs/DECISIONS.md, Task 13 part 0 — coverage check of the audit interval", "reconstructed": "reconstructed 2026-11-24 from DECISIONS; original lost with container"}
+{"run_id": "20261113_133120_75f23a", "method": "M3_fasttext", "scope": "promotion", "date": "2026-11-13", "reason": "export validation", "project": "norway_nace", "design": "export_validation_v1", "row": "fastText", "source": "docs/DECISIONS.md, Task 14b part B (Norway)", "reconstructed": "reconstructed 2026-11-24 from DECISIONS; original lost with container"}
+{"run_id": "20261113_134435_c82ae5", "method": "M0b_tfidf_logreg", "scope": "promotion", "date": "2026-11-13", "reason": "export validation", "project": "esco_isco", "row": "logreg", "source": "docs/DECISIONS.md, Task 14b part B (ESCO)", "reconstructed": "reconstructed 2026-11-24 from DECISIONS; original lost with container"}
+{"run_id":"20261124_130626_f25a0e","method":"M0a_majority","scope":"regression","date":"2026-11-24 13:07:10.853552","what":"subsample"}
+{"run_id":"20261124_130626_f25a0e","method":"M0a_majority","scope":"regression","date":"2026-11-24 13:07:11.21968","what":"full_valid"}
+{"run_id":"20261124_130743_141e29","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-24 13:08:59.71733","what":"subsample"}
+{"run_id":"20261124_130743_141e29","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-24 13:09:02.330245","what":"full_valid"}
+{"run_id":"20261124_130959_04e860","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-24 13:11:14.09095","what":"subsample"}
+{"run_id":"20261124_130959_04e860","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-24 13:11:16.340014","what":"full_valid"}
+{"run_id":"20261124_134344_6731e5","method":"M0a_majority","scope":"regression","date":"2026-11-24 13:44:30.279615","what":"subsample"}
+{"run_id":"20261124_134344_6731e5","method":"M0a_majority","scope":"regression","date":"2026-11-24 13:44:30.732079","what":"full_valid"}
+{"run_id":"20261124_134502_8b6c6c","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-24 13:46:12.98463","what":"subsample"}
+{"run_id":"20261124_134502_8b6c6c","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-24 13:46:14.893287","what":"full_valid"}
+{"run_id":"20261124_134706_1ab0ca","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-24 13:48:18.000081","what":"subsample"}
+{"run_id":"20261124_134706_1ab0ca","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-24 13:48:20.563429","what":"full_valid"}

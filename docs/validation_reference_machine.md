@@ -15,6 +15,21 @@ and the diff shown in DECISIONS, on the reviewer's decision.
 
 ---
 
+## 0. A fresh container: setup script, then the quick gate
+
+The environment of 2026-11-24 started from an empty container (no R, no packages, no data) and lost every untracked
+file of the old one (DECISIONS, "Environment rebuilt"). The rebuild is now a script.
+
+1. In a fresh Ubuntu 24.04 container (the cloud environment "DaBling_Classification" runs it at start):
+   `bash scripts/setup_container.sh` — R 4.6.1 with the reference BLAS / LAPACK, Quarto 1.5.57, the renv library, the raw
+   data (SHA-256 checked), the unit tables, the per-class counts.
+2. `LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R --gate quick`.
+   - *Expected:* `GATE PASSED: 48 checks, 0 failed`; `Rscript -e 'sessionInfo()'` names `blas/libblas.so.3` (not
+     OpenBLAS); `runs/lockbox_access.jsonl` (tracked in git) gives "Test set used: 3×" before any new promotion.
+   - *If it differs:* a failed step of the script stops it (`set -e`): note the step. A gate check failing on a fresh
+     container is a finding about the environment, not the code: compare `sessionInfo()` (BLAS, package versions) with
+     the container of 2026-11-24 (DECISIONS) before anything else.
+
 ## 1. Clone and restore
 
 1. `git clone https://github.com/JeldrikBakker/DaBling_Classification.git` into a fresh folder; check out `main`.
@@ -122,8 +137,9 @@ Start `Rscript -e "shiny::runApp()"` and open it in a browser.
 
 ## 7. `renv::restore()` from a production export's lockfile
 
-Exports: `reports/out/production/norway_nace_20261113_133120_75f23a/` (fastText, about 0.9 GB) and
-`reports/out/production/esco_isco_20261113_134435_c82ae5/` (logreg, 1.6 MB); or make a new one on screen 5.
+The exports of task 14b (Norway fastText, ESCO logreg) were lost with the container on 2026-11-24 and are not rebuilt
+(reviewer). An export needs a promotion: promote a row on screen 5 with a reason (**counted**, one more use of the test
+set; ESCO's logreg is the cheap choice: 1.6 MB), then **Export for production**.
 
 1. Copy the ESCO export folder outside the project; in it: `Rscript -e "renv::restore(lockfile = 'renv.lock')"`
    in a fresh library (`renv::init(bare = TRUE)` first, or `RENV_PATHS_LIBRARY` pointing at an empty folder).
@@ -193,6 +209,7 @@ In the ESCO export folder: `docker build -t esco-export .` then
 
 | Item | Date | Result | Run folder / log | Deviation (DECISIONS entry) |
 |---|---|---|---|---|
+| 0 Fresh container, setup script, quick gate | | | | |
 | 1 Clone and restore | | | | |
 | 2 Offline suite | | | | |
 | 3 Quick gate / full gate | | | | |

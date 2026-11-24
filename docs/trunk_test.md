@@ -96,9 +96,11 @@ independently, on separate machines or one after the other, and do not talk abou
 **The batch (prepared by the analyst, not by the coders):**
 
 1. Screen 3 › **New batch** › *Measure quality (audit)*, on the project `norway_nace`.
-2. Score source: the promoted run whose quality the audit measures — the Norwegian fastText promotion
-   `20261113_133120_75f23a` (task 14b), or a newer promoted row if the reviewer names one. The frame is the auto-coded
-   part of that run (score ≥ its threshold; v2 rule 3), drawn with stored inclusion probabilities.
+2. Score source (reviewer, 2026-11-24): **a dev design row — fastText on dev — not a promotion.** The test is about the
+   screen, not about the model, so it uses no test-set unit and no lockbox look. **Open:** the engine does not yet offer
+   a dev design run as a batch source (audit and gold batches draw from a full test-set run or a population run; only
+   `train` batches draw from a cross-fitted run on train). How the frame is built is decided with the reviewer (task 16
+   status report); until then this step cannot be prepared as written.
 3. Size **50**, coders **two** (their coder ids), **overlap 100 %** (both coders code all 50 units, so the agreement is
    measured on all of them), no gold items. Mode: **blind** (forced for audit batches: no LLM suggestions, no model
    suggestion).
