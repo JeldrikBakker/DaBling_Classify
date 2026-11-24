@@ -88,28 +88,31 @@ which split that was measured, how many records go to a person at the chosen thr
 
 ---
 
-## 2. Coder test — screen 3 with two coders (a real audit batch of 50 on Norway, blind, IAA reported)
+## 2. Coder test — screen 3 with two coders (a blind train batch of 50 on Norway, in a copy of the project, IAA reported)
 
 **Participants:** two coders who know NACE (SN 2025) and code Norwegian activity descriptions in their work. They code
 independently, on separate machines or one after the other, and do not talk about the units.
 
+**The frame (reviewer, task 16 part B, decision 2):** a **train batch from a cross-fitted fastText run, coded blind in
+a copy of the project.** The test is about the screen, not about a model: no test-set unit is drawn and the lockbox is
+not read (a cross-fit run reads the train core and dev only); the copy keeps the colleagues' labels out of the real
+label store, the reference set and the train pool.
+
 **The batch (prepared by the analyst, not by the coders):**
 
-1. Screen 3 › **New batch** › *Measure quality (audit)*, on the project `norway_nace`.
-2. Score source (reviewer, 2026-11-24): **a dev design row — fastText on dev — not a promotion.** The test is about the
-   screen, not about the model, so it uses no test-set unit and no lockbox look. **Open:** the engine does not yet offer
-   a dev design run as a batch source (audit and gold batches draw from a full test-set run or a population run; only
-   `train` batches draw from a cross-fitted run on train). How the frame is built is decided with the reviewer (task 16
-   status report); until then this step cannot be prepared as written.
-3. Size **50**, coders **two** (their coder ids), **overlap 100 %** (both coders code all 50 units, so the agreement is
-   measured on all of them), no gold items. Mode: **blind** (forced for audit batches: no LLM suggestions, no model
-   suggestion).
-4. Write down the batch id and the seed.
+1. Copy the project folder (`config/norway_nace.yml`, the raw data, `splits/`, `data/processed/norway_nace/`) to a new
+   folder and work **only in the copy**; write its path on the sheet. The real project is not opened during the test.
+2. In the copy: `Rscript scripts/12a_crossfit.R --config config/norway_nace.yml --method M3_fasttext --folds 2 --seed 1 --full`
+   (out-of-fold fastText scores for every train-core unit; no LLM call; no lockbox line).
+3. Screen 3 › **New batch** › *Train*, score source = that cross-fit run; design component **random, share 1** (every
+   train-core unit has the same chance; no targeted selection, so the units are not chosen for being hard); size **50**,
+   coders **two** (their coder ids), **overlap 100 %** (both coders code all 50 units), no gold items, mode **blind**
+   (chosen explicitly: a train batch allows the three modes; blind shows no LLM or model suggestion).
+4. Write down the batch id, the seed and the cross-fit run id.
 
-**The lockbox — decided (reviewer, 2026-11-24):** the audit units come from the locked test split. This test reports
-**only the agreement between the coders** (α, κ, time per unit). **No audit estimate is computed** on these units and
-no round is closed: that would be a counted look at the test set for a test about the screen, not about the quality of
-a model.
+**What the labels are not used for:** they stay in the copy. They are not a quality figure (a train batch never is),
+they are not compared with the register labels of these units or with the model's predictions, and they enter no pool.
+After the figures below are written down the copy may be archived or deleted.
 
 **Procedure:**
 
@@ -119,19 +122,19 @@ a model.
 2. The coder codes the 50 units at their own pace; the observer notes questions and hesitations but does not answer
    questions about classes.
 3. Afterwards each coder fills in the short questionnaire on the sheet.
-4. The analyst runs the agreement (Screen 3 › Quality: per batch the overall agreement, Krippendorff's α, the pairwise
-   κ, and the disagreements); disagreements are adjudicated by a third coder or a recorded decision (the adjudication
-   form on Screen 3), never by the analyst choosing a side silently.
+4. The analyst reads the agreement from Screen 3 › Quality in the copy (Krippendorff's α, the pairwise κ, the number
+   of units both coded). The disagreements are not adjudicated: the labels are used for nothing.
 
-**What is reported (from the workbench, not by hand):**
+**What is reported (from the workbench, not by hand) — only the agreement and the time (reviewer, 2026-11-24 and
+task 16 part B):**
 
 | Figure | Source |
 |---|---|
-| units coded per coder, units skipped, "none of these" | the label store (`label_store.R`) |
+| Krippendorff's α and κ (two coders), on the units both coded, with that number of units | Screen 3 › Quality (`batch_agreement()`) |
 | time per unit (median, 90th percentile) | the labels' `duration_s` |
-| overall agreement, Krippendorff's α, κ (two coders), number of disagreements | Screen 3 › Quality (`batch_agreement()`) |
-| disagreements resolved and how (third coder / decision) | the adjudication records |
-| agreement of each coder with the run's predicted code (informative only; never a quality figure of the coders) | the batch's units and the run's predictions |
+
+Units coded, skipped and "none of these" are noted on the sheet as the context of these figures; no other figure is
+reported (no agreement with the register label or with the model).
 
 **Acceptance (for the screen, not for the coders):** both coders finish the 50 units without the observer's help after
 the practice texts; no coder fails to find how to look up a class; every label has its provenance (coder, mode, time,
@@ -164,15 +167,14 @@ Questionnaire (coder; 1 = strongly disagree … 5 = strongly agree)
 ### Result sheet — coder test (one per batch, filled by the analyst from the workbench)
 
 ```
-Batch id: ________   Run (score source): ________________________   Threshold of the frame: ______
-Units: 50   Coders: ____ and ____   Overlap: 100 %
+Batch id: ________   Cross-fit run (score source, fastText, train out-of-fold): ________________   Seed: ____
+Project copy: ______________________________   Units: 50   Design: random   Coders: ____ and ____   Overlap: 100 %   Mode: blind
 
 Coder A: coded ___ skipped ___ none ___ median s/unit ___ p90 s/unit ___
 Coder B: coded ___ skipped ___ none ___ median s/unit ___ p90 s/unit ___
-Overall agreement: ___ %   Krippendorff's alpha: _____   kappa (A-B): _____   on ___ units
-Disagreements: ___   adjudicated: ___ (third coder ___ / decision ___)
-Agreement with the run's code (informative): A ___ %  B ___ %  final label ___ %
-(No audit estimate: reviewer decision of 2026-11-24.)
+Krippendorff's alpha: _____   kappa (A-B): _____   on ___ units coded by both
+(Only alpha, kappa and the time per unit are reported; no audit estimate, no agreement with the register label or the
+model, the labels stay in the copy: reviewer decisions of 2026-11-24 and task 16 part B.)
 ```
 
 ---
