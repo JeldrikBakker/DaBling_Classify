@@ -6,7 +6,7 @@
 #   Rscript scripts/11_regression_gate.R --gate full           # FULL gate: M0a, M0b, M3 and the whole task-05 ladder (~2 h)
 #   Rscript scripts/11_regression_gate.R --gate ladder         # the eight label-free rungs of task 05 (~25 min)
 #   Rscript scripts/11_regression_gate.R --methods M0a_majority,M1_stem_maxcode
-#   Rscript scripts/11_regression_gate.R --runs M0b_tfidf_logreg=runs/<id>,M3_fasttext=runs/<id>   # compare existing runs
+#   Rscript scripts/11_regression_gate.R --runs M0b_tfidf_logreg=runs/<id>,M3_fasttext=runs/<id>   # compare existing runs (only these)
 #   Rscript scripts/11_regression_gate.R --config config/esco_isco.yml --reference <dir> ...       # another project
 #
 # Two gates (CLAUDE.md): quick after every engine part; full at the end of every task and before promotion/delivery.
@@ -46,6 +46,8 @@ design_row_of <- NULL
 if (identical(runner, "design")) { suppressWarnings(suppressMessages({ source(file.path("R", "load_engine.R")); load_engine(getwd()) }))
   pr <- design_parse(design_preset("deliverable"))$rows; design_row_of <- stats::setNames(vapply(pr, `[[`, "", "text"), vapply(pr, design_resolve_row, "")) }
 given <- list(); if (!is.null(flag("runs"))) for (kv in strsplit(flag("runs"), ",")[[1]]) { p <- strsplit(kv, "=")[[1]]; given[[p[1]]] <- p[2] }
+# task 16 part C: --runs without --methods compares the named runs ONLY (it used to run the rest of the gate's methods too)
+if (length(given) && is.null(flag("methods")) && is.null(flag("gate"))) methods <- names(given)
 TOL_METRICS <- 1e-8; TOL_CURVES <- 1e-3
 
 # Platform-sensitive methods (reviewer decision, DECISIONS.md 2026-10-16 part E):
@@ -67,6 +69,11 @@ EXTRA_HARNESS_ARGS <- list(M3_fasttext = c("--m3-thread", "1"))
 # (cloud containers change CPUs between sessions). A reference without environment.json counts as the same platform.
 PLATFORM_GATED <- c("M0b_tfidf_logreg")
 PLATFORM_KEYS <- c("os", "platform", "r_version", "compiler.cc_version", "compiler.cflags", "compiler.cxxflags", "libc", "blas", "lapack", "lapack_version")
+# notes in environment.json that are not part of the record (11d writes "recorded" for a run that predates environment.json)
+ENV_NOTE_KEYS <- c("recorded")
+# D-C1 (task 16 part C, reviewer decision 1): the CPU stays outside the platform but is recorded and shown; a method that
+# FAILS while its CPU model differs from the reference's gets the line "CPU differs from the reference: check this first"
+cpu_differs <- character()
 
 # documented exceptions: method -> max number of evaluation-document top-1 codes allowed to differ, with the reason
 EXCEPTIONS <- list()
@@ -118,7 +125,8 @@ for (m in methods) {
   env_ref <- file.path(ref, "environment.json"); env_new <- file.path(new, "environment.json"); cross <- FALSE
   if (!file.exists(env_ref)) env_note <- "the reference has no environment record (made before task 16)" else
   if (!file.exists(env_new)) env_note <- "this run has no environment record" else {
-    a <- unlist(fromJSON(env_ref)); b <- unlist(fromJSON(env_new)); k <- union(names(a), names(b)); dif <- k[!mapply(identical, a[k], b[k])]
+    a <- unlist(fromJSON(env_ref)); b <- unlist(fromJSON(env_new)); k <- setdiff(union(names(a), names(b)), ENV_NOTE_KEYS); dif <- k[!mapply(identical, a[k], b[k])]
+    if ("cpu_model" %in% dif) cpu_differs[m] <- sprintf("reference %s, this run %s", a[["cpu_model"]] %||% "?", b[["cpu_model"]] %||% "?")
     cross <- m %in% PLATFORM_GATED && any(dif %in% PLATFORM_KEYS)
     env_note <- if (!length(dif)) "same platform as the reference" else sprintf("differs from the reference in: %s%s", paste(dif, collapse = ", "),
       if (any(dif %in% PLATFORM_KEYS)) " (another software platform)" else " (same software platform)") }
@@ -173,6 +181,8 @@ for (m in methods) {
 r <- rbindlist(res); w <- max(nchar(r$method)) 
 for (i in seq_len(nrow(r))) cat(sprintf("%-4s %-*s %-30s %s\n", if (r$ok[i]) "PASS" else "FAIL", w, r$method[i], r$check[i], r$detail[i]))
 xp <- sum(grepl("(other platform)", r$check, fixed = TRUE))
+for (m in intersect(names(cpu_differs), unique(r$method[!r$ok])))
+  cat(sprintf("\n%s: CPU differs from the reference: check this first (%s; D-C1)", m, cpu_differs[[m]]))
 cat(sprintf("\nGATE %s: %d checks, %d failed%s\n", if (all(r$ok)) "PASSED" else "FAILED", nrow(r), sum(!r$ok),
             if (xp) sprintf(" (%d checks against a reference from another platform: reported, not gated -- D-C1)", xp) else ""))
 quit(status = if (all(r$ok)) 0L else 1L)

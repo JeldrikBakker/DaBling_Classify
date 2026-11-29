@@ -98,6 +98,17 @@ job_test_kill_point <- function(label) {
   invisible(FALSE)
 }
 
+# TEST HOOK (task 16 part C): the process WAITS at a named checkpoint while the file WB_TEST_HOLD_FILE exists, when
+# WB_TEST_HOLD_AT names the place (at most 15 min) -- how the browser tests keep a job running while they kill the app or
+# the job tree. A no-op unless both variables are set; never set by the app.
+job_test_hold_point <- function(label) {
+  k <- Sys.getenv("WB_TEST_HOLD_AT", ""); f <- Sys.getenv("WB_TEST_HOLD_FILE", "")
+  if (nzchar(k) && nzchar(f) && identical(k, label) && file.exists(f)) {
+    cat("*** test hold point:", label, "\n"); flush(stdout()); t0 <- Sys.time()
+    while (file.exists(f) && as.numeric(difftime(Sys.time(), t0, units = "secs")) < 900) Sys.sleep(0.2) }
+  invisible(FALSE)
+}
+
 # CHILD side: the job is producing this run folder -> note it and drop a job.pid inside it.
 job_note_run <- function(run_dir) {
   f <- Sys.getenv("WB_JOB_STATUS", "")

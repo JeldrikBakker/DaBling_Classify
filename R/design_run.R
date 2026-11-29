@@ -132,6 +132,7 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
     e <- .eval_row(x, ctx)
     arrow::write_parquet(x$pred, file.path(rd, "predictions.parquet")); if (!is.null(x$pred_fallback)) arrow::write_parquet(x$pred_fallback, file.path(rd, "predictions_fallback.parquet"))
     arrow::write_parquet(x$owner, file.path(rd, "owner.parquet"))
+    job_test_hold_point(sprintf("design_row_mid:%d", k))                                       # test hook: held halfway through a row
     job_test_kill_point(sprintf("design_row_mid:%d", k))                                       # test hook: killed halfway through a row
     # task 14 part A: the row's evaluation table (valid classes) with the cross-fitted calibrated score and the rank of the
     # true class -- what screen 5 reads for CIs, curves, the routing slider and the drill-down (no metric changes)

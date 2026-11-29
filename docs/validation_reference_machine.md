@@ -85,6 +85,11 @@ Rscript scripts/11_regression_gate.R --gate full --runner design
     M0b difference across platforms comes from the floating-point path of the LiblineaR fit, not from how a package was
     installed. Every run folder now records its platform (`environment.json`: CPU, OS, R, compiler and flags, libc,
     BLAS / LAPACK) — copy it into the results table when a check moves.
+  - **The CPU model is recorded and shown, not part of the platform** (D-C1, reviewer, task 16 part C): the gate's
+    "environment (info)" line names it when it differs; when a check **fails** while the CPU model differs from the
+    reference's, the gate prints "`<method>`: CPU differs from the reference: check this first (reference …, this run …)".
+    Do that first: the Windows machine's CPU is not the container's (Intel Xeon @ 2.10 GHz), and a vectorised BLAS or a
+    `-march` build can make the CPU select the arithmetic.
   - **M3:** the reference is the deterministic `thread = 1` run made on Linux (`tests/reference/20261016_073254_3328ae`).
     **Windows against Linux at `thread = 1` has never been tested** (DECISIONS, task 08b closing). A difference within
     the M3 tolerance (aggregate 1e-3, ≤ 1 % top-1 codes) passes; a larger one is a finding about fastText across
@@ -209,7 +214,39 @@ In the ESCO export folder: `docker build -t esco-export .` then
    none); a different digest means a different model build: cached answers stay valid as
    records, but new calls are not comparable with them.
 
-## 11. What is not on this list
+## 11. Background jobs on Windows: app closed, job killed, sleep, a server as a service
+
+_Task 16 part C. The supervisor runs detached from the app (task 16 part A): on Linux in a session of its own (`setsid`),
+on Windows as an unsupervised process (no `setsid` there). Checked in the container by `tests/testthat/test-app-browser.R`
+(the real app in Chromium: (a) the app killed during a design run, (b) the job tree killed, then Resume; both results
+identical to an uninterrupted run). Not yet checked on Windows._
+
+1. **The browser test on Windows** (needs Node.js; once: `npm install playwright` and `npx playwright install chromium`
+   in the project folder): `Rscript -e "setwd('tests/testthat'); testthat::test_file('test-app-browser.R')"`.
+   *Expected:* 0 failed. Without Node the test is skipped: then do 2 by hand.
+2. **By hand, on Norway in sample mode:** start the app (`Rscript -e "shiny::runApp(launch.browser = TRUE)"` in its own
+   console window), run a design on dev with three or more rows; while it runs, **close the console window** (the app
+   process ends). Start the app again. *Expected:* the status bar shows the job running "since <start time>", with its
+   stage; it finishes and the result is in the Results table. Then start another design run and end its R processes in
+   Task Manager (the supervisor `Rscript` and its child `R`). *Expected:* the status bar shows "Interrupted: ... At the
+   interruption: ..." with **Resume** / **Discard**; Resume finishes the run in the same run folder. *If the job dies with
+   the console window:* Windows ended the whole process tree — note it (item number, how the app was started) and stop
+   for the reviewer; the supervisor's start (`.job_start_supervisor()` in `R/jobs.R`) then needs a Windows detach.
+3. **Sleep and power settings.** A machine that sleeps freezes the job (it continues on waking); one that hibernates with
+   a restart, shuts down or installs updates ends it (the app shows it as interrupted; Resume continues from the last
+   checkpoint, task 16 part B). For long runs (the full gate ~2 h, promotions, searches) set *Settings > System > Power >
+   When plugged in, put my device to sleep after: Never* (or `powercfg /change standby-timeout-ac 0`), and set the
+   *active hours* of Windows Update to cover the run. *Expected:* a design run started before a 15-minute sleep finishes
+   after waking with the same result as without the sleep (the run folder's `result.json` files); note the elapsed time
+   (the sleep is in it).
+4. **The app served as a service** (Shiny Server, Posit Connect, or a Windows service through e.g. NSSM): set **no idle
+   timeout** for the app's R process (Shiny Server `app_idle_timeout 0;`, Connect *Idle Timeout* at its maximum), so the
+   status bar does not go away while a user waits; and check that **stopping or restarting the service does not end the
+   job** — a service manager may end the whole process tree (NSSM: set `AppKillProcessTree 0`). *Expected:* as in 2, the
+   restarted service shows the job running "since"; when it does not, note the service manager and its setting, and stop
+   for the reviewer.
+
+## 12. What is not on this list
 
 - The colleague tests (trunk test, coder test, design test): `docs/trunk_test.md`.
 - A real unlabelled population file for a project: none exists yet; the path is tested on the fixture and on ESCO
@@ -232,3 +269,4 @@ In the ESCO export folder: `docker build -t esco-export .` then
 | 8 Docker build | | | | |
 | 9 Typst PDF | | | | |
 | 10 Ollama, cache, one call | | | | |
+| 11 Background jobs on Windows (browser test, by hand, sleep, service) | | | | |

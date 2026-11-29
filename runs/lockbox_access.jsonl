@@ -88,3 +88,7 @@
 {"run_id":"20261129_191311_f16489","method":"M2a_full_maxcode","scope":"regression","date":"2026-11-29 19:13:14.239586","what":"full_valid"}
 {"run_id":"20261129_191333_c903ac","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-29 19:13:37.081951","what":"subsample"}
 {"run_id":"20261129_191333_c903ac","method":"M0b_tfidf_logreg","scope":"regression","date":"2026-11-29 19:13:37.222163","what":"full_valid"}
+{"run_id":"20261129_234318_1ef341","method":"M0a_majority","scope":"regression","date":"2026-11-29 23:43:53.97068","what":"subsample"}
+{"run_id":"20261129_234318_1ef341","method":"M0a_majority","scope":"regression","date":"2026-11-29 23:43:55.328771","what":"full_valid"}
+{"run_id":"20261129_234417_8675d5","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-29 23:45:08.750623","what":"subsample"}
+{"run_id":"20261129_234417_8675d5","method":"M1_stem_maxcode","scope":"regression","date":"2026-11-29 23:45:10.339916","what":"full_valid"}
