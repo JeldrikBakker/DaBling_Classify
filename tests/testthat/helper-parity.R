@@ -26,7 +26,8 @@ PARITY_VOLATILE <- list(
   # whole files that are machine or clock state by nature (not results): R session info, hardware fingerprint, zips (their
   # entries carry file times; the zipped folder itself is compared), job status folders (GUI path only), pid files
   files = c("session_info\\.txt$", "hardware\\.json$", "\\.zip$", "(^|/)runs/jobs(/|$)", "\\.pid$", "(^|/)timings\\.json$",
-            "(^|/)ft_train_log\\.txt$"),   # task 16 part B: fastText's training progress log (words/sec/thread: machine speed, not a result)
+            "(^|/)ft_train_log\\.txt$",    # task 16 part B: fastText's training progress log (words/sec/thread: machine speed, not a result)
+            "(^|/)environment\\.json$"),   # task 16 part B, decision 4: the run's platform record (CPU, OS, compiler, libc, BLAS)
   # rendered reports: only the embedded figures are compared (the HTML carries the render time and the copy's paths)
   report = "^reports/out/.*\\.html$"
 )

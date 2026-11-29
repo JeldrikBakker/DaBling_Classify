@@ -1,0 +1,21 @@
+{
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "logical_processors": 4,
+  "ram_gb": 15.7,
+  "os": "Ubuntu 24.04.5 LTS",
+  "platform": "x86_64-pc-linux-gnu",
+  "r_version": "4.6.1",
+  "compiler": {
+    "cc": "x86_64-linux-gnu-gcc -std=gnu2x",
+    "cc_version": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cxx": "x86_64-linux-gnu-g++ -std=gnu++20",
+    "cflags": "-g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-2C2QGL/r-base-4.6.1=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-2C2QGL/r-base-4.6.1=/usr/src/r-base-4.6.1-9.2404.0 -Wdate-time -D_FORTIFY_SOURCE=3",
+    "cxxflags": "-g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-2C2QGL/r-base-4.6.1=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-2C2QGL/r-base-4.6.1=/usr/src/r-base-4.6.1-9.2404.0 -Wdate-time -D_FORTIFY_SOURCE=3"
+  },
+  "libc": "glibc 2.39",
+  "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0",
+  "lapack": "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0",
+  "lapack_version": "3.12.0",
+  "locale": "C.UTF-8",
+  "recorded": "at referencing time on the machine that made the run (the run predates environment.json)"
+}

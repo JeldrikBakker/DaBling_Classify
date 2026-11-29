@@ -70,9 +70,21 @@ Rscript scripts/11_regression_gate.R --gate full --runner design
 - *Expected:* quick gate **48 checks, 0 failed**; full gate **166 checks, 0 failed** (about 2 hours; M3 is trained with
   `thread = 1`).
 - **Where to look first if a check fails — the references were not all made on one platform:**
-  - M0a, the label-free ladder and M0b: references from the original Windows runs (task 08) — Windows should reproduce
-    these at least as closely as Linux did (Linux: M0a / ladder byte-identical; M0b 96 of 10,000 top-1 codes differ,
-    0.96 %, aggregate 0.0008 — close to the 1 % / 1e-3 limit).
+  - M0a and the label-free ladder: references from the original Windows runs (task 08) — Windows should reproduce
+    these at least as closely as Linux did (Linux: byte-identical).
+  - **M0b: the gate holds within one platform; between platforms the difference is reported** (D-C1, reviewer
+    2026-11-29). The M0b reference is now the Linux run `tests/reference/20261124_192237_1f5cc5` (R 4.6.1, gcc 13.3,
+    glibc 2.39, reference BLAS 3.12.0; its `environment.json` says so). On Windows the gate sees another software
+    platform and prints M0b's checks as "(other platform) … reported, not gated"; the summary line counts them. **Write
+    down the reported figures** (top-1 codes that differ of 10,000, aggregate max |diff|): so far 96 (Linux, lost
+    container, against Windows) and 122 (this container against Windows), aggregate metrics up to 0.0016. For a
+    comparison with the former Windows reference itself (kept, not gated): `Rscript scripts/11_regression_gate.R --gate
+    full --methods M0b_tfidf_logreg --reference tests/reference_windows --runs M0b_tfidf_logreg=runs/<the new M0b run>`
+    — Windows against Windows should be close to identical; if not, that is the finding to report.
+  - **Compiled packages:** binaries and source builds gave the same M0b result on Linux (task 16 part B); the gate's
+    M0b difference across platforms comes from the floating-point path of the LiblineaR fit, not from how a package was
+    installed. Every run folder now records its platform (`environment.json`: CPU, OS, R, compiler and flags, libc,
+    BLAS / LAPACK) — copy it into the results table when a check moves.
   - **M3:** the reference is the deterministic `thread = 1` run made on Linux (`tests/reference/20261016_073254_3328ae`).
     **Windows against Linux at `thread = 1` has never been tested** (DECISIONS, task 08b closing). A difference within
     the M3 tolerance (aggregate 1e-3, ≤ 1 % top-1 codes) passes; a larger one is a finding about fastText across

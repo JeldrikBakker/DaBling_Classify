@@ -61,6 +61,13 @@ TOL_METRICS <- 1e-8; TOL_CURVES <- 1e-3
 LOOSE <- c("M0b_tfidf_logreg", "M3_fasttext"); LOOSE_TOL_METRICS <- 1e-3; LOOSE_TOP1 <- 0.01
 EXTRA_HARNESS_ARGS <- list(M3_fasttext = c("--m3-thread", "1"))
 
+# D-C1 addition (task 16 part B, reviewer decision 3, 2026-11-29): M0b's gate holds WITHIN one platform; against a reference
+# made on another software platform the difference is REPORTED, not gated (so far 96 and 122 of 10,000 top-1 codes,
+# aggregate metrics up to 0.0016). The software platform = these keys of environment.json; the CPU model is reported only
+# (cloud containers change CPUs between sessions). A reference without environment.json counts as the same platform.
+PLATFORM_GATED <- c("M0b_tfidf_logreg")
+PLATFORM_KEYS <- c("os", "platform", "r_version", "compiler.cc_version", "compiler.cflags", "compiler.cxxflags", "libc", "blas", "lapack", "lapack_version")
+
 # documented exceptions: method -> max number of evaluation-document top-1 codes allowed to differ, with the reason
 EXCEPTIONS <- list()
 
@@ -107,6 +114,16 @@ for (m in methods) {
     add(m, "run", identical(st, 0L) && length(line) == 1L, sprintf("harness %s in %.0fs (%s)", if (length(line)) "finished" else "FAILED", proc.time()[["elapsed"]] - t0, if (length(new)) basename(new) else "-"))
     if (!length(line)) { cat(tail(out, 8), sep = "\n"); next }
   }
+  # task 16 part B, decision 4: the platform of the reference against the platform of this run (information line)
+  env_ref <- file.path(ref, "environment.json"); env_new <- file.path(new, "environment.json"); cross <- FALSE
+  if (!file.exists(env_ref)) env_note <- "the reference has no environment record (made before task 16)" else
+  if (!file.exists(env_new)) env_note <- "this run has no environment record" else {
+    a <- unlist(fromJSON(env_ref)); b <- unlist(fromJSON(env_new)); k <- union(names(a), names(b)); dif <- k[!mapply(identical, a[k], b[k])]
+    cross <- m %in% PLATFORM_GATED && any(dif %in% PLATFORM_KEYS)
+    env_note <- if (!length(dif)) "same platform as the reference" else sprintf("differs from the reference in: %s%s", paste(dif, collapse = ", "),
+      if (any(dif %in% PLATFORM_KEYS)) " (another software platform)" else " (same software platform)") }
+  add(m, "environment (info)", TRUE, env_note)
+  i0 <- length(res)
   stoch <- m %in% LOOSE; max_dis <- if (stoch) LOOSE_TOP1 else 0
   if (!stoch) {
     cmp_json(m, new, ref, c("eval_metrics.json", "eval_bootstrap.json", "per_division.json", "block00.json", "strata.json", "confusion_top20.json"), TOL_METRICS, "metrics")
@@ -146,8 +163,16 @@ for (m in methods) {
     add(m, "predictions_full vs original", ok, sprintf("%d/%d rows; top-1 codes differ in %d of %d docs; all ranked codes differ in %d rows; max |score diff| %.3g",
         nrow(p), nrow(q), d1, nrow(t1), dc, max(abs(k$score.o - k$score.n))))
   } else add(m, "predictions_full vs original", TRUE, "original predictions not on disk: only eval-document top-1 checked")
+  # D-C1 (task 16 part B, reviewer decision 3): M0b is gated WITHIN one platform; against a reference made on another
+  # software platform its checks are computed and printed but not gated (the difference is reported)
+  if (cross) for (j in setdiff(seq_along(res), seq_len(i0))) {
+    if (!res[[j]]$ok) res[[j]]$detail <- paste0(res[[j]]$detail, "  [outside tolerance]")
+    res[[j]]$check <- paste(res[[j]]$check, "(other platform)"); res[[j]]$ok <- TRUE
+    res[[j]]$detail <- paste0(res[[j]]$detail, "  -- reference made on another platform: reported, not gated (D-C1)") }
 }
 r <- rbindlist(res); w <- max(nchar(r$method)) 
 for (i in seq_len(nrow(r))) cat(sprintf("%-4s %-*s %-30s %s\n", if (r$ok[i]) "PASS" else "FAIL", w, r$method[i], r$check[i], r$detail[i]))
-cat(sprintf("\nGATE %s: %d checks, %d failed\n", if (all(r$ok)) "PASSED" else "FAILED", nrow(r), sum(!r$ok)))
+xp <- sum(grepl("(other platform)", r$check, fixed = TRUE))
+cat(sprintf("\nGATE %s: %d checks, %d failed%s\n", if (all(r$ok)) "PASSED" else "FAILED", nrow(r), sum(!r$ok),
+            if (xp) sprintf(" (%d checks against a reference from another platform: reported, not gated -- D-C1)", xp) else ""))
 quit(status = if (all(r$ok)) 0L else 1L)

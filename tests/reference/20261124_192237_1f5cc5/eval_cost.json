@@ -1,0 +1,42 @@
+{
+  "wall_by_stage": {
+    "splits": 4.646,
+    "class_text": 4.544,
+    "units": 29.697,
+    "fit": 3922.873,
+    "predict": 3.485,
+    "predict_full": 14.581
+  },
+  "total_seconds": 3979.826,
+  "predict_seconds": 3.485,
+  "seconds_per_1000_docs": 0.3485,
+  "n_docs": 10000,
+  "llm_calls": 0,
+  "llm_prompt_tokens": 0,
+  "llm_completion_tokens": 0,
+  "llm_calls_per_doc": 0,
+  "llm_fingerprints": "NA",
+  "hardware": {
+    "ollama_model": {
+      "model": "qwen3:14b",
+      "architecture": null,
+      "parameters": null,
+      "quantization": null,
+      "context_length": null,
+      "manifest_digest": null
+    },
+    "llm_provider": {
+      "provider": "ollama",
+      "model": "qwen3:14b",
+      "endpoint_host": "localhost",
+      "external": false,
+      "note": "model digest: see ollama_model"
+    }
+  },
+  "fit_seconds": 3922.873,
+  "method_timings": {
+    "vectorize": 44.902,
+    "tune": 879.751,
+    "fit": 2991.615
+  }
+}

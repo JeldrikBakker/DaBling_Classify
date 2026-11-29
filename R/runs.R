@@ -11,6 +11,34 @@ suppressMessages({library(jsonlite); library(data.table)})
   if (length(out) >= 1 && grepl("^[0-9a-f]{7,}", out[1])) out[1] else NA_character_
 }
 
+# ---- the environment record (reviewer, task 16 part B, decision 4) -------------------------------------------------------
+# What a floating-point shift between platforms is traced back to: CPU model, OS, R, the compiler R builds packages with
+# (and its flags), the C library, the BLAS / LAPACK in use. Written into every run folder as environment.json and kept
+# with every regression reference; computed once per R session (it shells out). Fields that a platform cannot give are NA.
+.env_cache <- new.env()
+.sys1 <- function(cmd, args = character()) { o <- tryCatch(suppressWarnings(system2(cmd, args, stdout = TRUE, stderr = TRUE)), error = function(e) character())
+  o <- trimws(o[nzchar(trimws(o))]); if (length(o)) o[1] else NA_character_ }
+environment_fingerprint <- function() {
+  if (!is.null(.env_cache$fp)) return(.env_cache$fp)
+  si <- utils::sessionInfo(); win <- identical(.Platform$OS.type, "windows")
+  rcmd <- file.path(R.home("bin"), if (win) "R.exe" else "R")
+  cc <- .sys1(rcmd, c("CMD", "config", "CC")); cxx <- .sys1(rcmd, c("CMD", "config", "CXX"))
+  cpu <- if (win) .sys1("powershell", c("-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name")) else {
+    l <- tryCatch(readLines("/proc/cpuinfo", warn = FALSE), error = function(e) character())
+    m <- grep("^model name", l, value = TRUE); if (length(m)) trimws(sub("^[^:]*:", "", m[1])) else .sys1("sysctl", c("-n", "machdep.cpu.brand_string")) }
+  ram <- if (win) NA_real_ else { l <- tryCatch(readLines("/proc/meminfo", n = 1L, warn = FALSE), error = function(e) "")
+    v <- suppressWarnings(as.numeric(gsub("[^0-9]", "", l))); if (is.na(v)) NA_real_ else round(v / 1024^2, 1) }
+  fp <- list(cpu_model = cpu, logical_processors = parallel::detectCores(logical = TRUE), ram_gb = ram,
+             os = si$running %||% NA_character_, platform = R.version$platform, r_version = as.character(getRversion()),
+             compiler = list(cc = cc, cc_version = if (is.na(cc)) NA_character_ else .sys1(strsplit(cc, " ")[[1]][1], "--version"),
+                             cxx = cxx, cflags = .sys1(rcmd, c("CMD", "config", "CFLAGS")), cxxflags = .sys1(rcmd, c("CMD", "config", "CXXFLAGS"))),
+             libc = if (win) NA_character_ else .sys1("getconf", "GNU_LIBC_VERSION"),
+             blas = si$BLAS %||% NA_character_, lapack = si$LAPACK %||% NA_character_,
+             lapack_version = tryCatch(La_version(), error = function(e) NA_character_),
+             locale = Sys.getlocale("LC_COLLATE"))
+  .env_cache$fp <- fp; fp
+}
+
 # run_id (task 16 part B): resume an interrupted run under its own id -- the folder exists and has no summary.json; it
 # is written again from the start (its ABORTED marker removed), so a resumed promotion stays ONE run, counted once.
 start_run <- function(cfg, method = NA_character_, mode = "full", label = NULL, run_id = NULL) {
@@ -37,6 +65,7 @@ start_run <- function(cfg, method = NA_character_, mode = "full", label = NULL, 
                               auto_unbox = TRUE, pretty = TRUE),
              file.path(dir, "run_meta.json"))
   writeLines(utils::capture.output(utils::sessionInfo()), file.path(dir, "session_info.txt"))
+  jsonlite::write_json(environment_fingerprint(), file.path(dir, "environment.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
   hw <- file.path(root, "runs", "hardware.json")
   if (file.exists(hw)) file.copy(hw, file.path(dir, "hardware.json"), overwrite = TRUE)
 

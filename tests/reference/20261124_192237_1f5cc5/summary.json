@@ -1,0 +1,53 @@
+{
+  "id": "20261124_192237_1f5cc5",
+  "method": "M0b_tfidf_logreg",
+  "mode": "full",
+  "finished": "2026-11-24 20:29:24.198389",
+  "stages": [
+    {
+      "stage": "splits",
+      "seconds": 4.646
+    },
+    {
+      "stage": "class_text",
+      "seconds": 4.544
+    },
+    {
+      "stage": "units",
+      "seconds": 29.697
+    },
+    {
+      "stage": "fit",
+      "seconds": 3922.873
+    },
+    {
+      "stage": "predict",
+      "seconds": 3.485
+    },
+    {
+      "stage": "predict_full",
+      "seconds": 14.581
+    },
+    {
+      "stage": "evaluate",
+      "seconds": 25.758
+    }
+  ],
+  "total_seconds": 4005.584,
+  "llm": null,
+  "method.1": "M0b_tfidf_logreg",
+  "text_variant": "activity_purpose",
+  "predict_text": null,
+  "n_predictions": 100000,
+  "subsample_n": 10000,
+  "subsample_sum_weights": 99874,
+  "seen_share": 0.3971,
+  "n_valid_divisions": 83,
+  "weighted_accuracy": 0.7037,
+  "weighted_macro_f1": 0.5043,
+  "pop_share_largest": 0.2031,
+  "pop_share_predicted": "NA",
+  "hard_check_ok": null,
+  "best_cost": 30,
+  "wall_seconds": 4007.121
+}

@@ -139,3 +139,9 @@ All on Norway; dev figures unless test is said (v2 rule 5: explore on dev).
 - Instruction-book items not yet acted on: a logit or Wilson-type audit interval near accuracy 1 (F3); the prompt
   question on ancillary clauses in `doc_enrich_v0.3`'s normalised text (task 11 part D).
 - The instruction book itself: outline in `docs/instruction_book/`; the writing is a separate deliverable.
+- **M0b's platform stability (not blocking; reviewer, task 16 part B):** a dev experiment with a stricter LiblineaR
+  convergence tolerance (`epsilon`, default 0.01 for type 0) to see whether M0b becomes more stable across platforms.
+  Background: M0b was re-referenced on Linux after a container rebuild (122 of 10,000 top-1 codes and 0.0016 against
+  the Windows reference; same code, vocabulary, training set and C); its gate now holds within one platform and the
+  difference between platforms is reported (D-C1, DECISIONS task 16 part B). The experiment runs on dev only (no
+  lockbox look); a change of the default would change M0b's results and needs its own decision and re-reference.

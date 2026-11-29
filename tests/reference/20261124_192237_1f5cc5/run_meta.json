@@ -1,0 +1,9 @@
+{
+  "method": "M0b_tfidf_logreg",
+  "mode": "full",
+  "label": "activity_purpose",
+  "seed": 1,
+  "config_path": "config/norway_nace.yml",
+  "git_commit": "289eb6a1079fc5d93e1385c69b5b31b698f12067",
+  "started": "2026-11-24 19:22:37.096649"
+}
