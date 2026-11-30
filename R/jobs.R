@@ -68,9 +68,11 @@ job_new <- function() {
   file.rename(tmp, f)                                   # atomic enough: the reader never sees half a file
   invisible(f)
 }
+# a small state file read once (task 16 part C): another process may remove it between file.exists() and the read
+.read_lines <- function(f) tryCatch(readLines(f, warn = FALSE), error = function(e) character(), warning = function(w) character())
 .job_pid_read <- function(jd) {
   f <- file.path(jd, "pid"); if (!file.exists(f)) return(list(pid = NA_integer_, ctime = NA_character_))
-  ln <- readLines(f, warn = FALSE); list(pid = suppressWarnings(as.integer(ln[1])), ctime = ln[2] %||% NA_character_)
+  ln <- .read_lines(f); list(pid = suppressWarnings(as.integer(ln[1])), ctime = ln[2] %||% NA_character_)
 }
 .job_done_read <- function(jd) .status_read(file.path(jd, "done.json"))
 .job_done_write <- function(jd, state, message = NULL) {
@@ -159,7 +161,7 @@ job_queue_init <- function(root) {
 # ---- the supervisor ---------------------------------------------------------------------------------------------------
 job_supervisor_alive <- function(root) {
   f <- file.path(.sup_lock(root), "pid"); if (!file.exists(f)) return(FALSE)
-  ln <- readLines(f, warn = FALSE); .proc_alive(suppressWarnings(as.integer(ln[1])), ln[2] %||% NA_character_)
+  ln <- .read_lines(f); if (!length(ln)) return(FALSE); .proc_alive(suppressWarnings(as.integer(ln[1])), ln[2] %||% NA_character_)
 }
 .job_supervisor_claim <- function(root) {
   dir.create(.jobs_dir(root), recursive = TRUE, showWarnings = FALSE)
@@ -211,28 +213,33 @@ job_supervisor_main <- function(root, single = NULL) {
     p <- callr::r_bg(.job_child, args = list(jd = jd, root = root), supervise = TRUE, package = FALSE,
                      stdout = file.path(jd, "log.txt"), stderr = "2>&1", env = c(callr::rcmd_safe_env()))
     pid <- p$get_pid(); ct <- .proc_create_time(pid) %||% ""
-    writeLines(c(as.character(pid), ct), file.path(jd, "pid"))
+    tmp <- file.path(jd, paste0("pid.", Sys.getpid(), ".tmp")); writeLines(c(as.character(pid), ct), tmp); file.rename(tmp, file.path(jd, "pid"))   # atomic
     tryCatch(write_job_pid(root, pid, s$action %||% "job", jd), error = function(e) NULL)
     writeLines(id, file.path(.sup_lock(root), "current"))
     p$wait()
     if (!file.exists(file.path(jd, "done.json"))) {                   # killed or crashed: interrupted
       st <- .status_read(file.path(jd, "status.json"))
       for (d in as.character(st$run_dir %||% character())) if (dir.exists(d)) { f <- file.path(d, "job.pid"); if (file.exists(f)) unlink(f) } }
-    f <- .pidfile(root); if (file.exists(f) && identical(readLines(f, warn = FALSE)[5], jd)) unlink(f)
+    f <- .pidfile(root); if (file.exists(f) && identical(.read_lines(f)[5], jd)) unlink(f)
     unlink(file.path(.sup_lock(root), "current"))
   }
   invisible(TRUE)
 }
 # the child: run the spec, keep the result, write done.json (a crash or a kill leaves no done.json)
 .job_child <- function(jd, root) {
+  # done.json is written atomically (task 16 part C): a reader that met a half-written one read no state and took a
+  # finished job for an interrupted one (the back-to-back test under load). Self-contained: this function runs in the
+  # callr child, where the engine's helpers are not defined.
+  done <- function(x) { tmp <- file.path(jd, paste0("done.json.", Sys.getpid(), ".tmp"))
+    jsonlite::write_json(x, tmp, auto_unbox = TRUE); file.rename(tmp, file.path(jd, "done.json")) }
   Sys.setenv(WB_JOB_STATUS = file.path(jd, "status.json"), WB_JOB_ROOT = root)
   spec <- readRDS(file.path(jd, "spec.rds"))
   res <- tryCatch(do.call(spec$fn, spec$args), error = function(e) e)
   if (inherits(res, "error")) { msg <- conditionMessage(res); cat("*** job failed:", msg, "\n")
-    jsonlite::write_json(list(state = "failed", message = msg, ended = format(Sys.time(), "%Y-%m-%d %H:%M:%S")), file.path(jd, "done.json"), auto_unbox = TRUE)
+    done(list(state = "failed", message = msg, ended = format(Sys.time(), "%Y-%m-%d %H:%M:%S")))
     return(invisible(NULL)) }
   tryCatch(saveRDS(res, file.path(jd, "result.rds")), error = function(e) cat("note: the result could not be stored:", conditionMessage(e), "\n"))
-  jsonlite::write_json(list(state = "finished", ended = format(Sys.time(), "%Y-%m-%d %H:%M:%S")), file.path(jd, "done.json"), auto_unbox = TRUE)
+  done(list(state = "finished", ended = format(Sys.time(), "%Y-%m-%d %H:%M:%S")))
   invisible(NULL)
 }
 
@@ -272,7 +279,8 @@ job_run <- function(job, root, action, fn, args = list(), owner = action, env = 
   if (!job_supervisor_alive(root)) return(FALSE)
   if (nrow(job_queue(root)) > 0L) return(TRUE)
   f <- file.path(.sup_lock(root), "current"); if (!file.exists(f)) return(FALSE)
-  jd <- file.path(.jobs_dir(root), readLines(f, warn = FALSE)[1])          # the current job counts while its process runs
+  cur <- .read_lines(f)[1]; if (is.na(cur)) return(FALSE)                     # removed meanwhile: that job has ended
+  jd <- file.path(.jobs_dir(root), cur)                                        # the current job counts while its process runs
   if (file.exists(file.path(jd, "done.json"))) return(FALSE)
   pp <- .job_pid_read(jd); is.na(pp$pid) || .proc_alive(pp$pid, pp$ctime)
 }
@@ -294,7 +302,14 @@ job_busy <- function(job) {
   if (is.null(job$id) || !identical(job$state, "running")) return(FALSE)
   if (file.exists(file.path(job$job_dir, "done.json"))) return(FALSE)
   pp <- .job_pid_read(job$job_dir)
-  if (!is.na(pp$pid)) return(.proc_alive(pp$pid, pp$ctime))
+  if (!is.na(pp$pid)) {
+    if (.proc_alive(pp$pid, pp$ctime)) return(TRUE)
+    # the process is gone (task 16 part C): it may have written done.json between the check above and now; and while the
+    # supervisor still holds this job as its current one it has not yet seen the end -- not interrupted until it has
+    if (file.exists(file.path(job$job_dir, "done.json"))) return(FALSE)
+    f <- file.path(.sup_lock(job$root), "current")
+    cur <- .read_lines(f)[1]
+    return(identical(cur, job$id) && job_supervisor_alive(job$root)) }
   job$id %in% job_queue(job$root)$id || job_supervisor_alive(job$root)  # not started yet: waiting in the queue, or being started
 }
 
@@ -334,7 +349,7 @@ job_poll <- function(job, root = NULL) {
 # attach the job object to the job the supervisor runs now (after a restart, or the next job of the queue)
 job_attach <- function(job, root) {
   f <- file.path(.sup_lock(root), "current"); if (!file.exists(f) || !job_supervisor_alive(root)) return(invisible(FALSE))
-  id <- readLines(f, warn = FALSE)[1]; if (is.na(id) || identical(id, job$id)) return(invisible(FALSE))
+  id <- .read_lines(f)[1]; if (is.na(id) || identical(id, job$id)) return(invisible(FALSE))
   jd <- file.path(.jobs_dir(root), id); if (file.exists(file.path(jd, "done.json"))) return(invisible(FALSE))
   .job_bind(job, root, id); job$tick <- (job$tick %||% 0L) + 1L; invisible(TRUE)
 }
@@ -396,7 +411,7 @@ job_cancel <- function(job, root = NULL) {
   for (d in .job_run_dirs(job)) { f <- file.path(d, "job.pid"); if (file.exists(f)) unlink(f) }
   if (is.null(root) && !is.null(job$job_dir)) root <- dirname(dirname(dirname(job$job_dir)))
   f <- if (!is.null(root)) .pidfile(root) else NULL
-  if (!is.null(f) && file.exists(f) && identical(readLines(f, warn = FALSE)[5], job$job_dir)) unlink(f)
+  if (!is.null(f) && file.exists(f) && identical(.read_lines(f)[5], job$job_dir)) unlink(f)
 }
 
 # ---- interrupted jobs: shown at once, resumed only on request (reviewer, task 16) ------------------------------------
