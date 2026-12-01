@@ -145,3 +145,7 @@ All on Norway; dev figures unless test is said (v2 rule 5: explore on dev).
   the Windows reference; same code, vocabulary, training set and C); its gate now holds within one platform and the
   difference between platforms is reported (D-C1, DECISIONS task 16 part B). The experiment runs on dev only (no
   lockbox look); a change of the default would change M0b's results and needs its own decision and re-reference.
+  **Held open until the reference machine takes part** (reviewer, task 16 close): platform stability can only be
+  measured with two platforms on the same setting, so the experiment runs the same `epsilon` values on dev both in a
+  Linux container and on the Windows reference machine and compares the two; a run on one platform alone says nothing
+  about it.
