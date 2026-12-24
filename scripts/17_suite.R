@@ -10,7 +10,9 @@ f <- list.files(file.path("tests", "testthat"), pattern = "^test-.*\\.R$"); only
 if (nzchar(only)) f <- f[sub("^test-(.*)\\.R$", "\\1", f) %in% strsplit(only, ",")[[1]]]
 if (!length(f)) stop("no test files (start in the project folder)", call. = FALSE)
 dir.create(out, recursive = TRUE, showWarnings = FALSE); f <- f[order(-file.size(file.path("tests", "testthat", f)))]
-one <- function(file) { r <- as.data.frame(testthat::test_file(file.path("tests", "testthat", file), reporter = "check", stop_on_failure = FALSE))
+# the engine is loaded first: a few older files count on an earlier file of test_dir() having loaded it
+one <- function(file) { source(file.path("R", "load_engine.R")); suppressWarnings(load_engine(getwd()))
+  r <- as.data.frame(testthat::test_file(file.path("tests", "testthat", file), reporter = "summary", stop_on_failure = FALSE))
   c(expectations = sum(r$nb), failed = sum(r$failed), errors = sum(r$error), skipped = sum(r$skipped), warnings = sum(r$warning)) }
 run <- list(); res <- list(); t0 <- Sys.time(); el <- function(t) as.numeric(difftime(Sys.time(), t, units = "secs"))
 while (length(f) || length(run)) {

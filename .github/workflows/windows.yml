@@ -99,6 +99,36 @@ jobs:
       - name: git status after the run
         if: ${{ !cancelled() }}
         run: git status --short | Tee-Object logs/git_status.txt
+      - name: Key log lines as annotations (readable through the API without the artefact)
+        if: ${{ !cancelled() }}
+        run: |
+          function Note($title, $text) {
+            $text = ($text -join "`n") -replace "\x1b\[[0-9;?]*[A-Za-z]", "" -replace "[\x00-\x08\x0b-\x1f]", ""
+            if ($text.Length -gt 3800) { $text = $text.Substring($text.Length - 3800) }
+            if ($text) { "::notice title=$title::" + $text.Replace("%", "%25").Replace("`r", "%0D").Replace("`n", "%0A") }
+          }
+          function Lines($f) { if (Test-Path $f) { Get-Content $f } }
+          Note "restore time" (Lines logs/restore_time.txt)
+          Note "restore: built from source or failed" (Lines logs/restore.log | Select-String "from source|failed|cannot|Traceback" | ForEach-Object { ($_.Line -replace "\s+", " ") } | Select-Object -Unique)
+          if (Test-Path logs/restore.log) { Note "restore: last lines" (Lines logs/restore.log | Select-Object -Last 45) }
+          Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
+          Note "design" (Lines logs/design.log | Select-Object -Last 14)
+          foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
+          Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|[1-9][0-9]* failed|[1-9][0-9]* errors" | ForEach-Object { $_.Line })
+      - name: Failing tests and git status as annotations
+        if: ${{ !cancelled() }}
+        run: |
+          function Note($title, $text) {
+            $text = ($text -join "`n") -replace "\x1b\[[0-9;?]*[A-Za-z]", "" -replace "[\x00-\x08\x0b-\x1f]", ""
+            if ($text.Length -gt 3800) { $text = $text.Substring(0, 3800) }
+            if ($text) { "::notice title=$title::" + $text.Replace("%", "%25").Replace("`n", "%0A") }
+          }
+          if (Test-Path logs/git_status.txt) { Note "git status" (Get-Content logs/git_status.txt) }
+          if (Test-Path logs/suite/summary.csv) {
+            $bad = Import-Csv logs/suite/summary.csv | Where-Object { $_.state -ne "done" -or [int]$_.failed -gt 0 -or [int]$_.errors -gt 0 }
+            $all = foreach ($b in $bad) { "== $($b.file)"; Get-Content "logs/suite/$($b.file).log" | Select-String "^-- |^── |Error|Failure|^x\[|^y\[" -Context 0, 3 | ForEach-Object { $_.Line; $_.Context.PostContext } }
+            $txt = ($all -join "`n"); for ($i = 0; $i -lt 8 -and $i * 3800 -lt $txt.Length; $i++) { Note "failing tests $($i + 1)" $txt.Substring($i * 3800, [Math]::Min(3800, $txt.Length - $i * 3800)) }
+          }
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
