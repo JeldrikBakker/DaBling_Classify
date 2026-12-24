@@ -1,0 +1,108 @@
+# Task 17 part A: the workbench on Windows. Started by hand only (Actions > windows > Run workflow). No secrets, 0 LLM
+# calls (OPENAI_API_KEY is empty), no promotion, no gate run on the test set. Steps after the restore run even when an
+# earlier one failed, so that one run shows everything; a failed step still makes the run red. Logs: the artefact.
+name: windows
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Packages from: cran (plain renv::restore) or snapshot (Posit Package Manager, dated: more binaries)"
+        type: choice
+        options: [cran, snapshot]
+        default: cran
+      quarto:
+        description: "Quarto version"
+        default: "1.8.27"
+      suite:
+        description: "Run the offline suite"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}-${{ inputs.repos }}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      OPENAI_API_KEY: ""
+      RENV_CONFIG_CACHE_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.5.3"
+          use-public-rspm: false
+      - name: Quarto
+        run: |
+          $v = "${{ inputs.quarto }}"
+          Invoke-WebRequest "https://github.com/quarto-dev/quarto-cli/releases/download/v$v/quarto-$v-win.zip" -OutFile "$env:RUNNER_TEMP\quarto.zip"
+          Expand-Archive "$env:RUNNER_TEMP\quarto.zip" "$env:RUNNER_TEMP\quarto"
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\quarto" -Recurse -Filter quarto.exe | Select-Object -First 1
+          $exe.DirectoryName | Out-File $env:GITHUB_PATH -Append
+          New-Item -ItemType Directory -Force logs | Out-Null
+      - uses: actions/cache/restore@v6
+        id: lib
+        with:
+          path: renv/library
+          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock') }}
+      - name: Restore (empty library)
+        id: restore
+        if: steps.lib.outputs.cache-hit != 'true'
+        run: |
+          if ("${{ inputs.repos }}" -eq "snapshot") { $env:RENV_CONFIG_REPOS_OVERRIDE = "https://packagemanager.posit.co/cran/2026-10-01" }
+          $t = Get-Date
+          Rscript -e "renv::restore(prompt = FALSE)" 2>&1 | Tee-Object logs/restore.log
+          $code = $LASTEXITCODE
+          "restore: $([math]::Round(((Get-Date) - $t).TotalMinutes, 1)) min, exit $code" | Tee-Object logs/restore_time.txt
+          exit $code
+      - uses: actions/cache/save@v6
+        if: steps.restore.outcome == 'success'
+        with:
+          path: renv/library
+          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock') }}
+      - name: The machine as the workbench sees it
+        run: |
+          Rscript -e "source('R/load_engine.R'); load_engine('.'); str(environment_fingerprint()); str(design_hardware()); print(.plugin_python_path('.')); print(Sys.which(c('python3', 'python', 'quarto'))); print(tempdir()); print(c(getwd(), normalizePath('.'))); d <- jsonlite::read_json('renv.lock')[['Packages']]; w <- vapply(names(d), function(p) tryCatch(as.character(packageVersion(p)), error = function(e) 'missing'), ''); l <- vapply(d, function(x) as.character(package_version(x[['Version']])), ''); print(data.frame(lock = l, installed = w)[l != w, ])" 2>&1 | Tee-Object logs/machine.log
+          exit $LASTEXITCODE
+      - name: ESCO units and a design run (0 LLM calls)
+        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        run: |
+          Rscript scripts/01b_units.R --config config/esco_isco.yml 2>&1 | Tee-Object logs/units.log
+          Rscript scripts/13c_design_run.R --config config/esco_isco.yml --design experiments/esco_isco/multi_check_v1.yml 2>&1 | Tee-Object logs/design.log
+          exit $LASTEXITCODE
+      - name: The report in three formats, one by one
+        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        run: |
+          $bad = 0
+          foreach ($f in "html", "pdf", "docx") {
+            Rscript scripts/14c_report.R --config config/esco_isco.yml --design multi_check_v1 --formats $f --verbose 2>&1 | Tee-Object "logs/report_$f.log"
+            if ($LASTEXITCODE -ne 0) { $bad++; "report ${f}: FAILED" } else { "report ${f}: ok" }
+          }
+          Get-ChildItem reports/out -ErrorAction SilentlyContinue
+          exit $bad
+      - name: Playwright for the browser test
+        if: ${{ !cancelled() && inputs.suite }}
+        run: |
+          npm install -g playwright
+          npx --yes playwright install chromium
+          "NODE_PATH=$(npm root -g)" | Out-File $env:GITHUB_ENV -Append
+      - name: Offline suite
+        if: ${{ !cancelled() && inputs.suite && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        run: |
+          Rscript scripts/17_suite.R --jobs 3 --out logs/suite 2>&1 | Tee-Object logs/suite.log
+          exit $LASTEXITCODE
+      - name: git status after the run
+        if: ${{ !cancelled() }}
+        run: git status --short | Tee-Object logs/git_status.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-logs
+          path: |
+            logs
+            reports/out
