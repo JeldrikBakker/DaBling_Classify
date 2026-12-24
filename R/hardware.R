@@ -6,6 +6,30 @@
 suppressMessages({library(jsonlite)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
+# The CPU model and the RAM of this machine, on every platform (task 17 part A): the one place that asks for them
+# (environment.json of a run, the hardware block of a design run and of the report). Linux reads /proc, Windows asks
+# PowerShell (CIM), other systems ask sysctl. A field that the platform does not give is NA; never a warning.
+# win, cpuinfo, meminfo and ask are arguments for the tests.
+machine_info <- function(win = identical(.Platform$OS.type, "windows"), cpuinfo = "/proc/cpuinfo", meminfo = "/proc/meminfo", ask = .machine_ask) {
+  num <- function(x) { v <- suppressWarnings(as.numeric(gsub("[^0-9]", "", x))); if (length(v) == 1L && !is.na(v)) v else NA_real_ }
+  ln <- function(f, key) { l <- if (file.exists(f)) tryCatch(readLines(f, warn = FALSE), error = function(e) character()) else character(); grep(paste0("^", key), l, value = TRUE)[1] }
+  if (win) {
+    cim <- function(cls, prop) ask("powershell", c("-NoProfile", "-Command", sprintf("(Get-CimInstance %s).%s", cls, prop)))
+    cpu <- cim("Win32_Processor", "Name"); if (is.na(cpu)) cpu <- Sys.getenv("PROCESSOR_IDENTIFIER", NA_character_)
+    return(list(cpu = cpu, ram_gb = round(num(cim("Win32_ComputerSystem", "TotalPhysicalMemory")) / 1024^3, 1)))
+  }
+  cpu <- trimws(sub("^[^:]*:", "", ln(cpuinfo, "model name"))); if (is.na(cpu) || !nzchar(cpu)) cpu <- ask("sysctl", c("-n", "machdep.cpu.brand_string"))
+  ram <- num(ln(meminfo, "MemTotal")) / 1024^2; if (is.na(ram)) ram <- num(ask("sysctl", c("-n", "hw.memsize"))) / 1024^3
+  list(cpu = cpu, ram_gb = round(ram, 1))
+}
+# the first line of a command's output; NA when the command is missing, fails or says nothing (its error text is dropped)
+.machine_ask <- function(cmd, args) {
+  if (!nzchar(Sys.which(cmd))) return(NA_character_)
+  o <- tryCatch(suppressWarnings(system2(cmd, args, stdout = TRUE, stderr = FALSE)), error = function(e) character())
+  if (!is.null(attr(o, "status"))) return(NA_character_)
+  o <- trimws(o[nzchar(trimws(o))]); if (length(o)) o[1] else NA_character_
+}
+
 # Parse a value out of `ollama show <model>` (indented "key   value" lines). Robust to Ollama
 # being down (returns NA fields).
 ollama_model_info <- function(model = "qwen3:14b", api_base = "http://localhost:11434") {

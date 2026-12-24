@@ -264,7 +264,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       base <- sprintf("%s_%s_%s", c$project$name %||% "project", s$design_key, basename(s$latest_run))
       rep <- Sys.glob(file.path(root, "reports", "out", paste0(base, ".*"))); ex <- Sys.glob(file.path(root, "reports", "out", "openml", paste0(base, "_row*.json")))
       bd <- file.path(root, "reports", "out", "bundles", base); if (!length(rep) && !length(ex) && !dir.exists(bd)) return(NULL)
-      shiny::tags$ul(class = "small", lapply(c(rep, ex, if (dir.exists(bd)) bd), function(f) shiny::tags$li(sub(paste0(root, "/"), "", f, fixed = TRUE)))) })
+      shiny::tags$ul(class = "small", lapply(c(rep, ex, if (dir.exists(bd)) bd), function(f) shiny::tags$li(proj_rel(root, f)))) })
     multi <- shiny::reactive({ s <- sel(); c <- cfg(); if (is.null(s) || is.null(c)) return(NULL)
       cf <- setdiff(list.files(file.path(root, "config"), pattern = "\\.yml$", full.names = TRUE), file.path(root, "config", c("schema.yml", "example.yml")))
       cfgs <- Filter(Negate(is.null), lapply(cf, function(p) tryCatch(suppressWarnings(load_config(path = p, root = root)), error = function(e) NULL)))

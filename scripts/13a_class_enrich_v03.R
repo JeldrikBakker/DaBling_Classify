@@ -61,7 +61,7 @@ if (provider != "ollama" && !isTRUE(llm_key_status(pc)$found)) stop("no API key 
 r <- class_enrich_v3_run(cfg, root, pl, max_calls, pc, log_file = file.path(od, "calls.jsonl")); k <- r$cost   # written per call, also if stopped
 f <- file.path(root, "data", "processed", proj, paste0(prompt_id, ".parquet")); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
 arrow::write_parquet(r$result, f)
-k$output <- sub(paste0("^", root, "/"), "", f); k$output_sha256 <- digest::digest(file = f, algo = "sha256")
+k$output <- proj_rel(root, f); k$output_sha256 <- digest::digest(file = f, algo = "sha256")
 jsonlite::write_json(k, file.path(od, "cost.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
 arrow::write_parquet(r$per_call, file.path(od, "per_call.parquet")); if (nrow(r$invalid)) data.table::fwrite(r$invalid, file.path(od, "invalid.csv"))
 if (!is.na(k$aborted)) cat(sprintf("ABORTED after %d call(s): %s; %d codes not called\n", k$calls, k$aborted, k$not_called_aborted))

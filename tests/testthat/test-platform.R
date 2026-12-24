@@ -1,0 +1,59 @@
+# Task 17 part A -- what the first Windows test found: the lockfile, the machine's CPU and RAM, the plugins' Python, paths
+# relative to the project root. The Windows branches are tested here with their inputs replaced; the real thing runs in
+# .github/workflows/windows.yml. Offline.
+suppressMessages({library(testthat); library(data.table)})
+root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
+if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
+source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
+
+test_that("renv.lock: png in the repository's spelling; no package tied to a repository of one platform", {
+  p <- jsonlite::read_json(file.path(root, "renv.lock"))$Packages
+  expect_identical(p$png$Version, "0.1-9")
+  rep <- vapply(p, function(x) x$Repository %||% "", "")
+  expect_identical(names(rep)[grepl("__linux__", rep, fixed = TRUE)], character())
+})
+
+test_that("machine_info: one function for environment.json and the hardware block; no /proc read and no warning where there is none", {
+  m <- expect_silent(machine_info())
+  expect_identical(environment_fingerprint()[c("cpu_model", "ram_gb")], list(cpu_model = m$cpu, ram_gb = m$ram_gb))
+  h <- expect_silent(design_hardware()); expect_identical(h[c("cpu", "ram_gb")], m)
+  # Linux: the text of /proc, as before
+  ci <- tempfile(); mi <- tempfile(); writeLines(c("processor\t: 0", "model name\t: Test CPU @ 2.10GHz", "processor\t: 1", "model name\t: Test CPU @ 2.10GHz"), ci); writeLines("MemTotal:       16384000 kB", mi)
+  expect_identical(machine_info(win = FALSE, ci, mi), list(cpu = "Test CPU @ 2.10GHz", ram_gb = 15.6))
+  # Windows: PowerShell is asked; the files of /proc are not
+  asked <- character(); ask <- function(cmd, args) { asked <<- c(asked, cmd); if (grepl("TotalPhysicalMemory", args[3])) "68643450880" else "AMD Ryzen 9" }
+  expect_silent(w <- machine_info(win = TRUE, "/no/cpuinfo", "/no/meminfo", ask)); expect_identical(w, list(cpu = "AMD Ryzen 9", ram_gb = 63.9)); expect_identical(unique(asked), "powershell")
+  # nothing answers: NA, no warning
+  none <- function(cmd, args) NA_character_
+  expect_silent(n <- machine_info(win = FALSE, "/no/cpuinfo", "/no/meminfo", none)); expect_true(is.na(n$cpu) && is.na(n$ram_gb))
+})
+
+test_that("the plugins' Python: .venv on both platforms; the Microsoft Store stub is no Python", {
+  r <- tempfile("proj"); none <- function(n) c(x = "")
+  mk <- function(...) { f <- file.path(r, ".venv", ...); dir.create(dirname(f), recursive = TRUE); file.create(f); f }
+  expect_true(is.na(.plugin_python_path(r, none)))
+  b <- mk("bin", "python"); expect_identical(.plugin_python_path(r, none), b); unlink(file.path(r, ".venv"), recursive = TRUE)
+  s <- mk("Scripts", "python.exe"); expect_identical(.plugin_python_path(r, none), s); unlink(file.path(r, ".venv"), recursive = TRUE)
+  stub <- function(n) c(x = paste0("C:\\Users\\Someone\\AppData\\Local\\Microsoft\\WindowsApps\\", n, ".exe"))
+  expect_true(is.na(.plugin_python_path(r, stub, function(p) "Python was not found; run without arguments to install from the Microsoft Store", win = TRUE)))
+  expect_match(.plugin_python_path(r, stub, function(p) "Python 3.12.4", win = TRUE), "python3.exe", fixed = TRUE)          # a real Python from the Store
+  real <- tempfile(); file.create(real)                                                        # python3 is the stub, python a real one
+  expect_identical(.plugin_python_path(r, function(n) if (n == "python3") stub(n) else c(x = real), function(p) "", win = TRUE), real)
+  if (requireNamespace("reticulate", quietly = TRUE)) {
+    keep <- .plugin_python_path; assign(".plugin_python_path", function(root) NA_character_, envir = globalenv()); on.exit(assign(".plugin_python_path", keep, envir = globalenv()))
+    expect_silent(x <- .plugin_python(r)); expect_false(x$ok); expect_match(x$reason, "no Python found") }
+})
+
+test_that("proj_rel: relative to the root on both platforms, never a regular expression", {
+  expect_identical(proj_rel("/a/b.c+(1)", c("/a/b.c+(1)/runs/x", "/a/bXc/runs/x"), win = FALSE), c("runs/x", "/a/bXc/runs/x"))
+  expect_identical(proj_rel("C:\\Users\\Some.One\\proj", c("C:\\Users\\Some.One\\proj\\data\\e.json", "C:/Users/Some.One/proj/data/e.json", "c:/users/some.one/PROJ/data/E.json", "D:\\x\\e.json"), win = TRUE),
+                   c("data/e.json", "data/e.json", "data/E.json", "D:\\x\\e.json"))
+  p <- fixture_project(); expect_identical(proj_rel(p$root, human_edits_path(p$cfg, p$root)), sub(paste0(p$root, "/"), "", human_edits_path(p$cfg, p$root), fixed = TRUE))
+})
+
+test_that("no regular expression is built from a folder path in R/, scripts/, reports/ and app.R", {
+  f <- c(list.files(file.path(root, c("R", "scripts", "reports")), pattern = "\\.(R|qmd)$", full.names = TRUE), file.path(root, "app.R"))
+  bad <- unlist(lapply(f, function(x) { l <- readLines(x, warn = FALSE); k <- grepl("(sub|gsub|grepl|grep|regexpr|strsplit)\\((paste0|sprintf|file\\.path)\\([^)]*(root|getwd|normalizePath|tempdir|dirname)\\b", l) & !grepl("fixed = TRUE", l, fixed = TRUE)
+    if (any(k)) sprintf("%s:%d", basename(x), which(k)) }))
+  expect_identical(bad, NULL)
+})

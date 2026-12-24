@@ -203,9 +203,11 @@ export_production_job <- function(root, run_dir, cfg_path = NULL, cfg = NULL, en
 # ---- the clean session (reviewer decision 5): a temporary library with only the export's packages (renv.lock), linked from
 # this session's library; Rscript --vanilla; nothing but the export is sourced. Returns the predictions, the declaration
 # check's report (functions called but defined nowhere) and the prediction time.
+# a link to a package folder: a symbolic link, on Windows a junction (a symbolic link needs administrator rights there)
+.dir_link <- function(from, to) if (identical(.Platform$OS.type, "windows")) get("Sys.junction", baseenv())(from, to) else file.symlink(from, to)
 export_run_clean <- function(out, texts, covariates = NULL, ids = NULL, top_k = 10L) {
   pk <- names(jsonlite::read_json(file.path(out, "renv.lock"))$Packages); lib <- tempfile("exportlib"); dir.create(lib)
-  for (p in pk) { src <- find.package(p, quiet = TRUE); if (length(src)) file.symlink(src[1], file.path(lib, p)) }
+  for (p in pk) { src <- find.package(p, quiet = TRUE); if (length(src)) .dir_link(src[1], file.path(lib, p)) }
   inp <- tempfile(fileext = ".rds"); saveRDS(list(texts = texts, covariates = covariates, ids = ids, top_k = top_k), inp); res <- tempfile(fileext = ".rds")
   chk <- paste(deparse(export_check_globals), collapse = "\n"); scr <- tempfile(fileext = ".R")
   writeLines(c(sprintf("EXPORT_NSE_OK <- %s", paste(deparse(EXPORT_NSE_OK), collapse = "")), sprintf("export_check_globals <- %s", chk),
@@ -218,8 +220,11 @@ export_run_clean <- function(out, texts, covariates = NULL, ids = NULL, top_k = 
                "if (exists('.design_steps')) for (s in ls(.design_steps)) { nm <- paste0('.export_step_', s); assign(nm, get(s, envir = .design_steps), envir = globalenv()); roots <- c(roots, nm) }",
                "miss <- export_check_globals(roots)",
                sprintf("saveRDS(list(pred = p, missing = miss, seconds = sec, libpaths = .libPaths(), loaded = loadedNamespaces()), %s)", deparse(res))), scr)
-  env <- c(paste0("R_LIBS=", lib), "R_LIBS_USER=", "R_LIBS_SITE=", "RENV_ACTIVATE_PROJECT=FALSE")
-  log <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", scr), stdout = TRUE, stderr = TRUE, env = env)
+  # processx, not system2(env =): on Windows system2 puts the variables on the command line, where Rscript takes them for a
+  # file name. An empty variable is an unset one on Windows, so the user / site libraries are switched off with "NULL" there
+  none <- if (identical(.Platform$OS.type, "windows")) "NULL" else ""
+  log <- strsplit(processx::run(file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript"), c("--vanilla", scr), error_on_status = FALSE, stderr_to_stdout = TRUE,
+                                env = c("current", R_LIBS = lib, R_LIBS_USER = none, R_LIBS_SITE = none, RENV_ACTIVATE_PROJECT = "FALSE"))$stdout, "\r?\n")[[1]]
   if (!file.exists(res)) stop("EXPORT CHECK: the clean session failed:\n", paste(utils::tail(log, 25), collapse = "\n"), call. = FALSE)
   c(readRDS(res), list(library = lib, log = log))
 }

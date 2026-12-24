@@ -92,7 +92,7 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
                  constraints = list(llm_calls = as.numeric(input$llm_calls %||% 0), llm_tokens = as.numeric(input$llm_tokens %||% 0))) }
     shiny::observeEvent(input$save_preset, tryCatch({ c <- cfg(); d <- make(); f <- design_save(d, c, root, preset = TRUE)
       st$tick <- st$tick + 1L; shiny::updateSelectInput(session, "preset", choices = design_preset_choices(c, root, L()), selected = d$name)
-      shiny::showNotification(i18n("design.saved_preset", d$name, sub(paste0(root, "/"), "", f, fixed = TRUE), lang = L()), type = "message") }, error = fail))
+      shiny::showNotification(i18n("design.saved_preset", d$name, proj_rel(root, f), lang = L()), type = "message") }, error = fail))
 
     # ---- live parsing -----------------------------------------------------------------------------------------------------
     parsed <- shiny::reactive(design_parse(text(), policy()))

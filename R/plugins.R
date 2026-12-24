@@ -24,10 +24,21 @@ PLUGIN_VALIDATION_VERSION <- 2L          # bumped when the checks change (2: the
 PLUGIN_FIELDS <- c("id", "label", "needs_labels", "declares", "fit", "predict")
 .plugin_state <- new.env(parent = emptyenv())
 
+# The Python of the plugins: the project's .venv (Scripts/python.exe on Windows, bin/python elsewhere), else one on the
+# PATH. Windows puts "app execution aliases" in the PATH (...\Microsoft\WindowsApps\python3.exe): without a Python from
+# the Store they are a stub that only points to the Store, so one in WindowsApps counts only if it answers --version.
+.plugin_python_path <- function(root, which = Sys.which, version = .plugin_python_version, win = identical(.Platform$OS.type, "windows")) {
+  v <- file.path(root, ".venv", c("Scripts/python.exe", "bin/python")); v <- v[file.exists(v)]; if (length(v)) return(v[1])
+  for (n in c("python3", if (win) "python")) { p <- unname(which(n)); if (!nzchar(p)) next
+    if (grepl("[\\\\/]WindowsApps[\\\\/]", p, ignore.case = TRUE)) { if (grepl("^Python [0-9]", version(p))) return(p) } else if (file.exists(p)) return(p) }
+  NA_character_
+}
+.plugin_python_version <- function(p) { o <- tryCatch(suppressWarnings(system2(p, "--version", stdout = TRUE, stderr = TRUE)), error = function(e) character()); if (length(o)) o[1] else "" }
+
 .plugin_python <- function(root) {
   if (!requireNamespace("reticulate", quietly = TRUE)) return(list(ok = FALSE, reason = "the R package reticulate is not installed"))
-  py <- file.path(root, ".venv", "bin", "python"); if (!file.exists(py)) py <- Sys.which("python3")
-  if (!nzchar(py) || !file.exists(py)) return(list(ok = FALSE, reason = "no Python found (make one with `uv venv .venv` in the project folder)"))
+  py <- .plugin_python_path(root)
+  if (is.na(py)) return(list(ok = FALSE, reason = "no Python found (make one with `uv venv .venv` in the project folder)"))
   ok <- tryCatch({ reticulate::use_python(py, required = TRUE); reticulate::py_available(initialize = TRUE) }, error = function(e) FALSE)
   if (!isTRUE(ok)) return(list(ok = FALSE, reason = sprintf("Python at %s could not be started through reticulate", py)))
   list(ok = TRUE, python = py, version = tryCatch(as.character(reticulate::py_config()$version), error = function(e) NA_character_))

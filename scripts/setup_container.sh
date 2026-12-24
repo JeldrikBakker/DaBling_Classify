@@ -36,8 +36,7 @@ fi
 cd "$REPO"
 export LC_ALL=C.UTF-8 RENV_CONFIG_PPM_ENABLED=TRUE
 export RENV_CONFIG_REPOS_OVERRIDE="https://packagemanager.posit.co/cran/__linux__/noble/latest"
-# png: the lockfile spells its version 0.1.9, the repository 0.1-9 (the same version), so it is installed on its own
-Rscript -e 'if (!requireNamespace("png", quietly = TRUE)) renv::install("png@0.1-9", prompt = FALSE); renv::restore(prompt = FALSE, exclude = "png")'
+Rscript -e 'renv::restore(prompt = FALSE)'
 Rscript --vanilla scripts/00_fetch_data.R
 for c in norway_nace esco_isco; do
   [ -f "data/processed/$c/units/manifest.json" ] || Rscript scripts/01b_units.R --config "config/$c.yml"

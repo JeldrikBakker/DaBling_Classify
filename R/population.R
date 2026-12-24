@@ -31,7 +31,7 @@ population_dir <- function(cfg, root) file.path(root, "runs", "population", cfg$
 population_fit_root <- function(cfg, root) file.path(root, "runs", "population_fit", cfg$project$name %||% "project")
 is_population_run <- function(run_dir) file.exists(file.path(run_dir, "population.json"))
 .pop_id <- function() paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_", substr(digest::digest(stats::runif(1)), 1, 6))
-.pop_rel <- function(root, d) { r <- paste0(normalizePath(root), "/"); x <- normalizePath(d); if (startsWith(x, r)) substring(x, nchar(r) + 1L) else x }
+.pop_rel <- function(root, d) proj_rel(root, normalizePath(d))
 
 # ---- a dev row fitted for scoring (research policy only) -----------------------------------------------------------------------
 population_fit_dev <- function(cfg, root, design, row, by = "user") {

@@ -266,6 +266,18 @@ proj_text_locale <- function(cfg) {
 # root (the engine convention). Relative paths behave exactly as before (file.path(root, p)).
 proj_path <- function(root, p) if (grepl("^([A-Za-z]:[\\\\/]|[\\\\/])", p)) p else file.path(root, p)
 
+# a path inside the project as shown and stored: relative to the root, with forward slashes; a path outside it unchanged.
+# Never a regular expression built from the root: a Windows root holds backslashes (task 17 part A). On Windows the root
+# and the path may differ in slashes and in case.
+proj_rel <- function(root, p, win = identical(.Platform$OS.type, "windows")) {
+  sl <- function(x) if (win) gsub("\\", "/", x, fixed = TRUE) else x
+  ci <- function(x) if (win) tolower(x) else x
+  g <- sl(p); hit <- rep(FALSE, length(p)); out <- p
+  for (r in unique(c(sl(root), sl(normalizePath(root, mustWork = FALSE))))) { r <- paste0(sub("/+$", "", r), "/")
+    k <- !hit & startsWith(ci(g), ci(r)); out[k] <- substring(g[k], nchar(r) + 1L); hit <- hit | k }
+  out
+}
+
 .proj_read_table <- function(path) {
   if (!file.exists(path)) stop("project file not found: ", path)
   if (grepl("\\.parquet$", path, ignore.case = TRUE)) as.data.frame(arrow::read_parquet(path))

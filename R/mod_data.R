@@ -152,7 +152,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
       if (!is.null(up)) { d <- file.path(root, "data", "uploads", .data_config_name(cfg() %||% list(.root = root)))
         dir.create(d, recursive = TRUE, showWarnings = FALSE); dest <- file.path(d, up$name)
         file.copy(up$datapath, dest, overwrite = TRUE)
-        return(if (startsWith(dest, paste0(root, "/"))) substring(dest, nchar(root) + 2L) else dest) }
+        return(proj_rel(root, dest)) }
       p <- trimws(input$f_path %||% ""); if (nzchar(p)) p else NULL })
     output$f_opts <- shiny::renderUI({ p <- f_source(); l <- L(); if (is.null(p)) return(NULL)
       kind <- tryCatch(src_kind_from_path(p), error = function(e) e)

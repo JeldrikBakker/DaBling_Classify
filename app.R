@@ -83,7 +83,7 @@ server <- function(input, output, session) {
   output$wb_navbar <- shiny::renderUI({
     on_setup <- identical(nav$screen, "data") && identical(cur_sub(), "setup")
     nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))
-      i18n("data.saved_as", sub(paste0(root, "/"), "", active_cfg()$.path, fixed = TRUE), lang = lang())
+      i18n("data.saved_as", proj_rel(root, active_cfg()$.path), lang = lang())
       else if (on_setup) i18n("setup.next_note", lang = lang())
       else if (identical(nav$screen, "design")) i18n("design.policy_note", active_cfg()$policy$information %||% "research", lang = lang()) else ""
     # Next on Setup locks the setup first (the module navigates on success)

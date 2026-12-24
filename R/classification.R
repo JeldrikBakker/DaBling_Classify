@@ -234,7 +234,7 @@ description_add <- function(cfg, path, kind, root = cfg$.root, skel = skeleton_b
   entry <- list(path = path, kind = kind, sha256 = sha, added = format(Sys.Date()),
                 coverage = list(covered = cov$covered, total = cov$total,
                                 best_level = if (nrow(best)) list(name = best$name, covered = best$covered, total = best$total) else NULL),
-                passages = if (startsWith(out, paste0(root, "/"))) substring(out, nchar(root) + 2L) else out)
+                passages = proj_rel(root, out))
   cfg$classification$descriptions <- c(Filter(function(d) !identical(d$sha256, sha), cfg$classification$descriptions %||% list()), list(entry))
   cfg
 }

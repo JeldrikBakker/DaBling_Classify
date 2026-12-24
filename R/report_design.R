@@ -8,11 +8,9 @@ suppressMessages({library(data.table)})
 
 # the machine a run or a report ran on (recorded by design_run from task 14 part C on; CLAUDE.md: costed and reproducible)
 design_hardware <- function() {
-  cpu <- tryCatch({ l <- readLines("/proc/cpuinfo", warn = FALSE); sub("^model name\\s*:\\s*", "", grep("^model name", l, value = TRUE)[1]) }, error = function(e) NA_character_)
-  if (is.na(cpu) || !nzchar(cpu)) cpu <- tryCatch(system("sysctl -n machdep.cpu.brand_string", intern = TRUE), error = function(e) Sys.getenv("PROCESSOR_IDENTIFIER", NA_character_))
-  ram <- tryCatch({ l <- readLines("/proc/meminfo", warn = FALSE); round(as.numeric(gsub("[^0-9]", "", grep("^MemTotal", l, value = TRUE))) / 1024^2, 1) }, error = function(e) NA_real_)
+  m <- machine_info()
   gpu <- tryCatch(suppressWarnings(system("nvidia-smi --query-gpu=name,memory.total --format=csv,noheader", intern = TRUE, ignore.stderr = TRUE)), error = function(e) character())
-  list(cpu = cpu, cores_physical = parallel::detectCores(logical = FALSE), cores_logical = parallel::detectCores(), ram_gb = ram,
+  list(cpu = m$cpu, cores_physical = parallel::detectCores(logical = FALSE), cores_logical = parallel::detectCores(), ram_gb = m$ram_gb,
        gpu = if (length(gpu)) paste(gpu, collapse = "; ") else "none detected", os = paste(Sys.info()[["sysname"]], Sys.info()[["release"]]), r = R.version.string)
 }
 
@@ -34,7 +32,7 @@ report_design_verbatim <- function(cfg, root, run_dir) {
   lay <- rbindlist(lapply(names(d$layers %||% list()), function(id) rbindlist(lapply(names(d$layers[[id]]), function(v) { x <- d$layers[[id]][[v]]
     data.table(layer = v, version = x$version %||% NA, seen = x$seen %||% NA, content_sha256 = substr(x$content_sha256 %||% "", 1, 12)) }))), fill = TRUE)
   cons <- d$constraints[names(d$constraints) %in% names(DESIGN_CONSTRAINTS)]
-  list(file = sub(paste0(root, "/"), "", f, fixed = TRUE), name = d$name, version = d$version, text = d$text, objective = d$objective, policy = d$policy,
+  list(file = proj_rel(root, f), name = d$name, version = d$version, text = d$text, objective = d$objective, policy = d$policy,
        constraints = cons, splits = d$splits, seed = d$seed, saved = d$saved, git_commit = d$git_commit, content_sha256 = d$content_sha256, layers = lay)
 }
 
@@ -47,7 +45,7 @@ report_prompts <- function(cfg, root, run_dir, rows_tab) {
     if (!is.null(p)) out[[p]] <- list(name = p, used_by = paste("layer", dv$layers$layer[k])) }
   if (any(rows_tab$llm)) out[[RAG_PROMPT]] <- list(name = RAG_PROMPT, used_by = "RAG rows")
   er <- get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)
-  lapply(out, function(x) { f <- file.path(er, "prompts", paste0(x$name, ".md")); c(x, list(file = if (file.exists(f)) sub(paste0(er, "/"), "", f, fixed = TRUE) else NA_character_,
+  lapply(out, function(x) { f <- file.path(er, "prompts", paste0(x$name, ".md")); c(x, list(file = if (file.exists(f)) proj_rel(er, f) else NA_character_,
                                                                                            text = if (file.exists(f)) paste(readLines(f, warn = FALSE), collapse = "\n") else "(prompt file not found)")) })
 }
 

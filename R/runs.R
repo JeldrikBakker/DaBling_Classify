@@ -23,12 +23,8 @@ environment_fingerprint <- function() {
   si <- utils::sessionInfo(); win <- identical(.Platform$OS.type, "windows")
   rcmd <- file.path(R.home("bin"), if (win) "R.exe" else "R")
   cc <- .sys1(rcmd, c("CMD", "config", "CC")); cxx <- .sys1(rcmd, c("CMD", "config", "CXX"))
-  cpu <- if (win) .sys1("powershell", c("-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name")) else {
-    l <- tryCatch(readLines("/proc/cpuinfo", warn = FALSE), error = function(e) character())
-    m <- grep("^model name", l, value = TRUE); if (length(m)) trimws(sub("^[^:]*:", "", m[1])) else .sys1("sysctl", c("-n", "machdep.cpu.brand_string")) }
-  ram <- if (win) NA_real_ else { l <- tryCatch(readLines("/proc/meminfo", n = 1L, warn = FALSE), error = function(e) "")
-    v <- suppressWarnings(as.numeric(gsub("[^0-9]", "", l))); if (is.na(v)) NA_real_ else round(v / 1024^2, 1) }
-  fp <- list(cpu_model = cpu, logical_processors = parallel::detectCores(logical = TRUE), ram_gb = ram,
+  hw <- machine_info()                                                # R/hardware.R: the same function as the design runs and the report
+  fp <- list(cpu_model = hw$cpu, logical_processors = parallel::detectCores(logical = TRUE), ram_gb = hw$ram_gb,
              os = si$running %||% NA_character_, platform = R.version$platform, r_version = as.character(getRversion()),
              compiler = list(cc = cc, cc_version = if (is.na(cc)) NA_character_ else .sys1(strsplit(cc, " ")[[1]][1], "--version"),
                              cxx = cxx, cflags = .sys1(rcmd, c("CMD", "config", "CFLAGS")), cxxflags = .sys1(rcmd, c("CMD", "config", "CXXFLAGS"))),

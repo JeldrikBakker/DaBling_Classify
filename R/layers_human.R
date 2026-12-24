@@ -60,7 +60,7 @@ human_edit_remove <- function(cfg, root, id, user) {
 human_layers <- function(cfg, root, ct) {
   d <- human_edits(cfg, root); out <- list(); if (!nrow(d)) return(out)
   base <- unique(ct$class_codes[, .(code, div)]); key <- proj_default_variant_key(cfg)
-  src <- list(type = "human edits", file = sub(paste0("^", normalizePath(root, mustWork = FALSE), "/?"), "", human_edits_path(cfg, root)),
+  src <- list(type = "human edits", file = proj_rel(root, human_edits_path(cfg, root)),
               edits = d$id, users = unique(d$user))
   mk <- function(types) { e <- d[type %in% types]; if (!nrow(e)) return(NULL)
     t <- vapply(seq_len(nrow(base)), function(i) { hit <- e[code == base$code[i] | code == base$div[i]]; paste(hit$text, collapse = ". ") }, "")
