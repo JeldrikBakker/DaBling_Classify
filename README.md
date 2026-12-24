@@ -55,6 +55,34 @@ Rscript scripts/prepare_esco.R                   # the ESCO -> ISCO-08 project d
 Rscript -e 'shiny::runApp()'                     # the workbench
 ```
 
+### On Windows (PowerShell)
+
+Needed: R 4.5.3, [Rtools45](https://cran.r-project.org/bin/windows/Rtools/), Git and, for the reports, the
+[Quarto CLI](https://quarto.org/docs/download/). `Rscript` must be on the PATH (`C:\Program Files\R\R-4.5.3\bin`).
+
+```powershell
+git clone https://github.com/JeldrikBakker/DaBling_Classify.git
+```
+
+```powershell
+cd DaBling_Classify
+```
+
+```powershell
+Rscript -e "renv::restore(prompt = FALSE)"
+```
+
+```powershell
+Rscript -e "shiny::runApp(launch.browser = TRUE)"
+```
+
+- **R must start in the project folder.** `.Rprofile` activates renv when R starts; `setwd()` in a running session does
+  not. In RStudio or Positron: open the folder as a project, or restart R there.
+- **The restore can take long.** Packages whose locked version has no Windows binary build from source with Rtools;
+  `duckdb` alone took 23 minutes on the test machine.
+
+### The scripts
+
 Every GUI action has a script. A project through all five screens without the GUI:
 
 ```sh
