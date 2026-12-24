@@ -1,6 +1,6 @@
 # Task 17: Fix what the first Windows test found
 
-Read `CLAUDE.md`, `HANDOVER.md`, `docs/DECISIONS.md` (task 16) and `bevindingen_windows_24dec.md` (the findings list, in Dutch; numbers F1–F26 below refer to it).
+Read `CLAUDE.md`, `HANDOVER.md`, `docs/DECISIONS.md` (task 16) and `bevindingen_windows_24dec.md` (the findings list, in Dutch; numbers F1–F27 below refer to it).
 
 On 24 December 2026 the app ran on Windows for the first time (commit `5c0cc33c`, R 4.5.3, project `esco_isco`). The engine works: a seven-row design ran in 12 s with 0 failed rows, and the export and research bundle were written. Installation, the report and several screens did not work properly. This task repairs those. It adds no methods and changes no results.
 
@@ -21,7 +21,7 @@ On 24 December 2026 the app ran on Windows for the first time (commit `5c0cc33c`
 3. **Linux-only paths.** Confirmed:
    - `R/plugins.R` line 29 looks for `.venv/bin/python`; on Windows it is `.venv/Scripts/python.exe`. It then falls back to `Sys.which("python3")`, which finds the Microsoft Store alias in `WindowsApps`. That is a stub and causes the start-up warnings (F4). Recognise the stub and treat it as "no Python".
    - `R/report_design.R` lines 11 and 13 read `/proc/cpuinfo` and `/proc/meminfo`, so a Windows run warns and may lack its CPU and RAM (F24). `R/runs.R` already has a Windows branch for the CPU, but sets RAM to `NA`. Use one shared function that works on both.
-   - Search `R/`, `scripts/` and `reports/` for further cases and list them.
+   - Search `R/`, `scripts/` and `reports/` for further cases and list them. Include regular expressions built from a file path, such as `sub(paste0("^", root, "/"), ...)`: a Windows path contains backslashes.
 4. **Windows start instructions (F1, F3).** README: clone, Rtools, restore, start, in PowerShell. Say that R must start in the project folder (`setwd()` does not activate renv) and that `duckdb` may build from source (23 minutes on the test machine). Check whether a Windows binary can be used instead.
 
 ## Part B: the report
@@ -50,28 +50,35 @@ On 24 December 2026 the app ran on Windows for the first time (commit `5c0cc33c`
    - Test: the fixture with manifests but without content files; after Apply layers the content is back, the hashes and seen flags are identical, and `git status` is clean.
 9. **`prep/manifest.json` shows up as untracked after a run (F23).** Decide whether it is tracked or ignored, and say why.
 
+10. **Class enrichment with an LLM cannot be started from the app (F27).** Confirmed: `R/mod_classes.R` contains no LLM call, and Apply layers only stores texts that already exist. New texts come from `scripts/13a_class_enrich_v03.R` or `scripts/03_class_enrich.R`. The mockup says under Apply layers that LLM layers run in the background with progress.
+    - Build it on the Enrich screen with the existing functions `class_enrich_v3_plan()`, `_estimate()` and `_run()`: choose provider and prompt, show codes, cached answers, fresh calls, tokens and cost, then ask for confirmation with a hard maximum number of calls.
+    - Add what the script lacks: a trial on a few codes (10 by default) before the full run. The script refuses to start when the estimate exceeds `--max-calls`, so today only a full run is possible.
+    - One background job, resumable from the cache. The external-provider policy stays as it is. The result is a new, unseen layer version; nothing existing is overwritten.
+    - `scripts/03_class_enrich.R` writes to `paths.class_enrich`, also with `--limit`. On Norway, `--limit 10` would replace the committed 623-code file with 10 rows. Make it refuse to overwrite an existing file without an explicit flag.
+    - Build and test with a mock transport: 0 real calls.
+
 ## Part E: readability
 
-10. **Failed jobs are easy to miss (F13, F25).** Several report jobs failed and the user concluded that nothing had happened. A failed job needs a clear, lasting message with the reason and the place of the log; a finished job needs a visible confirmation near the button, with a link to the output where there is one.
-11. **Primary buttons do not look like buttons (F8).** Confirmed: `.wb-screen .primary.action-button` in `workbench.css` sets a colour but no padding or radius; `.wb-nav .primary` does. Make them match.
-12. **Class table without titles (F6).** For ESCO the 2-digit classes have no title in the source, and "— (24 codes)" is the built-in fallback. Show a few titles of the underlying codes as well. Nothing ISCO-specific in the code.
-13. **Setup (F10, F11).** Put "min. per class" and "sample size" on one line each, fields aligned. Show the locked state on the Setup tab itself.
-14. **Chart legends cover the lines (F16).** Confirmed: `legend()` inside the plot in `R/results.R` lines 275 and 285. Place the legend outside the plot area, also in the report.
-15. **Design screen.**
+11. **Failed jobs are easy to miss (F13, F25).** Several report jobs failed and the user concluded that nothing had happened. A failed job needs a clear, lasting message with the reason and the place of the log; a finished job needs a visible confirmation near the button, with a link to the output where there is one.
+12. **Primary buttons do not look like buttons (F8).** Confirmed: `.wb-screen .primary.action-button` in `workbench.css` sets a colour but no padding or radius; `.wb-nav .primary` does. Make them match.
+13. **Class table without titles (F6).** For ESCO the 2-digit classes have no title in the source, and "— (24 codes)" is the built-in fallback. Show a few titles of the underlying codes as well. Nothing ISCO-specific in the code.
+14. **Setup (F10, F11).** Put "min. per class" and "sample size" on one line each, fields aligned. Show the locked state on the Setup tab itself.
+15. **Chart legends cover the lines (F16).** Confirmed: `legend()` inside the plot in `R/results.R` lines 275 and 285. Place the legend outside the plot area, also in the report.
+16. **Design screen.**
     - Progress (F14): a row jumps from empty to full. The mockup fills it gradually. Show the running row clearly and, only where a real or measured estimate exists, a gradual fill. Do not invent progress.
     - Time estimate (F15): it says "10,000 dev records" while the project has 233. Use the smaller of the requested and the available number.
     - Name (F20): the user ran under the default `my_design` without noticing. Make the name field stand out before Run.
-16. **Texts (F9, F18).** With 0% duplicates, do not name an example that "occurs 1 times". Next to the routing error, show how many records it is based on. Next to the paired difference, one sentence on how to read it (A minus B; positive means A is better; the interval matters).
+17. **Texts (F9, F18).** With 0% duplicates, do not name an example that "occurs 1 times". Next to the routing error, show how many records it is based on. Next to the paired difference, one sentence on how to read it (A minus B; positive means A is better; the interval matters).
 
 All new or changed strings in en, nl and de.
 
 ## Part F: choosing a project
 
-17. **There is no way to choose a project (F1).** The app reads `config/config.yml`, which is not in git, and otherwise `config/example.yml`. The validation list says "load `config/norway_nace.yml`", which no screen offers. Propose the smallest solution in your plan. Suggested: a list on the Data screen of the project files in `config/`, with the choice remembered locally. The app writes to the active config (Setup locks it, for example), so say how the tracked project files stay unchanged. Correct the validation list.
+18. **There is no way to choose a project (F1).** The app reads `config/config.yml`, which is not in git, and otherwise `config/example.yml`. The validation list says "load `config/norway_nace.yml`", which no screen offers. Propose the smallest solution in your plan. Suggested: a list on the Data screen of the project files in `config/`, with the choice remembered locally. The app writes to the active config (Setup locks it, for example), so say how the tracked project files stay unchanged. Correct the validation list.
 
 ## Part G: one result to explain
 
-18. **`tf-idf` and `BM25` give identical top-1 (0.150), top-10 (0.279) and intervals on ESCO (F17)**, while macro-F1 differs (0.175 and 0.171). Compare the two rows record by record on dev and explain it. Change nothing; if it is a bug, report it and stop.
+19. **`tf-idf` and `BM25` give identical top-1 (0.150), top-10 (0.279) and intervals on ESCO (F17)**, while macro-F1 differs (0.175 and 0.171). Compare the two rows record by record on dev and explain it. Change nothing; if it is a bug, report it and stop.
 
 ## Gates
 
@@ -86,6 +93,7 @@ Update `docs/DECISIONS.md`, `docs/validation_reference_machine.md` (with the Win
 - A fresh clone on Windows installs with one `renv::restore()` and starts by following the README.
 - "Make report" gives HTML, PDF and Word on Windows, or states exactly which format failed and why.
 - No screen is redrawn while nothing happens, and no input is lost when a job starts or ends.
+- Class enrichment can be tried on a few codes and then run in full from the Enrich screen, with an estimate, a confirmation and a maximum (tested with a mock transport).
 - "Apply layers" fills the Classes screen in a fresh clone, with unchanged hashes and seen flags.
 - All gates are green without re-referencing, with 0 LLM calls and the lockbox counter at 3.
 

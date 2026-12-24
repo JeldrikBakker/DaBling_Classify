@@ -39,6 +39,7 @@ Dit vervangt eerdere conclusies van 24 december die niet klopten.
 | 24 | Joblog | Geen Linux-meldingen | `cannot open file '/proc/cpuinfo'` en `'/proc/meminfo'` | K |
 | 25 | Mislukte job | Valt op | Mislukte rapportjobs vielen niet op; het leek alsof er niets gebeurde | F |
 | 26 | Exports | Bestanden in `reports\out\` | Werken: zeven OpenML-bestanden en een complete onderzoeksbundel. **Correctie:** eerder stond hier dat deze mappen leeg waren | goed |
+| 27 | 2 Enrich, LLM-verrijking van klassen | Vanuit het scherm te starten, met schatting en voortgang (mockup) | Geen knop: *Apply layers* slaat alleen bestaande teksten op. Nieuwe verrijking kan alleen via een script, en een kleine proef vooraf kan met `13a_class_enrich_v03.R` niet | F |
 
 ## Cijfers van deze run (dev, 233 records, exploratief)
 
