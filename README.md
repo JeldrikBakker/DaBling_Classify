@@ -78,8 +78,10 @@ Rscript -e "shiny::runApp(launch.browser = TRUE)"
 
 - **R must start in the project folder.** `.Rprofile` activates renv when R starts; `setwd()` in a running session does
   not. In RStudio or Positron: open the folder as a project, or restart R there.
-- **The restore can take long.** Packages whose locked version has no Windows binary build from source with Rtools;
-  `duckdb` alone took 23 minutes on the test machine.
+- **Where the packages come from.** On Windows `.Rprofile` points renv to a dated snapshot (Posit Package Manager,
+  2026-10-01) that has a ready-made `duckdb` 1.5.6. From CRAN itself `duckdb` builds from source: 23 minutes on the
+  test machine, and it failed on GitHub's Windows runner. Some packages still build from source, which is
+  why Rtools is needed; the restore took about 10 minutes on that runner. The versions are those of `renv.lock` either way.
 
 ### The scripts
 

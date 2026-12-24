@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       repos:
-        description: "Packages from: cran (plain renv::restore) or snapshot (Posit Package Manager, dated: more binaries)"
+        description: "Packages from: snapshot (what .Rprofile sets on Windows: a dated one with binaries) or cran"
         type: choice
-        options: [cran, snapshot]
-        default: cran
+        options: [snapshot, cran]
+        default: snapshot
       quarto:
         description: "Quarto version"
         default: "1.8.27"
@@ -49,12 +49,12 @@ jobs:
         id: lib
         with:
           path: renv/library
-          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock') }}
+          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock', '.Rprofile') }}
       - name: Restore (empty library)
         id: restore
         if: steps.lib.outputs.cache-hit != 'true'
         run: |
-          if ("${{ inputs.repos }}" -eq "snapshot") { $env:RENV_CONFIG_REPOS_OVERRIDE = "https://packagemanager.posit.co/cran/2026-10-01" }
+          if ("${{ inputs.repos }}" -eq "cran") { $env:RENV_CONFIG_REPOS_OVERRIDE = "https://cloud.r-project.org" }
           $t = Get-Date
           Rscript -e "renv::restore(prompt = FALSE)" 2>&1 | Tee-Object logs/restore.log
           $code = $LASTEXITCODE
@@ -64,7 +64,7 @@ jobs:
         if: steps.restore.outcome == 'success'
         with:
           path: renv/library
-          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock') }}
+          key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock', '.Rprofile') }}
       - name: The machine as the workbench sees it
         run: |
           Rscript -e "source('R/load_engine.R'); load_engine('.'); str(environment_fingerprint()); str(design_hardware()); print(.plugin_python_path('.')); print(Sys.which(c('python3', 'python', 'quarto'))); print(tempdir()); print(c(getwd(), normalizePath('.'))); d <- jsonlite::read_json('renv.lock')[['Packages']]; w <- vapply(names(d), function(p) tryCatch(as.character(packageVersion(p)), error = function(e) 'missing'), ''); l <- vapply(d, function(x) as.character(package_version(x[['Version']])), ''); print(data.frame(lock = l, installed = w)[l != w, ])" 2>&1 | Tee-Object logs/machine.log
