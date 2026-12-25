@@ -105,6 +105,6 @@ project_list_ui <- function(lst, current, jobs, ns, l) {
             if (isTRUE(x$changed)) shiny::tags$div(class = "small flag", t("changed", paste0("config/", x$source)), " ",
               shiny::tags$button(class = "ghost", onclick = js("project_refresh", x$file), t("refresh")))),
           shiny::tags$td(if (is.na(x$error)) t(if (x$locked) "locked" else "unlocked")),
-          shiny::tags$td(if (cur) t("current") else if (is.na(x$error)) shiny::tags$button(class = "wb-project-open", onclick = js("project_open", x$file), t("open")))) })),
+          shiny::tags$td(if (cur) t("current") else if (is.na(x$error)) shiny::tags$button(class = "btn btn-default wb-project-open", onclick = js("project_open", x$file), t("open")))) })),
     if (length(jobs)) shiny::p(class = "small flag", id = ns("projects_jobs"), t("jobs_stay", paste(jobs, collapse = ", "))))
 }

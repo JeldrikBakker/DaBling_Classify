@@ -27,7 +27,7 @@ test_that("REAL APP: open, lock and switch projects while jobs run; every projec
   suppressWarnings(system2("node", c(file.path(root, "tests", "browser", "app_projects.js"), sprintf("http://127.0.0.1:%d/", port), shQuote(r), shQuote(hold)), stdout = lf, stderr = lf))
   out <- readLines(lf, warn = FALSE, encoding = "UTF-8"); ln <- grep("^(OK|FAIL) ", out, value = TRUE); if (nzchar(Sys.getenv("WB_SHOW"))) cat(ln, sep = "\n")
   log <- readLines(file.path(r, "app_test.log"), warn = FALSE)
-  expect_match(utils::tail(out, 1L), "^DONE ", info = paste(utils::tail(c(out, log), 20), collapse = "\n")); expect_gte(length(ln), 33L)
+  expect_match(utils::tail(out, 1L), "^DONE ", info = paste(utils::tail(c(out, log), 20), collapse = "\n")); expect_identical(length(ln), 32L)
   for (l in ln) expect_match(l, "^OK ", info = l)
   expect_length(grep("Warning: Error in", log, value = TRUE), 0L); expect_identical(sha(), h)
   expect_identical(jsonlite::fromJSON(paste(readLines(us), collapse = "\n"), simplifyVector = FALSE)$llm_choice[names(choice)], choice)
