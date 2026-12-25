@@ -92,9 +92,10 @@ jobs:
           npx --yes playwright install chromium
           "NODE_PATH=$(npm root -g)" | Out-File $env:GITHUB_ENV -Append
       - name: Offline suite
+        timeout-minutes: 45   # a process left behind by a test can keep the step open; the steps after it still run
         if: ${{ !cancelled() && inputs.suite && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
         run: |
-          Rscript scripts/17_suite.R --jobs 3 --out logs/suite 2>&1 | Tee-Object logs/suite.log
+          Rscript scripts/17_suite.R --jobs 3 --timeout 15 --out logs/suite 2>&1 | Tee-Object logs/suite.log
           exit $LASTEXITCODE
       - name: git status after the run
         if: ${{ !cancelled() }}
@@ -124,9 +125,11 @@ jobs:
             if ($text) { "::notice title=$title::" + $text.Replace("%", "%25").Replace("`n", "%0A") }
           }
           if (Test-Path logs/git_status.txt) { Note "git status" (Get-Content logs/git_status.txt) }
+          Note "processes left" (Get-CimInstance Win32_Process | Where-Object { $_.Name -match "^(R|Rscript|Rterm|node|chrome.*)\.exe$" } | ForEach-Object { "$($_.ProcessId) parent $($_.ParentProcessId) $($_.Name) $($_.CommandLine)".Substring(0, [Math]::Min(300, "$($_.ProcessId) parent $($_.ParentProcessId) $($_.Name) $($_.CommandLine)".Length)) })
+          if (Test-Path logs/suite/test-app-browser.R.log) { Note "browser test log" (Get-Content logs/suite/test-app-browser.R.log | Select-Object -First 60) }
           if (Test-Path logs/suite/summary.csv) {
             $bad = Import-Csv logs/suite/summary.csv | Where-Object { $_.state -ne "done" -or [int]$_.failed -gt 0 -or [int]$_.errors -gt 0 }
-            $all = foreach ($b in $bad) { "== $($b.file)"; Get-Content "logs/suite/$($b.file).log" | Select-String "^-- |^── |Error|Failure|^x\[|^y\[" -Context 0, 3 | ForEach-Object { $_.Line; $_.Context.PostContext } }
+            $all = foreach ($b in $bad) { "== $($b.file)"; Get-Content "logs/suite/$($b.file).log" | Select-String "^-- |^── |Error|Failure|^x\[|^y\[" -Context 0, 3 | ForEach-Object { $_.Line; $_.Context.PostContext }; if ($b.state -ne "done") { Get-Content "logs/suite/$($b.file).log" | Select-Object -Last 25 } }
             $txt = ($all -join "`n"); for ($i = 0; $i -lt 8 -and $i * 3800 -lt $txt.Length; $i++) { Note "failing tests $($i + 1)" $txt.Substring($i * 3800, [Math]::Min(3800, $txt.Length - $i * 3800)) }
           }
       - uses: actions/upload-artifact@v7
