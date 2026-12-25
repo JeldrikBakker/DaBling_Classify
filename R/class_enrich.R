@@ -325,7 +325,7 @@ class_enrich_job <- function(root, cfg_path, choice, prompt, max_calls, trial_n 
   if (fresh > left) stop(sprintf("LLM: %d calls are needed and the maximum is %d: not started, 0 calls made", fresh, left), call. = FALSE)
   k0 <- list(project = project_name(cfg), config = basename(cfg_path), kind = if (trial) "trial" else "full", choice = choice, prompt = prompt, num_ctx = if (identical(pc$provider, "ollama")) pc$num_ctx, max_calls = max_calls)
   r <- class_enrich_v3_run(cfg, root, pl, left, pc, log_file = lf, answered = answered,
-         progress = function(i, n, calls) { job_progress(stage = sprintf("%d / %d", i, n), progress = i / n); if (i == 2L) { job_test_hold_point("enrich_call"); job_test_kill_point("enrich_call") } })
+         progress = function(i, n, calls) { job_progress(stage = sprintf("%d / %d", i, n), progress = i / n); if (i == 2L) job_test_hold_point("enrich_call") })
   k <- r$cost; k$calls <- k$calls + length(before); ok <- sum(r$result$status == "ok"); complete <- is.na(k$aborted) && k$not_called_budget == 0L && ok > 0L
   .ce_write(r$result, file.path(d, "result.parquet")); .ce_write(r$per_call, file.path(d, "per_call.parquet"))
   res <- c(k0, list(at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), complete = complete, codes = nrow(pl), valid = ok, aborted = if (!is.na(k$aborted)) k$aborted,

@@ -51,8 +51,8 @@ llm_apply_pick <- function(cfg, pick) {
 llm_effective_cfg <- function(cfg) llm_apply_pick(cfg, user_setting_get("llm_choice", list())[[project_name(cfg) %||% "-"]])
 
 # What the user saw in an estimate and confirmed (task 17 part D): provider, model and address. A job gets exactly this, never
-# the project config's or the Settings choice of the moment it starts; when the project now resolves to something else
-# (its address was changed after the estimate), it stops before any call.
+# the project config's or the Settings choice of the moment it starts; when that provider now has another
+# fixed address (llm$openai$base_url was changed after the estimate), it stops before any call.
 llm_choice <- function(pcfg) pcfg[c("provider", "model", "base_url")]
 llm_confirmed_cfg <- function(cfg, choice) {
   cfg <- llm_apply_pick(cfg, choice); now <- llm_choice(llm_resolve(cfg))

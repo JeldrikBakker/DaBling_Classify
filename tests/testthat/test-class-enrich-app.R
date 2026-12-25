@@ -91,7 +91,10 @@ test_that("hard maximum, a failing server and invalid answers: not started, or s
 
 test_that("killed after two codes and resumed: no code is asked twice, the maximum holds over both parts", {
   s <- fake_llm(); p <- .ea(s$url); .stop_jobs(p$root); s$mode(paste0("invalid:", class_enrich_v3_inputs(p$cfg, p$root)$code[1]))
-  j <- .run(p, p$n, env = c(WB_TEST_KILL_AT = "enrich_call")); expect_identical(j$state, "interrupted", info = .log(j)); expect_identical(nrow(s$requests()), 2L)
+  # held after two answers and killed from outside: the kill hook (WB_TEST_KILL_AT) does nothing on Windows (part E+G)
+  hold <- file.path(p$root, "HOLD"); writeLines("x", hold); j <- .run(p, p$n, env = c(WB_TEST_HOLD_AT = "enrich_call", WB_TEST_HOLD_FILE = hold), wait = FALSE)
+  t0 <- Sys.time(); while (!grepl("test hold point: enrich_call", .log(j)) && difftime(Sys.time(), t0, units = "secs") < 120) { job_poll(j, p$root); Sys.sleep(0.2) }
+  .job_kill_tree(.job_pid_read(j$job_dir)$pid); unlink(hold); expect_identical(.wait(j, p$root), "interrupted", info = .log(j)); expect_identical(nrow(s$requests()), 2L)
   job_resume(j, p$root, job_interrupted(p$root)[[1]]$id); expect_identical(.wait(j, p$root), "finished", info = .log(j))
   expect_identical(nrow(s$requests()), p$n); expect_false(anyDuplicated(s$requests()$code) > 0L); expect_true(j$result$complete); expect_equal(j$result$cost$calls, p$n); expect_length(j$result$invalid, 1L)
   expect_length(Sys.glob(file.path(p$root, "runs", "class_enrich", "*")), 1L)
