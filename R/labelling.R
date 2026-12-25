@@ -115,8 +115,8 @@ batch_read <- function(cfg, root, id) {
   m <- jsonlite::read_json(file.path(d, "manifest.json"), simplifyVector = TRUE)
   for (k in c("units", "assignments")) if (!identical(digest::digest(file = file.path(d, paste0(k, ".parquet")), algo = "sha256"), m$sha256[[k]]))
     stop("BATCH: ", id, "/", k, ".parquet differs from its manifest (batches are never overwritten)", call. = FALSE)
-  list(manifest = m, units = as.data.table(arrow::read_parquet(file.path(d, "units.parquet"))),
-       assignments = as.data.table(arrow::read_parquet(file.path(d, "assignments.parquet"))), status = batch_status(cfg, root, id))
+  list(manifest = m, units = as.data.table(pq_read(file.path(d, "units.parquet"))),
+       assignments = as.data.table(pq_read(file.path(d, "assignments.parquet"))), status = batch_status(cfg, root, id))
 }
 batches_list <- function(cfg, root) {
   d <- list.dirs(batches_dir(cfg, root), recursive = FALSE); if (!length(d)) return(data.table())
@@ -164,9 +164,9 @@ batches_dir_manifests <- function(cfg, root) lapply(list.dirs(batches_dir(cfg, r
 audit_frame <- function(cfg, root, run_dir, role = c("test", "train", "unlabelled"), file = NULL) {
   role <- match.arg(role); if (role == "unlabelled") return(population_frame(cfg, root, run_dir))       # task 15 part A2: a population run
   f <- file %||% if (file.exists(file.path(run_dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
-  pred <- arrow::read_parquet(file.path(run_dir, f))
+  pred <- pq_read(file.path(run_dir, f))
   ud <- units_project_dir(cfg, root); mf <- file.path(ud, sprintf("members_%s.parquet", role))
-  members <- if (file.exists(mf)) arrow::read_parquet(mf) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); units_build(cfg, rec, label_col = NULL)$members }
+  members <- if (file.exists(mf)) pq_read(mf) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); units_build(cfg, rec, label_col = NULL)$members }
   scores_units(pred, members)
 }
 
@@ -201,7 +201,7 @@ audit_second_phase <- function(cfg, root, run_dir, threshold, size, min_per_clas
   ev <- results_test_eval(run_dir)[!is.na(p) & !is.na(pred1) & p >= threshold]
   if (!nrow(ev)) stop(sprintf("BATCH: no evaluation record reaches the threshold %s", format(threshold)), call. = FALSE)
   mf <- file.path(units_project_dir(cfg, root), "members_test.parquet")
-  m <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
+  m <- if (file.exists(mf)) as.data.table(pq_read(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
   ev[, unit_id := m$unit_id[match(doc_id, as.character(m$orgnr))]]
   if (anyNA(ev$unit_id)) stop("BATCH: evaluation records without a text unit (the unit table does not match the run)", call. = FALSE)
   fr <- ev[, .(n = sum(weight), records = .N, pred1 = pred1[which.max(p)], score1 = max(p)), by = unit_id]

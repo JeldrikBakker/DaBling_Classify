@@ -121,7 +121,7 @@ screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = 
 SCREENS_POPULATION_NOTE <- "pipeline test: the copy's population is the test file without labels; labels by the script coder; never a quality figure"
 screens_population_e2e <- function(cfg, root, promotion_run, log = function(...) invisible()) {
   if (is.null(proj_population_path(cfg))) {
-    rec <- as.data.table(arrow::read_parquet(proj_path(root, cfg$paths$test))); keep <- setdiff(names(rec), c(cfg$data$label_col, unlist(lapply(proj_class_variants(cfg), `[[`, "title_col"))))
+    rec <- as.data.table(pq_read(proj_path(root, cfg$paths$test))); keep <- setdiff(names(rec), c(cfg$data$label_col, unlist(lapply(proj_class_variants(cfg), `[[`, "title_col"))))
     po <- rec[, ..keep]; po[[cfg$data$id_col]] <- paste0("pop_", po[[cfg$data$id_col]]); arrow::write_parquet(po, file.path(root, "population_e2e.parquet"))
     cfg <- intake_add_file(cfg, list(path = "population_e2e.parquet", role = "unlabelled"), root = root); cfg <- .scr_save(cfg, root) }
   s <- population_score(cfg, root, promotion_run, by = SCREENS_SCRIPT_CODER); fr <- population_frame(cfg, root, s$dir)
@@ -143,13 +143,13 @@ screens_population_e2e <- function(cfg, root, promotion_run, log = function(...)
   x
 }
 .scr_population_truth <- function(cfg, root, pop_dir) {
-  m <- as.data.table(arrow::read_parquet(file.path(pop_dir, "members.parquet"))); rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test))
+  m <- as.data.table(pq_read(file.path(pop_dir, "members.parquet"))); rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test))
   m[, code := as.character(rec[[cfg$data$label_col]])[match(sub("^pop_", "", as.character(orgnr)), as.character(rec$orgnr))]]
   t <- m[!is.na(code), .N, by = .(unit_id, code)][order(unit_id, -N, code)][, .SD[1], by = unit_id]; stats::setNames(as.list(t$code), t$unit_id)
 }
 # the truth of a batch's units (most frequent label of the unit's records, ties by code), for the script coder only
 screens_unit_truth <- function(cfg, root, b) {
-  rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test)); m <- as.data.table(arrow::read_parquet(file.path(units_project_dir(cfg, root), "members_test.parquet")))
+  rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test)); m <- as.data.table(pq_read(file.path(units_project_dir(cfg, root), "members_test.parquet")))
   d <- data.table(id = as.character(rec$orgnr), code = as.character(rec[[cfg$data$label_col]]))     # proj_read_records names the id column orgnr
   d[, unit_id := m$unit_id[match(id, as.character(m$orgnr))]]
   t <- d[unit_id %in% b$units$unit_id, .N, by = .(unit_id, code)][order(unit_id, -N, code)][, .SD[1], by = unit_id]

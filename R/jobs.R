@@ -45,6 +45,7 @@ job_new <- function() {
   e$job_dir <- NULL; e$status_file <- NULL; e$root <- NULL; e$log_n <- 0L
   e$state <- "idle"            # idle | running | finished | failed | cancelled | interrupted
   e$logs <- list()             # output lines per owner (a module shows its own log)
+  e$message <- NULL            # why the job failed (done.json), for the screen that started it
   e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L; e$ended_tick <- NA_integer_
   e
 }
@@ -292,7 +293,7 @@ job_run <- function(job, root, action, fn, args = list(), owner = action, env = 
   job$action <- s$action %||% "job"; job$owner <- s$owner %||% job$action
   job$since <- tryCatch(as.POSIXct(s$started %||% s$queued %||% .job_now()), error = function(e) Sys.time())
   pp <- .job_pid_read(jd); job$pid <- pp$pid; job$ctime <- pp$ctime
-  job$state <- "running"; job$result <- NULL; job$exit_status <- NA_integer_; job$log_n <- 0L; job$ended_tick <- NA_integer_
+  job$state <- "running"; job$result <- NULL; job$message <- NULL; job$exit_status <- NA_integer_; job$log_n <- 0L; job$ended_tick <- NA_integer_
   job$logs[[job$owner]] <- character()
   invisible(job)
 }
@@ -339,6 +340,7 @@ job_poll <- function(job, root = NULL) {
     if (length(ln) > job$log_n) { job$logs[[job$owner]] <- c(job$logs[[job$owner]], ln[(job$log_n + 1L):length(ln)]); job$log_n <- length(ln) } }
   st <- d$state %||% "interrupted"
   job$state <- switch(st, finished = "finished", failed = "failed", cancelled = , removed = , discarded = "cancelled", "interrupted")
+  job$message <- if (identical(st, "failed")) d$message
   if (identical(st, "failed") && !any(grepl("job failed", job$logs[[job$owner]] %||% character())))
     job$logs[[job$owner]] <- c(job$logs[[job$owner]], paste("*** job failed:", d$message %||% ""))
   if (identical(job$state, "finished")) { rf <- file.path(job$job_dir, "result.rds"); job$result <- if (file.exists(rf)) readRDS(rf) else NULL; job$exit_status <- 0L }

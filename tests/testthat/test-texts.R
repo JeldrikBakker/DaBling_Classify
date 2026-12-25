@@ -35,7 +35,7 @@ test_that("the stem+split rung learns its splitter from the train core only (dev
   r <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")   # the harness passes its train core
   expect_true(file.exists(file.path(r$run_dir, "eval_metrics.json")))
   # plant words in dev and test records: the train core (what the rung's fit receives) never contains them
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); te <- as.data.table(pq_read(file.path(p$root, "test.parquet")))
   tr[orgnr %in% sp$train[split == "dev"]$orgnr, company_activity := paste(company_activity, rep("zzdevord", 6))]
   te[, company_activity := paste(company_activity, "zztestord zztestord zztestord zztestord zztestord")]
   arrow::write_parquet(tr, file.path(p$root, "train.parquet")); arrow::write_parquet(te, file.path(p$root, "test.parquet"))
@@ -71,7 +71,7 @@ test_that("synthetic examples (fake LLM, offline): one call per class, cached; l
   p <- fixture_project(); cfg <- p$cfg; cfg$llm$provider <- "openai"; cfg$llm$model <- "gpt-4.1-nano"
   ct <- build_class_text(cfg, train_path = file.path(p$root, "train.parquet"), out_path = tempfile(fileext = ".parquet"))
   L <- layers_attach(cfg, p$root, layers_build(cfg, p$root, ct)); desc <- synth_class_descriptions(cfg, L)
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); te <- as.data.table(pq_read(file.path(p$root, "test.parquet")))
   te[1, company_activity := "Helt unik testtekst om sykkelreparasjon"]; arrow::write_parquet(te, file.path(p$root, "test.parquet"))
   calls <- 0L
   fake <- function(s, u) { calls <<- calls + 1L; expect_false(grepl("zz", u)); ttl <- regmatches(u, regexpr("Activity: [^\n]*", u))
@@ -83,7 +83,7 @@ test_that("synthetic examples (fake LLM, offline): one call per class, cached; l
   g2 <- synth_generate(cfg, p$root, desc, n = 3L, cache_dir = file.path(p$root, "cache"), chat = fake); expect_equal(g2$cost$calls, 0L); expect_equal(calls, nrow(desc))
   dd <- synth_dedup(cfg, p$root, g$examples)
   expect_equal(dd$counts$leakage_train, nrow(desc))                    # the train text, per class
-  te2 <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))                 # fixture v2: a train text is not always in test
+  te2 <- as.data.table(pq_read(file.path(p$root, "test.parquet")))                 # fixture v2: a train text is not always in test
   expect_equal(dd$counts$leakage_test, (1L + { nk <- function(x) proj_normalise_text(x, proj_text_locale(cfg)); nk(tr$company_activity[1]) %in% nk(c(te2$company_activity, te2$company_purpose)) }) * nrow(desc))   # the test-only text (+ the train text if test has it)
   expect_equal(dd$counts$kept, nrow(desc)); expect_false(any(grepl("sykkelreparasjon", dd$kept$text)))
   x <- synth_layer(cfg, g, dd); expect_false(x$review$usable)
@@ -133,5 +133,5 @@ test_that("split vocabulary: the vectorised tokenizer equals the per-document ve
   r1 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")
   unlink(file.path(prep_dir(cfg, p$root), "split_vocab.parquet"))
   r2 <- run_benchmark(p$cfg, method_id = "M1_stem_split_maxcode", mode = "full", root = p$root, promote = "fixture test")
-  expect_identical(arrow::read_parquet(file.path(r1$run_dir, "predictions_full.parquet")), arrow::read_parquet(file.path(r2$run_dir, "predictions_full.parquet")))
+  expect_identical(pq_read(file.path(r1$run_dir, "predictions_full.parquet")), pq_read(file.path(r2$run_dir, "predictions_full.parquet")))
 })

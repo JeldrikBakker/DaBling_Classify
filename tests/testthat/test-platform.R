@@ -57,3 +57,13 @@ test_that("no regular expression is built from a folder path in R/, scripts/, re
     if (any(k)) sprintf("%s:%d", basename(x), which(k)) }))
   expect_identical(bad, NULL)
 })
+
+test_that("parquet files are read without mapping them into memory: Windows cannot overwrite a mapped file (error 1224)", {
+  f <- tempfile(fileext = ".parquet"); d <- data.frame(id = as.character(1:50000), x = runif(50000)); arrow::write_parquet(d, f)
+  x <- pq_read(f); expect_equal(as.data.frame(x), d); expect_identical(names(pq_read(f, col_select = "x")), "x")
+  arrow::write_parquet(d[1:10, ], f); expect_identical(nrow(pq_read(f)), 10L)            # on Windows this is where a mapped file fails
+  expect_identical(x$id[50000], "50000"); expect_true(file.remove(f))
+  src <- c(list.files(file.path(root, "R"), pattern = "\\.R$", full.names = TRUE), file.path(root, "app.R"))   # one way to read, everywhere in the engine
+  hit <- unlist(lapply(src, function(p) grep("(^|[^\"])\\bread_parquet\\(", sub("#.*$", "", readLines(p, warn = FALSE)), value = TRUE)))
+  expect_length(grep("mmap = FALSE", hit, fixed = TRUE, invert = TRUE, value = TRUE), 0L)
+})

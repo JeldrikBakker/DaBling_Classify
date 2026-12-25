@@ -41,7 +41,7 @@ test_that("the real cache serves the text enrichment: 9 999 of the 10 000 subsam
   skip_if_not(dir.exists(file.path(root, "cache", "llm")) && length(list.files(file.path(root, "cache", "llm"))) > 1000, "cache/llm not present")
   cfg <- yaml::yaml.load(paste(readLines(file.path(root, "config", "norway_nace.yml"), encoding = "UTF-8", warn = FALSE), collapse = "\n"))
   p <- load_prompt(file.path(root, "prompts", "doc_enrich_v0.3.md")); L <- cfg$llm
-  d <- as.data.table(read_parquet(file.path(root, "data", "processed", "doc_enrich_v0.3_subsample.parquet")))
+  d <- as.data.table(pq_read(file.path(root, "data", "processed", "doc_enrich_v0.3_subsample.parquet")))
   keys <- vapply(d$doc_text, function(t) cache_key(p$version, L$model, L$temperature, L$seed, L$num_ctx, isTRUE(L$think), p$system,
                                                    render_user(p$user, t)), "")
   have <- file.exists(file.path(root, "cache", "llm", paste0(keys, ".json")))

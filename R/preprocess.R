@@ -143,7 +143,7 @@ prep_load_compound <- function(cfg, root) {
   f <- file.path(prep_dir(cfg, root), "compound_model.rds"); if (!file.exists(f)) return(NULL)
   x <- readRDS(f); m <- new.env(parent = emptyenv()); for (k in names(x)) m[[k]] <- x[[k]]; m$cache <- character(); class(m) <- "compound_model"
   g <- file.path(prep_dir(cfg, root), "split_vocab.parquet")
-  if (file.exists(g)) { sv <- as.data.table(arrow::read_parquet(g)); m$cache <- setNames(sv$split, sv$word) }
+  if (file.exists(g)) { sv <- as.data.table(pq_read(g)); m$cache <- setNames(sv$split, sv$word) }
   m
 }
 # the compound model a rung uses: fitted on the rung's train documents; the stored split table is used when the stored

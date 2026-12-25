@@ -16,10 +16,10 @@ test_that("splits_load verifies the sealed content hashes and reproduces make_sp
 
 test_that("a tampered id file is refused", {
   p <- fixture_project(); f <- file.path(p$root, "splits", "dev_ids.parquet")
-  d <- as.data.table(read_parquet(f)); write_parquet(d[-1], f)
+  d <- as.data.table(pq_read(f)); write_parquet(d[-1], f)
   expect_error(splits_load(p$cfg, dir = file.path(p$root, "splits")), "SPLITS INTEGRITY")
   p2 <- fixture_project(); f2 <- file.path(p2$root, "splits", "test_ids.parquet")
-  d2 <- as.data.table(read_parquet(f2)); d2[1, seen_in_train := !seen_in_train]; write_parquet(d2, f2)
+  d2 <- as.data.table(pq_read(f2)); d2[1, seen_in_train := !seen_in_train]; write_parquet(d2, f2)
   expect_error(splits_load(p2$cfg, dir = file.path(p2$root, "splits")), "SPLITS INTEGRITY")
 })
 
@@ -41,7 +41,7 @@ test_that("a full run neither writes splits/ nor data/processed/, and the run fo
 
 test_that("a full run on altered splits stops with an integrity error", {
   p <- fixture_project(); f <- file.path(p$root, "splits", "train_ids.parquet")
-  d <- as.data.table(read_parquet(f)); write_parquet(d[-(1:2)], f)
+  d <- as.data.table(pq_read(f)); write_parquet(d[-(1:2)], f)
   expect_error(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "full", root = p$root, promote = "fixture test"), "SPLITS INTEGRITY")
 })
 
@@ -66,10 +66,9 @@ test_that("gate runs are logged as scope 'regression' and do not count in the lo
 })
 
 test_that("load_config reads non-ASCII YAML under the bare C locale", {
-  skip_on_os("windows")
-  cmd <- sprintf("source('%s/R/config.R'); source('%s/R/project.R'); cat(identical(load_config(path='%s/config/norway_nace.yml', root='%s')$language$prompt_language, 'Norwegian Bokm\\u00e5l'))",
-                 root, root, root, root)
-  out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", shQuote(cmd)), env = "LC_ALL=C", stdout = TRUE, stderr = FALSE)
+  f <- tempfile(fileext = ".R"); r <- normalizePath(root, winslash = "/")
+  writeLines(sprintf("source('%s/R/config.R'); source('%s/R/project.R'); cat(identical(load_config(path='%s/config/norway_nace.yml', root='%s')$language$prompt_language, 'Norwegian Bokm\\u00e5l'))", r, r, r, r), f)
+  out <- run_rscript(c("--vanilla", f), env = c(LC_ALL = "C"), stderr = FALSE)$out
   expect_identical(paste(out, collapse = ""), "TRUE")
 })
 

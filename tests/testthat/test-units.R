@@ -36,7 +36,7 @@ test_that("the document text through the units equals the text built per record,
 test_that("train_count > 0 reproduces the sealed seen flag; the frequency view is sorted and measures ambiguity", {
   p <- fx(); bt <- units_build(p$cfg, recs_of(p, "train")); bs <- units_build(p$cfg, recs_of(p, "test"))
   tc <- units_train_count(bs$units, bt$units)[match(bs$members$unit_id, bs$units$unit_id)]
-  sealed <- as.data.table(read_parquet(file.path(p$root, "splits", "test_ids.parquet")))
+  sealed <- as.data.table(pq_read(file.path(p$root, "splits", "test_ids.parquet")))
   expect_identical(tc > 0L, sealed$seen_in_train[match(bs$members$orgnr, sealed$orgnr)])
   fr <- units_frequency(p$cfg, bt)
   expect_false(is.unsorted(-fr$weight)); expect_equal(sum(fr$weight), sum(bt$units[blank == FALSE, n]))
@@ -86,7 +86,7 @@ test_that("weighted metrics on the unit table equal the metrics on the records (
     u <- jsonlite::read_json(file.path(r$run_dir, "eval_units.json"))
     expect_lte(u$max_abs_diff_units_vs_records, 1e-12); expect_lt(u$eval_units, u$eval_records)
     # full population: accuracy over records vs weighted accuracy over (text, truth) units
-    pf <- as.data.table(read_parquet(file.path(r$run_dir, "predictions_full.parquet")))[rank == 1L]
+    pf <- as.data.table(pq_read(file.path(r$run_dir, "predictions_full.parquet")))[rank == 1L]
     rs <- recs_of(p, "test"); txt <- units_record_text(p$cfg, units_build(p$cfg, rs), "activity_purpose", rs)
     tr <- data.table(orgnr = rs$orgnr, true = proj_target(p$cfg, rs$nace_21_code))
     d <- merge(merge(pf[, .(orgnr = doc_id, code)], tr, by = "orgnr"), txt, by = "orgnr")
@@ -153,7 +153,7 @@ test_that("the per-class counts are written with the units and equal the live co
   live <- units_class_counts_compute(p$cfg, p$root); stored <- units_class_counts(p$cfg, p$root)
   expect_identical(stored, live); expect_equal(sum(live$records), man$sets$train$nonblank_records + man$sets$train$blank_records)
   # by hand: records = label weight per class; unique = distinct normalised texts (text_key) of non-blank units
-  lb <- as.data.table(arrow::read_parquet(file.path(d, "labels_train.parquet"))); u <- as.data.table(arrow::read_parquet(file.path(d, "units_train.parquet")))
+  lb <- as.data.table(pq_read(file.path(d, "labels_train.parquet"))); u <- as.data.table(pq_read(file.path(d, "units_train.parquet")))
   h <- merge(lb, u[, .(unit_id, text_key, blank)], by = "unit_id")[, class := proj_target(p$cfg, code)][, .(records = sum(n), unique = uniqueN(text_key[!blank])), by = class][order(class)]
   expect_identical(live, h)
   # another target rule: the stored file no longer applies, the table is computed live

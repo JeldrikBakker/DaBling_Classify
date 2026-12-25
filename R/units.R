@@ -41,7 +41,7 @@ proj_read_records <- function(cfg, path, label = TRUE) {
   roles <- units_role_cols(cfg); idc <- proj_id_col(cfg)
   lab <- if (label && proj_labelled(cfg)) proj_label_col(cfg) else NULL
   cols <- unique(c(idc, lab, unlist(roles, use.names = FALSE)))
-  d <- as.data.table(arrow::read_parquet(path, col_select = tidyselect::all_of(cols)))
+  d <- as.data.table(pq_read(path, col_select = tidyselect::all_of(cols)))
   if (is.null(idc)) d[, orgnr := paste0(tools::file_path_sans_ext(basename(path)), ":", .I)]
   else setnames(d, idc, "orgnr")
   d
@@ -167,8 +167,8 @@ UNITS_CLASS_COUNTS_VERSION <- "class-counts-v1"
 units_class_counts_compute <- function(cfg, root) {
   d <- units_project_dir(cfg, root)
   op <- options(arrow.use_altrep = FALSE); on.exit(options(op), add = TRUE)       # every value is used: read eagerly (3-4x faster)
-  lb <- setDT(arrow::read_parquet(file.path(d, "labels_train.parquet"), col_select = c("unit_id", "code", "n")))
-  u <- setDT(arrow::read_parquet(file.path(d, "units_train.parquet"), col_select = c("unit_id", "text_key", "blank")))
+  lb <- setDT(pq_read(file.path(d, "labels_train.parquet"), col_select = c("unit_id", "code", "n")))
+  u <- setDT(pq_read(file.path(d, "units_train.parquet"), col_select = c("unit_id", "text_key", "blank")))
   m <- chmatch(lb$unit_id, u$unit_id); lb <- lb[!is.na(m)]; m <- m[!is.na(m)]      # a match instead of a merge: no copies
   lb[, `:=`(class = proj_target(cfg, code, root), text_key = u$text_key[m], blank = u$blank[m])]
   lb[, .(records = as.integer(sum(n)), unique = as.integer(uniqueN(text_key[!blank]))), by = class][order(class, method = "radix")]

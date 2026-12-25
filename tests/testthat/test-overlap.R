@@ -57,7 +57,7 @@ test_that("resolved rungs: down-weight 1 = unresolved; drop/down-weight change s
   resolution_save(p$cfg, p$root, "llm_keywords", p$version, "one", resolution_rule(ov, "downweight_shared", factor = 1))
   cfg <- p$cfg; cfg$.layers <- layers_attach(cfg, p$root, c(layers_build(cfg, p$root, p$ct), list(llm_keywords = layer_load_stored(cfg, p$root, "llm_keywords"))))
   cfg$.valid_div <- setdiff(unique(p$ct$class_codes$div), "00"); cfg$.root <- p$root
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); docs <- tr[, .(doc_id = orgnr, text = paste(company_activity, company_purpose))]
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); docs <- tr[, .(doc_id = orgnr, text = paste(company_activity, company_purpose))]
   run <- function(spec) { id <- paste0("tmp_", digest::digest(spec)); register_layer_method(id, "tmp", spec); m <- get_method(id)
     m$predict(m$fit(docs, tr$nace_21_code, p$ct$class_text, cfg), docs, top_k = 20L)[order(doc_id, code)] }
   base <- list(rep = "max_over_codes", tok = "stem", key = "default", layers = c("titles", "llm_keywords"))

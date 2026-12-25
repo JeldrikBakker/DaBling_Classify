@@ -15,7 +15,7 @@ legacy_tables <- function(cfg, root, ct) { key <- proj_default_variant_key(cfg);
     out$M1_notes_maxcode <- class_text_from_notes(cn, "notes_full", key); out$M1_notes_incl_maxcode <- class_text_from_notes(cn, "notes_incl", key)
   } else cn <- codes_notes_from_titles(ct$class_codes, key)
   ep <- proj_path(root, cfg$paths$class_enrich %||% "")
-  if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) { e <- arrow::read_parquet(ep)
+  if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) { e <- pq_read(ep)
     out$M2a_kw_maxcode <- build_m2a_class_text(cn, e, "kw", key); out$M2a_full_maxcode <- build_m2a_class_text(cn, e, "full", key) }
   out }
 compose_vs_legacy <- function(cfg, root) {
@@ -51,7 +51,7 @@ test_that("layers are versioned and never overwritten; a run refuses a layer tha
   expect_true(v1$inspection$seen); expect_identical(v1$inspection$seen_by, "test fixture"); expect_length(v1$inspection$examples, min(20L, v1$n_codes))
   expect_false(is.null(v1$inspection$checks$shared_terms))
   w <- layers_write_project(p$cfg, p$root); expect_equal(w$titles.nb$version, 1L)          # same content: no new version
-  for (f in c("train.parquet", "test.parquet")) { x <- arrow::read_parquet(file.path(p$root, f)); x$nace_21_name_nb <- paste(x$nace_21_name_nb, "endret")
+  for (f in c("train.parquet", "test.parquet")) { x <- pq_read(file.path(p$root, f)); x$nace_21_name_nb <- paste(x$nace_21_name_nb, "endret")
     arrow::write_parquet(x, file.path(p$root, f)) }
   expect_error(run_benchmark(p$cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE), "HARD CHECK failed: layer 'titles.nb'")
   w2 <- layers_write_project(p$cfg, p$root); expect_equal(w2$titles.nb$version, 2L); expect_false(w2$titles.nb$inspection$seen)

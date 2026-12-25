@@ -48,7 +48,7 @@ test_that("screen 3 (New batch -> Create; a label on the first card): GUI = scri
   # the score source: the same regression run in both copies (M0b: no class layers, so the copy's own reference manifest needs none)
   src <- lapply(list(A, B), function(P) { cfg <- if (identical(P, A)) cfgA() else cfgB(); fixture_reference_manifest(cfg, P$root, list(), methods = "M0b_tfidf_logreg")
     suppressMessages(run_benchmark(cfg, method_id = "M0b_tfidf_logreg", mode = "full", root = P$root, regression = TRUE))$run_dir })
-  code <- txt_sort(unique(arrow::read_parquet(file.path(A$root, "train.parquet"))$nace_21_code))[1]
+  code <- txt_sort(unique(pq_read(file.path(A$root, "train.parquet"))$nace_21_code))[1]
   ac <- shiny::reactiveVal(cfgA())
   shiny::testServer(batches_server, args = list(root = A$root, job = job, active_cfg = ac, lang = function() "en", user = function() USER), {
     session$flushReact(); session$setInputs(new = 1); session$setInputs(purpose = list(p = "audit", n = 1))

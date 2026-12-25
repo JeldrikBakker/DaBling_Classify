@@ -76,7 +76,7 @@ test_that("search without calls: lexical class search; the reference set holds t
   p <- .coding_project(); cfg <- p$cfg
   ix <- class_search_index(cfg, p$root); h <- class_search_lexical(ix, "it tjenester"); expect_true("62" %in% h$div)
   expect_equal(nrow(class_search_lexical(ix, "zzz")), 0L)
-  te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet"))); te[1, company_activity := "zzunik testtekst sykkelreparasjon"]; arrow::write_parquet(te, file.path(p$root, "test.parquet"))
+  te <- as.data.table(pq_read(file.path(p$root, "test.parquet"))); te[1, company_activity := "zzunik testtekst sykkelreparasjon"]; arrow::write_parquet(te, file.path(p$root, "test.parquet"))
   rx <- reference_index(cfg, p$root); expect_identical(rx$set, "train"); expect_equal(nrow(reference_search(rx, "zzunik sykkelreparasjon")), 0L)
   expect_gt(nrow(reference_search(rx, "programvare")), 0L)
   sem <- class_search_semantic(cfg, p$root, "programvare"); expect_equal(nrow(sem$hits), 0L); expect_match(sem$note, "no embedding model")

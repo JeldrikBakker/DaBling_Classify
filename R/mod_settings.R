@@ -22,7 +22,7 @@
   cfg <- .mod_settings_cfg(root, cfg_path, pick)
   pv <- cfg$llm$prompt_versions$doc_enrich %||% "doc_enrich_v0.3"
   prompt <- load_prompt(file.path(root, "prompts", paste0(pv, ".md")))
-  tr <- arrow::read_parquet(proj_path(root, cfg$paths$train), col_select = tidyselect::all_of(proj_role_col(cfg, "primary")))[[1]]
+  tr <- pq_read(proj_path(root, cfg$paths$train), col_select = tidyselect::all_of(proj_role_col(cfg, "primary")))[[1]]
   tr <- tr[!is.na(tr) & nzchar(trimws(tr))]                       # the TRAIN side only: never the locked test set
   set.seed(cfg$run$seed %||% 1L); texts <- tr[sample.int(length(tr), min(n, length(tr)))]
   llm_measure_throughput(cfg, root, texts, prompt, n = n, progress = function(f, msg) job_progress(stage = msg, progress = f))

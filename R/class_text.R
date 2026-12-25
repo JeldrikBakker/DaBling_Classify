@@ -19,7 +19,7 @@ build_class_text <- function(cfg,
   tcol     <- setNames(vapply(vars, `[[`, "", "title_col"), keys)
   code_col <- cfg$classification$from_data$code_col
 
-  dt <- as.data.table(read_parquet(train_path, col_select = tidyselect::all_of(c(code_col, unname(tcol)))))
+  dt <- as.data.table(pq_read(train_path, col_select = tidyselect::all_of(c(code_col, unname(tcol)))))
   dt[, div2 := proj_target(cfg, dt[[code_col]])]
   sel   <- c("div2", code_col, unname(tcol))
   codes <- unique(dt[, ..sel])[txt_order(get(code_col))]

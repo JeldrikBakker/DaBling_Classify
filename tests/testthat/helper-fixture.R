@@ -3,7 +3,7 @@
 suppressMessages({library(arrow); library(data.table); library(jsonlite)})
 fixture_project <- function() {
   tmp <- tempfile("ro"); dir.create(file.path(tmp, "runs"), recursive = TRUE); dir.create(file.path(tmp, "data", "processed"), recursive = TRUE)
-  all <- as.data.table(read_parquet(file.path(.fixture_code_root(), "tests", "fixtures", "mini_nace.parquet"))); all[, company_name := ""]
+  all <- as.data.table(pq_read(file.path(.fixture_code_root(), "tests", "fixtures", "mini_nace.parquet"))); all[, company_name := ""]
   write_parquet(all[split == "train"], file.path(tmp, "train.parquet")); write_parquet(all[split == "test"], file.path(tmp, "test.parquet"))
   cfg <- fixture_cfg(tmp)
   sp <- make_splits(cfg, out_dir = file.path(tmp, "splits"))
@@ -47,4 +47,12 @@ fixture_reference_manifest <- function(cfg, root, stored, methods = NULL) {
   r <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
   if (!file.exists(file.path(r, "renv.lock"))) r <- getwd()
   r
+}
+
+# Rscript in a process of its own with extra environment variables (task 17 part B). Not system2(env =): on Windows system2
+# puts "NAME=value" on the command line, where Rscript takes it for the script's file name and never runs the script.
+run_rscript <- function(args, wd = NULL, env = character(), stderr = TRUE) {
+  r <- processx::run(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"), args, wd = wd, env = c("current", env),
+                     error_on_status = FALSE, stderr_to_stdout = stderr)
+  list(status = r$status, out = strsplit(r$stdout, "\r?\n")[[1]])
 }

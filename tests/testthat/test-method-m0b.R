@@ -6,7 +6,7 @@ for (f in c("doc_text", "contract", "registry", "method_tfidf_logreg"))
   source(file.path(root, "R", paste0(f, ".R")))
 
 test_that("M0b fits on train, tunes on dev, and returns a valid top-10 contract", {
-  all <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  all <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   all[, div2 := substr(nace_21_code, 1, 2)]
   all[, text := build_document_text_vec(company_activity, company_purpose)]
   tr <- all[split == "train"]

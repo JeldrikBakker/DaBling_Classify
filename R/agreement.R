@@ -137,7 +137,7 @@ ambiguity_by_class <- function(cfg, root) {
     o[, class := fifelse(is.na(pred), fifelse(.is_code(label_target), label_target, NA_character_), pred)]
     o[!is.na(class), .(labels = .N, ambiguous = mean(status == "ambiguous"), cannot_code = mean(status == "cannot_code")), by = class][order(-ambiguous, -cannot_code, class)] } else data.table()
   lf <- file.path(units_project_dir(cfg, root), "labels_train.parquet")
-  lt <- if (file.exists(lf)) as.data.table(arrow::read_parquet(lf)) else tryCatch(as.data.table(units_build(cfg, proj_read_records(cfg, proj_path(root, cfg$paths$train)))$labels), error = function(e) NULL)
+  lt <- if (file.exists(lf)) as.data.table(pq_read(lf)) else tryCatch(as.data.table(units_build(cfg, proj_read_records(cfg, proj_path(root, cfg$paths$train)))$labels), error = function(e) NULL)
   reg <- if (!is.null(lt) && nrow(lt)) { lt[, tgt := proj_target(cfg, code)]; t <- lt[, .(n = sum(n)), by = .(unit_id, tgt)]
       e <- t[, .(records = sum(n), major = tgt[which.max(n)], k = .N, H = { p <- n / sum(n); -sum(p * log2(p)) }), by = unit_id]
       e[!major %in% proj_exclude(cfg), .(units = .N, records = sum(records), mixed_units = mean(k > 1L), entropy = sum(H * records) / sum(records)), by = .(class = major)][order(-entropy, class)] } else data.table()

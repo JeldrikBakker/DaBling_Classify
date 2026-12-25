@@ -34,7 +34,7 @@ PARITY_VOLATILE <- list(
 
 parity_project <- function(name = "fx") {
   tmp <- tempfile("par"); dir.create(file.path(tmp, "runs"), recursive = TRUE); dir.create(file.path(tmp, "data", "processed"), recursive = TRUE)
-  all <- as.data.table(arrow::read_parquet(file.path(.fixture_code_root(), "tests", "fixtures", "mini_nace.parquet"))); all[, company_name := ""]
+  all <- as.data.table(pq_read(file.path(.fixture_code_root(), "tests", "fixtures", "mini_nace.parquet"))); all[, company_name := ""]
   arrow::write_parquet(all[split == "train"], file.path(tmp, "train.parquet")); arrow::write_parquet(all[split == "test"], file.path(tmp, "test.parquet"))
   cfg <- fixture_cfg(tmp); cfg$.root <- NULL; cfg$project <- list(name = name); cfg$labels$coders <- list("coder_01", "coder_02")
   p <- intake_save_config(cfg, name, root = tmp); list(root = tmp, cfg_path = p, cfg = load_config(path = p, root = tmp))
@@ -73,7 +73,7 @@ parity_project <- function(name = "fx") {
   if (ext %in% c("yml", "yaml")) return(list(kind = "yaml", v = .par_strip(yaml::read_yaml(f), root)))
   raw <- readBin(f, "raw", file.info(f)$size)
   if (ext == "rds") return(list(kind = "rds (read)", v = .par_strip(.par_rds(readRDS(f)), root)))
-  if (ext == "parquet") { d <- as.data.table(arrow::read_parquet(f)); vc <- intersect(names(d), PARITY_VOLATILE$columns)
+  if (ext == "parquet") { d <- as.data.table(pq_read(f)); vc <- intersect(names(d), PARITY_VOLATILE$columns)
     if (!length(vc)) return(list(kind = "bytes", v = digest::digest(raw, algo = "sha256", serialize = FALSE)))
     d[, (vc) := NULL]; for (k in names(d)) if (is.character(d[[k]])) set(d, j = k, value = .par_norm_str(d[[k]], root))
     return(list(kind = "parquet without volatile columns", v = d)) }

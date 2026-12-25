@@ -24,7 +24,7 @@ test_that("data terms come from the train core only: dev and test documents neve
   expect_true(all(tc$docs$doc_id %in% sp$train[split == "train"]$orgnr))
   expect_false(any(tc$docs$doc_id %in% c(sp$train[split == "dev"]$orgnr, sp$test$orgnr)))
   # plant a token in dev and in test records of one class (many of them), and one in its train records
-  cls <- "62"; tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))
+  cls <- "62"; tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); te <- as.data.table(pq_read(file.path(p$root, "test.parquet")))
   dev_ids <- sp$train[split == "dev" & div2 == cls]$orgnr; core_ids <- sp$train[split == "train" & div2 == cls]$orgnr
   expect_gt(length(dev_ids), 2L)
   tr[orgnr %in% dev_ids, company_activity := paste(company_activity, "zzdevtoken")]
@@ -43,7 +43,7 @@ test_that("the harness builds data terms from its own train core and matches the
   u <- jsonlite::read_json(file.path(r$run_dir, "layers_used.json"))
   expect_equal(u$data_terms$version, 1L); expect_true(u$data_terms$seen); expect_false(isTRUE(u$data_terms$inherited))
   # a different train core (one record text changed) is a different content: refused in full mode
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); sp <- .fx_splits(p)
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); sp <- .fx_splits(p)
   tr[orgnr %in% sp$train[split == "train" & div2 == "62"]$orgnr, company_activity := paste(company_activity, "zzny")]
   arrow::write_parquet(tr, file.path(p$root, "train.parquet"))
   expect_error(run_benchmark(p$cfg, method_id = "M1_dt_maxcode", mode = "full", root = p$root, promote = "fixture test"), "HARD CHECK failed: layer 'data_terms'")
@@ -55,7 +55,7 @@ test_that("negative evidence: subtracted similarity, weight 0 = the positive run
   neg_txt <- ifelse(L$titles.nb$content$div == "62", L$titles.nb$content$text, "")
   L$notes_excludes <- c(.layer("notes_excludes", "notes_excludes", "nb", L$titles.nb$content[, .(code, div, text = neg_txt)], list(type = "test")), list(seen = TRUE))
   cfg <- p$cfg; cfg$.layers <- L; cfg$.valid_div <- setdiff(unique(ct$class_codes$div), "00")
-  sp <- .fx_splits(p); tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet")))
+  sp <- .fx_splits(p); tr <- as.data.table(pq_read(file.path(p$root, "train.parquet")))
   core <- tr[orgnr %in% sp$train[split == "train"]$orgnr]; docs <- core[, .(doc_id = orgnr, text = paste(company_activity, company_purpose))]
   pos <- list(rep = "max_over_codes", tok = "stem", key = "default", layers = "titles")
   fit_pred <- function(spec) { id <- paste0("tmp_rung_", digest::digest(spec)); register_layer_method(id, "tmp", spec); m <- get_method(id)
@@ -92,7 +92,7 @@ test_that("human edits: provenance, positive and negative layers, a new class st
 
 test_that("examples on the screen come from train and dev only, labelled with their set; test is never shown", {
   p <- fixture_project(); sp <- .fx_splits(p)
-  te <- as.data.table(arrow::read_parquet(file.path(p$root, "test.parquet")))
+  te <- as.data.table(pq_read(file.path(p$root, "test.parquet")))
   te[substr(nace_21_code, 1, 2) == "62", company_activity := "zz test only text"]; arrow::write_parquet(te, file.path(p$root, "test.parquet"))
   ex <- class_examples(p$cfg, p$root, "62", n = 1000L)
   expect_gt(nrow(ex), 0L); expect_true(all(ex$set %in% c("train", "dev"))); expect_false(any(grepl("zz test only", ex$text)))
@@ -140,7 +140,7 @@ test_that("hierarchy weights: presets are run parameters; with two levels 1-2-3 
                                                             `62` = "Programmering og IT", `68` = "Eiendom", `86` = "Helsetjenester", `99` = "Internasjonale organisasjoner")[div]]
   L$titles_top.nb <- c(.layer("titles_top.nb", "titles_top", "nb", top, list(type = "test")), list(seen = TRUE))
   cfg <- p$cfg; cfg$.layers <- L; cfg$.valid_div <- setdiff(unique(ct$class_codes$div), "00")
-  sp <- .fx_splits(p); tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet")))
+  sp <- .fx_splits(p); tr <- as.data.table(pq_read(file.path(p$root, "train.parquet")))
   core <- tr[orgnr %in% sp$train[split == "train"]$orgnr]; docs <- core[, .(doc_id = orgnr, text = paste(company_activity, company_purpose))]
   pr <- function(id) { m <- get_method(id); mod <- m$fit(docs, core$nace_21_code, ct$class_text, cfg); list(m = mod, p = m$predict(mod, docs, top_k = 3L)) }
   e <- pr("M1_nb_hier_equal"); a <- pr("M1_nb_hier_123"); b <- pr("M1_nb_hier_248")

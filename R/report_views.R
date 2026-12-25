@@ -50,14 +50,14 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
     list(seen_acc = m$seen$weighted$accuracy, unseen_acc = m$unseen$weighted$accuracy,
          seen_mf1 = m$seen$weighted$macro_f1, unseen_mf1 = m$unseen$weighted$macro_f1) },
   per_division = function(d) { f <- file.path(d, "per_division.parquet"); if (!file.exists(f)) return(NULL)
-    pdv <- as.data.table(read_parquet(f))[txt_order(-support, division)]
+    pdv <- as.data.table(pq_read(f))[txt_order(-support, division)]
     as.data.frame(pdv[, .(division, precision, recall, f1, support)]) },
   confusion_top20 = function(d) { f <- file.path(d, "confusion.parquet"); if (!file.exists(f)) return(NULL)
-    cm <- as.data.table(read_parquet(f))
+    cm <- as.data.table(pq_read(f))
     tp <- cm[, .(w = sum(w)), by = true][txt_order(-w, true)][seq_len(min(20L, .N)), true]
     as.data.frame(dcast(cm[true %in% tp & pred1 %in% tp], true ~ pred1, value.var = "w", fill = 0)) },
   coverage_curve = function(d) { f <- file.path(d, "coverage_curve.parquet"); if (!file.exists(f)) return(NULL)
-    cv <- as.data.table(read_parquet(f))
+    cv <- as.data.table(pq_read(f))
     if (nrow(cv) > 2000L) cv <- cv[unique(round(seq(1, .N, length.out = 2000L)))]  # enough for a smooth line
     list(coverage = cv$coverage, accuracy = cv$accuracy) },
   reliability = function(d) { f <- file.path(d, "eval_calibration.json"); if (!file.exists(f)) return(NULL)
@@ -66,7 +66,7 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
       list(mean_pred = tb$mean_pred, obs = tb$obs, ece = x$ece) }
     list(before = pack(cal$before), after = pack(cal$after)) },
   block00 = function(d) { f <- file.path(d, "predictions_excluded.parquet"); if (!file.exists(f)) return(NULL)
-    ex <- as.data.table(read_parquet(f)); n <- nrow(ex)
+    ex <- as.data.table(pq_read(f)); n <- nrow(ex)
     b <- ex[!is.na(code), .N, by = code][txt_order(-N, code)][seq_len(min(5L, .N))]
     b[, share := sprintf("%.1f%%", 100 * N / n)]; as.data.frame(b) })
 
@@ -134,7 +134,7 @@ rv_confusion <- function(dir, top = 20L) {
   if (top == 20L) { w <- .read_or_build(dir, "confusion_top20")   # the precomputed common case
     return(if (is.null(w)) .note_dt(dir) else as.data.table(w)) }
   f <- file.path(dir, "confusion.parquet"); if (!file.exists(f)) return(.note_dt(dir))  # rare non-20 top
-  cm <- as.data.table(read_parquet(f))
+  cm <- as.data.table(pq_read(f))
   tp <- cm[, .(w = sum(w)), by = true][txt_order(-w, true)][seq_len(min(top, .N)), true]
   dcast(cm[true %in% tp & pred1 %in% tp], true ~ pred1, value.var = "w", fill = 0)
 }
@@ -183,8 +183,8 @@ cached_paired_bootstrap <- function(dirA, dirB, metric = "accuracy", valid_divis
   cf <- file.path(.paired_cache_dir(root), paste0(key, ".json"))
   if (file.exists(cf)) { r <- tryCatch(.rd(.paired_cache_dir(root), paste0(key, ".json")),
                                        error = function(e) NULL); if (!is.null(r)) return(r) }
-  a <- as.data.table(read_parquet(file.path(dirA, "eval_docs.parquet")))
-  b <- as.data.table(read_parquet(file.path(dirB, "eval_docs.parquet")))
+  a <- as.data.table(pq_read(file.path(dirA, "eval_docs.parquet")))
+  b <- as.data.table(pq_read(file.path(dirB, "eval_docs.parquet")))
   r <- paired_bootstrap(a, b, metric = metric, valid_divisions = valid_divisions,
                         B = as.integer(B), seed = as.integer(seed))
   r$run_a <- idA; r$run_b <- idB

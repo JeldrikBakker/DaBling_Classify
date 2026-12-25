@@ -85,7 +85,7 @@ aggregate_correct <- function(calib, target, classes = NULL, B = AGG_B, seed = A
 aggregate_dev_halves <- function(ev, cfg = NULL, root = NULL, classes = NULL, B = AGG_B, seed = AGG_SEED) {
   classes <- classes %||% txt_sort(unique(ev$true)); set.seed(seed)
   u <- NULL; if (!is.null(cfg) && !is.null(root)) { mf <- file.path(units_project_dir(cfg, root), "members_train.parquet")
-    if (file.exists(mf)) { m <- as.data.table(arrow::read_parquet(mf)); u <- m$unit_id[match(ev$doc_id, as.character(m$orgnr))] } }
+    if (file.exists(mf)) { m <- as.data.table(pq_read(mf)); u <- m$unit_id[match(ev$doc_id, as.character(m$orgnr))] } }
   by_unit <- !is.null(u) && !anyNA(u); key <- if (by_unit) u else ev$doc_id; ku <- unique(key); half <- (sample.int(length(ku)) %% 2L) + 1L; h <- half[match(key, ku)]
   d <- data.table(true = ev$true, pred = ev$pred1, w = ev$weight)
   r1 <- aggregate_correct(d[h == 2L], d[h == 1L], classes, B = B, seed = seed)                 # half 1 corrected with half 2's matrix (the figures)

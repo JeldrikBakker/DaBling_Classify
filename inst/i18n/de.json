@@ -87,6 +87,7 @@
   "cancelling": "Wird abgebrochen …",
   "finished": "Fertig: %s",
   "failed": "Fehlgeschlagen: %s",
+  "log_at": "Vollständiges Protokoll: %s",
   "cancelled": "Abgebrochen: %s (Lauf als ABORTED markiert)",
   "busy": "Es läuft bereits eine Aufgabe: %s",
   "started": "Gestartet: %s",

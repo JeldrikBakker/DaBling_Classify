@@ -82,3 +82,36 @@ test_that("the screen: Make report and Export run as the one background job and 
     session$flushReact(); h <- paste(as.character(output$outputs$html), collapse = ""); expect_match(h, "\\.html"); expect_match(h, "openml")
   })
 })
+
+# ---- task 17 part B: a failing report says why, and one failing format does not take the others with it --------------------------
+test_that("quarto_error_text: Quarto's own error, without its colours, its progress lines and its stack trace", {
+  out <- c("\033[32mpandoc \033[39m", "  to: html", "", "\033[91mERROR: Refusing to remove directory", "C:/Users/me/AppData/Local/Temp/report1/x_files", "that isn't a subdirectory of", "C:\\Users\\ME~1\\AppData\\Local\\Temp\\report1\033[39m", "", "Stack trace:", "    at safeRemoveDirSync")
+  expect_identical(quarto_error_text(paste(out, collapse = "\r\n")), paste(out[4:7], collapse = "\n") |> gsub(pattern = "\033\\[[0-9]*m", replacement = ""))
+  expect_match(quarto_error_text("processing file: x\nQuitting from lines 3-4 [t]\nError in `f()`:\n! no such figure\nBacktrace:\n 1. f()"), "^Quitting from lines 3-4.*no such figure$")
+  expect_identical(quarto_error_text("just this\n"), "just this")
+})
+
+test_that("one failing format does not discard the others: they are delivered, the failed one is named with Quarto's message, its full output is in the log", {
+  skip_if(!nzchar(Sys.which("quarto")), "Quarto CLI not installed")
+  real <- quarto::quarto_render; rs <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"); boom <- tempfile(fileext = ".R")
+  writeLines(c("cat('typst output line\\n')", "message('ERROR: the typst step broke\\nStack trace:\\n    at nowhere')", "quit(status = 3)"), boom)
+  testthat::local_mocked_bindings(quarto_render = function(..., output_format) if (output_format == "typst") get("quarto_run", asNamespace("quarto"))(c("--vanilla", boom), quarto_bin = rs, echo = TRUE)
+                                                                               else real(..., output_format = output_format), .package = "quarto")
+  out <- tempfile("rep"); fj <- tempfile(fileext = ".json"); e <- NULL
+  log <- capture.output(e <- tryCatch(render_design_report(P$cfg, P$root, RUN$dir, formats = c("html", "pdf", "docx"), out_dir = out, figures_out = fj), error = identity))
+  expect_s3_class(e, "wb_report_failed"); expect_identical(tools::file_ext(e$files), c("html", "docx")); expect_true(all(file.exists(e$files))); expect_true(file.exists(fj))
+  expect_match(conditionMessage(e), "pdf failed; made: html, docx", fixed = TRUE); expect_match(conditionMessage(e), "pdf: ERROR: the typst step broke", fixed = TRUE); expect_no_match(conditionMessage(e), "Stack trace")
+  expect_true(any(grepl("typst output line", log))); expect_true(any(grepl("at nowhere", log)))                      # the whole output, for the log
+  h <- paste(readLines(e$files[1], warn = FALSE), collapse = "\n")                                              # HTML last: it links to Word only
+  expect_match(h, 'href="[^"]*\\.docx"'); expect_no_match(h, 'href="[^"]*\\.pdf"')
+})
+
+test_that("the screen shows why its job failed, and where the whole log is", {
+  ac <- shiny::reactiveVal(P$cfg); job <- do.call(shiny::reactiveValues, as.list(job_new()))
+  shiny::testServer(results_server, args = list(root = P$root, job = job, active_cfg = ac, lang = function() "en"), {
+    session$setInputs(design = "exp_v1"); session$flushReact(); expect_null(output$job_failed)
+    job_run(job, P$root, action = "Report: exp_v1", owner = "results", fn = function() stop("REPORT: html failed\nhtml: ERROR: Refusing to remove directory", call. = FALSE))
+    t0 <- Sys.time(); while (job_busy(job) && difftime(Sys.time(), t0, units = "secs") < 60) { job_poll(job, P$root); Sys.sleep(0.2) }; job_poll(job, P$root); session$flushReact()
+    expect_identical(job$state, "failed"); h <- paste(as.character(output$job_failed$html), collapse = "")
+    expect_match(h, "Failed: Report: exp_v1"); expect_match(h, "ERROR: Refusing to remove directory"); expect_match(h, "runs/jobs/[^/]+/log\\.txt") })
+})

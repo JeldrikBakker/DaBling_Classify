@@ -27,16 +27,16 @@ results_designs <- function(cfg, root) {
 # a dev row: rowNN/eval_docs.parquet (written by design_run since task 14 part A); NULL for older runs
 results_row_eval <- function(run_dir, row) {
   f <- file.path(run_dir, sprintf("row%02d", row), "eval_docs.parquet"); if (!file.exists(f)) return(NULL)
-  as.data.table(arrow::read_parquet(f))
+  as.data.table(pq_read(f))
 }
 # a promoted row: the harness's evaluation table on the test subsample (weighted), its calibrated score (eval_calibrated,
 # since task 14 part A) and the rank of the true class from its predictions
 results_test_eval <- function(run_dir) {
   f <- file.path(run_dir, "eval_docs.parquet"); if (!file.exists(f)) return(NULL)
-  ev <- as.data.table(arrow::read_parquet(f))
-  cf <- file.path(run_dir, "eval_calibrated.parquet"); if (file.exists(cf)) ev <- merge(ev, as.data.table(arrow::read_parquet(cf)), by = "doc_id", all.x = TRUE)
+  ev <- as.data.table(pq_read(f))
+  cf <- file.path(run_dir, "eval_calibrated.parquet"); if (file.exists(cf)) ev <- merge(ev, as.data.table(pq_read(cf)), by = "doc_id", all.x = TRUE)
   pf <- file.path(run_dir, "predictions.parquet")
-  if (file.exists(pf)) { p <- as.data.table(arrow::read_parquet(pf))[!is.na(code)]
+  if (file.exists(pf)) { p <- as.data.table(pq_read(pf))[!is.na(code)]
     tr <- merge(p, ev[, .(doc_id, true)], by = "doc_id")[code == true, .(true_rank = min(rank)), by = doc_id]; ev <- merge(ev, tr, by = "doc_id", all.x = TRUE) }
   ev
 }
@@ -93,7 +93,7 @@ results_table <- function(cfg, root, run_dir, B = RESULTS_B, compute = TRUE) {
     failed <- identical(rows$state[k], "failed"); rj <- if (file.exists(file.path(rd, "result.json"))) jsonlite::read_json(file.path(rd, "result.json"), simplifyVector = TRUE) else NULL
     ev <- results_row_eval(run_dir, i); valid <- sm$valid %||% (if (!is.null(ev)) txt_sort(unique(ev$true)) else character())
     ci <- if (!is.null(ev) && !failed) .results_ci_maybe(ev, valid, B, file.path(rd, "results_ci.json"), compute) else NULL
-    calls <- if (file.exists(file.path(rd, "calls.parquet"))) as.data.table(arrow::read_parquet(file.path(rd, "calls.parquet"))) else NULL
+    calls <- if (file.exists(file.path(rd, "calls.parquet"))) as.data.table(pq_read(file.path(rd, "calls.parquet"))) else NULL
     mt <- rj$metrics; num <- function(x) if (is.null(x)) NA_real_ else as.numeric(x)
     im <- sm$table[sm$table$row == i, , drop = FALSE]
     pr <- if (!failed && isTRUE(r$ok)) design_promotion_of(cfg, root, can, res_m) else NULL
@@ -156,7 +156,7 @@ results_detail <- function(ev, valid = NULL) {
 # what else a row's folder holds: per-stage figures (cascades), the RAG outcomes and the distinct provider fingerprints
 results_row_extras <- function(run_dir, row) {
   rd <- file.path(run_dir, sprintf("row%02d", row)); rj <- if (file.exists(file.path(rd, "result.json"))) jsonlite::read_json(file.path(rd, "result.json"), simplifyVector = TRUE) else NULL
-  calls <- if (file.exists(file.path(rd, "calls.parquet"))) as.data.table(arrow::read_parquet(file.path(rd, "calls.parquet"))) else NULL
+  calls <- if (file.exists(file.path(rd, "calls.parquet"))) as.data.table(pq_read(file.path(rd, "calls.parquet"))) else NULL
   list(stages = if (!is.null(rj$stages)) as.data.table(rj$stages) else NULL, coverage_per_stage = rj$coverage$per_stage, routing = rj$routing,
        rag = if (!is.null(calls)) list(outcomes = calls[, .N, by = outcome][order(-N)], fingerprints = uniqueN(calls$fingerprint[!is.na(calls$fingerprint)]),
                                         calls = nrow(calls), from_cache = sum(calls$from_cache %in% TRUE),
@@ -166,15 +166,15 @@ results_row_extras <- function(run_dir, row) {
 # the "00" / not-a-class block of a promoted row: what the records of the excluded classes were coded as
 results_excluded_block <- function(run_dir) {
   f <- file.path(run_dir, "predictions_excluded.parquet"); if (is.null(run_dir) || is.na(run_dir) || !file.exists(f)) return(NULL)
-  p <- as.data.table(arrow::read_parquet(f)); list(records = uniqueN(p$doc_id), predicted = p[, .N, by = .(code)][order(-N)][seq_len(min(.N, 10L))])
+  p <- as.data.table(pq_read(f)); list(records = uniqueN(p$doc_id), predicted = p[, .N, by = .(code)][order(-N)][seq_len(min(.N, 10L))])
 }
 # the search log and convergence curve when the design is a search winner (runs/search/<project>/<name>/<id>/)
 results_search_of <- function(cfg, root, design_key) {
   for (f in Sys.glob(file.path(root, "runs", "search", cfg$project$name %||% "project", "*", "*", "summary.json"))) {
     s <- tryCatch(jsonlite::read_json(f, simplifyVector = TRUE), error = function(e) NULL); w <- s$winner$design %||% ""
     if (nzchar(w) && identical(sub("\\.yml$", "", basename(w)), design_key)) {
-      d <- dirname(f); return(list(dir = d, log = if (file.exists(file.path(d, "log.parquet"))) as.data.table(arrow::read_parquet(file.path(d, "log.parquet"))) else NULL,
-                                   curve = if (file.exists(file.path(d, "curve.parquet"))) as.data.table(arrow::read_parquet(file.path(d, "curve.parquet"))) else NULL, summary = s)) } }
+      d <- dirname(f); return(list(dir = d, log = if (file.exists(file.path(d, "log.parquet"))) as.data.table(pq_read(file.path(d, "log.parquet"))) else NULL,
+                                   curve = if (file.exists(file.path(d, "curve.parquet"))) as.data.table(pq_read(file.path(d, "curve.parquet"))) else NULL, summary = s)) } }
   NULL
 }
 

@@ -9,7 +9,7 @@ suppressMessages({library(arrow); library(data.table); library(digest); library(
 # read the id + eval-label + primary-text columns, mapped to internal orgnr/div2/ptext via config.
 .read_split_cols <- function(path, cfg) {
   src <- c(proj_id_col(cfg), proj_label_col(cfg), proj_role_col(cfg, "primary"))
-  dt  <- as.data.table(read_parquet(path, col_select = tidyselect::all_of(src)))
+  dt  <- as.data.table(pq_read(path, col_select = tidyselect::all_of(src)))
   setnames(dt, src, c("orgnr", ".rawlabel", "ptext"))
   dt[, div2 := proj_target(cfg, .rawlabel)]
   dt[, .rawlabel := NULL]
@@ -35,7 +35,7 @@ suppressMessages({library(arrow); library(data.table); library(digest); library(
   m <- .splits_manifest(dir); m$content_sha256[[key]] <- value
   write_json(m, file.path(dir, "manifest.json"), auto_unbox = TRUE, pretty = TRUE)
 }
-.read_ids <- function(dir, name) as.data.table(read_parquet(file.path(dir, paste0(name, "_ids.parquet"))))
+.read_ids <- function(dir, name) as.data.table(pq_read(file.path(dir, paste0(name, "_ids.parquet"))))
 
 # ---- 1. splits: dev = dev_fraction of train, stratified on 2-digit division ----
 make_splits <- function(cfg,
@@ -172,7 +172,7 @@ splits_eval_subsample <- function(cfg, sp, valid_div, dir = sp$out_dir) {
     "SPLITS INTEGRITY: recomputed eval_subsample differs from the sealed manifest in %s\n  expected %s\n  got      %s",
     dir, want, got), call. = FALSE)
   f <- file.path(dir, "eval_subsample.parquet")
-  if (file.exists(f) && !identical(.content_hash(as.data.table(read_parquet(f))), want))
+  if (file.exists(f) && !identical(.content_hash(as.data.table(pq_read(f))), want))
     stop("SPLITS INTEGRITY: ", f, " does not match the sealed content hash.", call. = FALSE)
   sub
 }
@@ -187,7 +187,7 @@ splits_seal <- function(dir) {
     dev   = .content_hash(.read_ids(dir, "dev")[, .(orgnr)]),
     test  = .content_hash(.read_ids(dir, "test")[, .(orgnr, div2, seen_in_train)]))
   f <- file.path(dir, "eval_subsample.parquet")
-  if (file.exists(f)) m$content_sha256$eval_subsample <- .content_hash(as.data.table(read_parquet(f))[, .(orgnr, div2, seen_in_train, weight)])
+  if (file.exists(f)) m$content_sha256$eval_subsample <- .content_hash(as.data.table(pq_read(f))[, .(orgnr, div2, seen_in_train, weight)])
   if (!is.null(m$sha256)) { m$sha256_parquet_bytes_legacy <- m$sha256; m$sha256 <- NULL }
   m$sealed <- as.character(Sys.time())
   write_json(m, file.path(dir, "manifest.json"), auto_unbox = TRUE, pretty = TRUE)

@@ -16,7 +16,7 @@ source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root
   L$llm_keywords <- c(.layer("llm_keywords", "llm_keywords", "nb", cc[, .(code, div, text = kw[div])], list(type = "test")), list(seen = TRUE, version = 1L))
   L$notes_excludes <- c(.layer("notes_excludes", "notes_excludes", "nb", cc[, .(code, div, text = ex[div])], list(type = "test")), list(seen = TRUE, version = 1L))
   cfg <- p$cfg; cfg$.layers <- L; cfg$.valid_div <- setdiff(unique(cc$div), "00"); cfg$.root <- p$root
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet")))
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet")))
   list(p = p, ct = ct, cfg = cfg, docs = tr[, .(doc_id = orgnr, text = paste(company_activity, company_purpose))], labels = tr$nace_21_code)
 }
 .run <- function(s, spec) { id <- paste0("tmp_", digest::digest(spec)); register_layer_method(id, "tmp", spec); m <- get_method(id)

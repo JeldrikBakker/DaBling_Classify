@@ -39,7 +39,7 @@ prompt_read <- function(root, version) { f <- file.path(get0("ENGINE_ROOT", envi
 text_layers_build <- function(cfg, root, raw_text) {
   ep <- proj_path(root, cfg$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet")
   if (!file.exists(ep)) return(list())
-  e <- as.data.table(arrow::read_parquet(ep)); pv <- unique(e$prompt_version %||% NA_character_)
+  e <- as.data.table(pq_read(ep)); pv <- unique(e$prompt_version %||% NA_character_)
   out <- list()
   for (id in names(TEXT_LAYER_VARIANTS)) {
     t <- enriched_doc_text(e, TEXT_LAYER_VARIANTS[[id]], raw_text)
@@ -91,7 +91,7 @@ text_layers_write <- function(cfg, root, progress = function(m) invisible()) {
   rec <- proj_read_records(cfg, proj_path(root, cfg$paths$test), label = FALSE)
   raw <- units_record_text(cfg, units_build(cfg, rec, label_col = NULL), proj_default_text_variant(cfg), rec)
   T <- text_layers_build(cfg, root, raw); if (!length(T)) return(list())
-  enr <- arrow::read_parquet(proj_path(root, cfg$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet"))
+  enr <- pq_read(proj_path(root, cfg$paths$text_enrich %||% "data/processed/doc_enrich_v0.3_subsample.parquet"))
   dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
   for (id in names(T)) { progress(id); x <- T[[id]]; vs <- layer_versions(cfg, root, id)
     if (length(vs) && identical(vs[[length(vs)]]$content_sha256, x$content_sha256)) { out[[id]] <- vs[[length(vs)]]; next }

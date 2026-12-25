@@ -55,7 +55,7 @@ openml_export_row <- function(cfg, root, run_dir, row, split = c("dev", "test"),
                macro_f1 = .est(r$test_macro_f1, ci = "the harness's point estimate"), coverage95 = .est(r$test_coverage95, r$test_coverage95_lo, r$test_coverage95_hi, "95 % percentile bootstrap, calibration held fixed"))
     pj <- jsonlite::read_json(file.path(d, "promotion.json")); run_id <- basename(d); lock <- list(scope = "promotion", reason = pj$reason, date = pj$date)
     procedure <- "holdout: the locked test set, its sealed evaluation subsample with inclusion weights (one measurement per promotion)"; excl <- cfg$eval$exclude_divisions %||% character() }
-  p <- as.data.table(arrow::read_parquet(pf))
+  p <- as.data.table(pq_read(pf))
   x <- list(schema_version = OPENML_SCHEMA_VERSION,
     task = list(task_type = "supervised text classification (text -> code)", project = cfg$project$name %||% "project", evidence = cfg$project$evidence %||% "benchmark",
                 target = cfg$data$label_col %||% "label", classes = as.list(valid), splits = list(version = dv$splits$version %||% "canonical", manifest_sha256 = dv$splits$manifest_sha256 %||% NA_character_),

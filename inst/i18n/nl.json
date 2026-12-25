@@ -83,6 +83,7 @@
   "cancelling": "Annuleren …",
   "finished": "Klaar: %s",
   "failed": "Mislukt: %s",
+  "log_at": "Volledig logboek: %s",
   "cancelled": "Geannuleerd: %s (run gemarkeerd als ABORTED)",
   "busy": "Er draait al een taak: %s",
   "started": "Gestart: %s",

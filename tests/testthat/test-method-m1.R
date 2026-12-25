@@ -7,7 +7,7 @@ for (f in c("text_locale", "project", "doc_text", "contract", "registry", "layer
   source(file.path(root, "R", paste0(f, ".R")))
 
 setup_m1 <- function() {
-  all <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  all <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   all[, div2 := substr(nace_21_code, 1, 2)]
   all[, text := build_document_text_vec(company_activity, company_purpose)]
   ct <- unique(all[, .(code = div2, text_nb = nace_21_name_nb,
@@ -60,7 +60,7 @@ test_that("vocabulary is fitted without evaluation documents", {
 
 test_that("M1_nb_maxcode scores divisions via max over 5-digit code titles", {
   e <- setup_m1()
-  all <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  all <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   all[, div := substr(nace_21_code, 1, 2)]
   cc <- unique(all[, .(code = nace_21_code, div,
                        text_nb = nace_21_name_nb,
@@ -79,7 +79,7 @@ test_that("M1_nb_maxcode scores divisions via max over 5-digit code titles", {
 
 test_that("M1_stem_maxcode lower-cases + stems, matching case/number variants", {
   e <- setup_m1()
-  all <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  all <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   all[, div := substr(nace_21_code, 1, 2)]
   cc <- unique(all[, .(code = nace_21_code, div,
                        text_nb = nace_21_name_nb,

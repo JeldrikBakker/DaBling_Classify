@@ -149,7 +149,7 @@ layers_build <- function(cfg, root, ct, train = NULL) {
   }
   ep <- proj_path(root, cfg$paths$class_enrich %||% "")
   if (nzchar(cfg$paths$class_enrich %||% "") && file.exists(ep)) {
-    e <- as.data.table(arrow::read_parquet(ep))
+    e <- as.data.table(pq_read(ep))
     base <- unique(ct$class_codes[, .(code, div)])
     src <- list(type = "llm class enrichment", file = cfg$paths$class_enrich, sha256 = digest::digest(file = ep, algo = "sha256"),
                 prompt = cfg$classification$enrich_prompt %||% cfg$llm$prompt_versions$class_enrich %||% sub("^.*(class_enrich_v[0-9.]+)\\.parquet$", "\\1", cfg$paths$class_enrich),
@@ -174,7 +174,7 @@ layer_load_stored <- function(cfg, root, id, version = NULL) {
   vs <- layer_versions(cfg, root, id); if (!length(vs)) return(NULL)
   m <- if (is.null(version)) vs[[length(vs)]] else Filter(function(x) identical(as.integer(x$version), as.integer(version)), vs)[[1]]
   f <- file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version), "content.parquet"); if (!file.exists(f)) return(NULL)
-  x <- .layer(id, m$kind, m$key, arrow::read_parquet(f), m$source, m$cost, m$declares)
+  x <- .layer(id, m$kind, m$key, pq_read(f), m$source, m$cost, m$declares)
   x
 }
 

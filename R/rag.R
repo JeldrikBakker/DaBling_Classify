@@ -214,7 +214,7 @@ design_rag_step <- function(b, cur, ctx, ids) {
   # part D rule: a RAG row stores the previous step's predictions in its run folder; a rerun of that folder reads them
   # (so the shortlist, the prompts and the cache hits are identical)
   if (!is.null(ctx$row_dir) && !is.null(cur)) { pf <- file.path(ctx$row_dir, sprintf("previous_step_s%02d.parquet", i))
-    if (file.exists(pf) && !isFALSE(ctx$reuse_previous)) { cur <- as.data.table(arrow::read_parquet(pf)); E$notes$previous_step <- list(file = basename(pf), reused = TRUE) }
+    if (file.exists(pf) && !isFALSE(ctx$reuse_previous)) { cur <- as.data.table(pq_read(pf)); E$notes$previous_step <- list(file = basename(pf), reused = TRUE) }
     else { arrow::write_parquet(cur[, .(doc_id, code, score, rank)], pf); E$notes$previous_step <- list(file = basename(pf), reused = FALSE) } }
   rg <- design_rag_step(b, cur, ctx, ids)
   E$cur <- rg$pred; E$fallback <- rg$fallback; E$notes$rag <- rg$notes

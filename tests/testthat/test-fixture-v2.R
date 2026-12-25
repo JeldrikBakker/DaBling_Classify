@@ -5,8 +5,8 @@ suppressMessages({library(testthat); library(data.table)})
 root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
 if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
 source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
-fx <- as.data.table(arrow::read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
-pop <- as.data.table(arrow::read_parquet(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))
+fx <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+pop <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))
 
 test_that("v2 properties: unseen test texts, a label distribution, a class with no words, a text with no known words", {
   tr <- fx[split == "train"]; te <- fx[split == "test"]
@@ -21,7 +21,7 @@ test_that("v2 properties: unseen test texts, a label distribution, a class with 
   expect_false(any(strsplit(txt_lower(nk$company_activity), "[^[:alpha:]]+")[[1]] %in% words_train))         # no known word
   # the methods still run on it (a document with no known word gets a ranking, not an error)
   r <- run_benchmark(P$cfg, method_id = "M1_stem_maxcode", mode = "full", root = P$root, regression = TRUE)
-  pr <- as.data.table(arrow::read_parquet(file.path(r$run_dir, "predictions_full.parquet"))); expect_true(nk$orgnr %in% pr$doc_id)
+  pr <- as.data.table(pq_read(file.path(r$run_dir, "predictions_full.parquet"))); expect_true(nk$orgnr %in% pr$doc_id)
 })
 
 test_that("the unlabelled population goes through intake: role unlabelled, no label column required, 0 labelled, splits unchanged", {

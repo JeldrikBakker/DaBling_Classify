@@ -25,7 +25,7 @@ if (!is.null(flag("fixes"))) {
 n <- flag("sample")
 if (!is.null(n)) {
   tmp <- tempfile("health_sample"); dir.create(tmp); set.seed(cfg$run$seed)
-  for (r in c("train", "test")) { d <- arrow::read_parquet(proj_path(root, cfg$paths[[r]])); d <- d[sample(nrow(d), min(nrow(d), as.integer(n))), ]
+  for (r in c("train", "test")) { d <- pq_read(proj_path(root, cfg$paths[[r]])); d <- d[sample(nrow(d), min(nrow(d), as.integer(n))), ]
     f <- file.path(tmp, paste0(r, ".parquet")); arrow::write_parquet(d, f); cfg$paths[[r]] <- f }
   cfg$files <- NULL; cfg$paths$processed <- file.path(tmp, "processed")
 }

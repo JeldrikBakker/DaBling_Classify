@@ -83,6 +83,7 @@
   "cancelling": "Cancelling …",
   "finished": "Finished: %s",
   "failed": "Failed: %s",
+  "log_at": "Full log: %s",
   "cancelled": "Cancelled: %s (run marked ABORTED)",
   "busy": "A job is already running: %s",
   "started": "Started: %s",

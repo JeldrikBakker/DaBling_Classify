@@ -30,8 +30,8 @@ health_dir <- function(cfg, root = cfg$.root) file.path(dirname(units_project_di
   if (!fresh) { progress("unit tables"); man <- units_write_project(cfg, root, progress) }
   d <- units_project_dir(cfg, root)
   out <- lapply(setNames(names(man$sets), names(man$sets)), function(r) list(
-    units = as.data.table(arrow::read_parquet(file.path(d, sprintf("units_%s.parquet", r)))),
-    labels = as.data.table(arrow::read_parquet(file.path(d, sprintf("labels_%s.parquet", r))))))
+    units = as.data.table(pq_read(file.path(d, sprintf("units_%s.parquet", r)))),
+    labels = as.data.table(pq_read(file.path(d, sprintf("labels_%s.parquet", r))))))
   list(sets = out, manifest = man)
 }
 

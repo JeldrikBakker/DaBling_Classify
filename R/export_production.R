@@ -252,8 +252,8 @@ export_classify_missing <- function(missing, out) {
 # in the clean session; codes, ranks, scores, calibrated scores and routes are compared with what the promotion stored. Reading
 # those test texts is logged in the lockbox log with scope "export-validation" -- visible, NOT counted: no metric is computed.
 export_validate <- function(cfg, root, run_dir, out) {
-  ref <- as.data.table(arrow::read_parquet(file.path(run_dir, "predictions.parquet")))
-  cal <- as.data.table(arrow::read_parquet(file.path(run_dir, "eval_calibrated.parquet")))
+  ref <- as.data.table(pq_read(file.path(run_dir, "predictions.parquet")))
+  cal <- as.data.table(pq_read(file.path(run_dir, "eval_calibrated.parquet")))
   pj <- .export_row(run_dir); a <- readRDS(file.path(run_dir, "artefacts.rds"))
   log_test_access(list(id = basename(run_dir), dir = run_dir, root = root), a$method_id, "export-validation",
                   reason = sprintf("export validation of promotion %s (predictions compared with stored predictions; no metric)", basename(run_dir)))

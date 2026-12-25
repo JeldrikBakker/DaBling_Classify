@@ -52,6 +52,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::checkboxGroupInput(ns("rep_formats"), NULL, inline = TRUE, choices = stats::setNames(c("html", "pdf", "docx"), c(i18n("results.fmt_html", lang = l), i18n("results.fmt_pdf", lang = l), i18n("results.fmt_docx", lang = l))), selected = c("html", "pdf", "docx")),
           shiny::actionButton(ns("rep_go"), i18n("results.make_report", lang = l), class = "primary"),
           shiny::actionButton(ns("exp_openml"), i18n("results.export_openml", lang = l)), shiny::actionButton(ns("exp_bundle"), i18n("results.export_bundle", lang = l))),
+        shiny::uiOutput(ns("job_failed")),
         shiny::uiOutput(ns("prod_export")), shiny::uiOutput(ns("pop_score")),
         shiny::div(class = "wb-panel", style = "margin-top:12px", shiny::tags$b(i18n("results.report_contains_h", lang = l)), shiny::p(class = "small", style = "margin:6px 0 0", i18n("results.report_contains", lang = l))),
         shiny::uiOutput(ns("outputs")),
@@ -260,6 +261,11 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       run_job(i18n("results.job_report", s$design_key, lang = L()), report_job, list(run_dir = s$latest_run, formats = f)) })
     shiny::observeEvent(input$exp_openml, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_openml", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "openml")) })
     shiny::observeEvent(input$exp_bundle, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_bundle", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "bundle")) })
+    # why this screen's last job failed (for a report: Quarto's own message), and where its whole log is (task 17 part B)
+    output$job_failed <- shiny::renderUI({ if (is.null(job) || !identical(job$state, "failed") || !identical(job$owner, "results")) return(NULL)
+      shiny::div(class = "wb-panel", role = "alert", style = "margin-top:12px", shiny::tags$b(class = "flag", i18n("job.failed", job$action, lang = L())),
+        shiny::tags$pre(class = "small", style = "white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0", job$message),
+        shiny::p(class = "small muted", style = "margin:0", i18n("job.log_at", proj_rel(root, file.path(job$job_dir, "log.txt")), lang = L()))) })
     output$outputs <- shiny::renderUI({ s <- sel(); l <- L(); if (!is.null(job)) job$state; if (is.null(s)) return(NULL); c <- cfg()
       base <- sprintf("%s_%s_%s", c$project$name %||% "project", s$design_key, basename(s$latest_run))
       rep <- Sys.glob(file.path(root, "reports", "out", paste0(base, ".*"))); ex <- Sys.glob(file.path(root, "reports", "out", "openml", paste0(base, "_row*.json")))

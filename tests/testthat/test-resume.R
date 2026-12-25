@@ -9,7 +9,7 @@ source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root
 
 res_project <- function(population = FALSE) {
   P <- fixture_project(); cfg <- P$cfg; cfg$policy <- list(information = "research")
-  if (population) { po <- as.data.table(arrow::read_parquet(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))[, company_name := ""]
+  if (population) { po <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))[, company_name := ""]
     arrow::write_parquet(po, file.path(P$root, "population.parquet")); cfg <- intake_add_file(cfg, list(path = "population.parquet", role = "unlabelled"), root = P$root) }
   p <- intake_save_config(cfg, "fx", root = P$root); list(root = P$root, cfg = load_config(path = p, root = P$root), cfg_path = p)
 }
@@ -115,6 +115,6 @@ test_that("chunked population scoring equals unchunked scoring (every text predi
   f <- design_save(design_new(A$cfg, A$root, "pc", "logreg\nlogreg + fastText -> stack"), A$cfg, A$root)
   for (rw in 1:2) { fd <- suppressWarnings(suppressMessages(population_fit_dev(A$cfg, A$root, f, rw)))
     a <- suppressMessages(population_score(A$cfg, A$root, fd$dir, chunk = 7L)); b <- suppressMessages(population_score(A$cfg, A$root, fd$dir))
-    pa <- arrow::read_parquet(file.path(a$dir, "population_predictions.parquet")); pb <- arrow::read_parquet(file.path(b$dir, "population_predictions.parquet"))
+    pa <- pq_read(file.path(a$dir, "population_predictions.parquet")); pb <- pq_read(file.path(b$dir, "population_predictions.parquet"))
     expect_identical(pa, pb, info = paste("row", rw)) }
 })

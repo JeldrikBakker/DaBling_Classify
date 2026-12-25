@@ -10,7 +10,7 @@ P <- fixture_project()
 DF <- design_save(design_new(P$cfg, P$root, "prod", "logreg\nlogreg + fastText -> stack\nfastText -> prior_adjust"), P$cfg, P$root)
 RUN <- suppressWarnings(suppressMessages(design_run(P$cfg, P$root, DF, sample_n = NULL)))
 test_texts <- function(run_dir) {
-  ref <- as.data.table(arrow::read_parquet(file.path(run_dir, "predictions_full.parquet"))); rc <- units_role_cols(P$cfg)
+  ref <- as.data.table(pq_read(file.path(run_dir, "predictions_full.parquet"))); rc <- units_role_cols(P$cfg)
   rec <- proj_read_records(P$cfg, proj_path(P$root, P$cfg$paths$test)); rr <- rec[match(unique(ref$doc_id), as.character(rec$orgnr))]
   cov <- as.data.frame(setNames(lapply(setdiff(names(rc), "primary"), function(k) rr[[rc[[k]]]]), setdiff(names(rc), "primary")))
   list(ref = ref, texts = rr[[rc$primary]], cov = if (ncol(cov)) cov else NULL, ids = as.character(rr$orgnr))

@@ -266,6 +266,11 @@ proj_text_locale <- function(cfg) {
 # root (the engine convention). Relative paths behave exactly as before (file.path(root, p)).
 proj_path <- function(root, p) if (grepl("^([A-Za-z]:[\\\\/]|[\\\\/])", p)) p else file.path(root, p)
 
+# The one way the workbench reads a parquet file (task 17 part B). arrow maps a file into memory by default; on Windows a
+# mapped file cannot be overwritten, replaced or deleted while anything read from it is alive ("Windows error 1224"), and
+# the app reads and rewrites the same files in one session (batches, layers, splits). The values are the same either way.
+pq_read <- function(path, ...) arrow::read_parquet(path, ..., mmap = FALSE)
+
 # a path inside the project as shown and stored: relative to the root, with forward slashes; a path outside it unchanged.
 # Never a regular expression built from the root: a Windows root holds backslashes (task 17 part A). On Windows the root
 # and the path may differ in slashes and in case.
@@ -280,6 +285,6 @@ proj_rel <- function(root, p, win = identical(.Platform$OS.type, "windows")) {
 
 .proj_read_table <- function(path) {
   if (!file.exists(path)) stop("project file not found: ", path)
-  if (grepl("\\.parquet$", path, ignore.case = TRUE)) as.data.frame(arrow::read_parquet(path))
+  if (grepl("\\.parquet$", path, ignore.case = TRUE)) as.data.frame(pq_read(path))
   else utils::read.csv(path, stringsAsFactors = FALSE)
 }

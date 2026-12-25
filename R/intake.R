@@ -11,8 +11,8 @@ suppressMessages({library(arrow); library(data.table); library(jsonlite)})
 intake_read <- function(path, n = Inf) {
   ext <- txt_lower(tools::file_ext(path))
   if (ext %in% c("parquet", "parq", "pq")) {
-    if (is.finite(n)) as.data.table(head(as.data.frame(arrow::read_parquet(path)), n))
-    else as.data.table(arrow::read_parquet(path))
+    if (is.finite(n)) as.data.table(head(as.data.frame(pq_read(path)), n))
+    else as.data.table(pq_read(path))
   } else if (ext == "csv") {
     data.table::fread(path, nrows = if (is.finite(n)) n else Inf, encoding = "UTF-8")
   } else stop("unsupported file type: ", ext, " (use csv or parquet)")

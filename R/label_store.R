@@ -77,7 +77,7 @@ labels_read <- function(cfg, root, batch = NULL, coder = NULL) {
   f <- if (dir.exists(d)) list.files(d, pattern = "\\.parquet$", recursive = TRUE, full.names = TRUE) else character()
   if (!is.null(coder)) f <- f[endsWith(basename(f), paste0("_", .coder_file(coder), ".parquet"))]
   if (!length(f)) return(setnames(data.table(matrix(character(), 0, length(LABEL_FIELDS))), LABEL_FIELDS))
-  x <- rbindlist(lapply(f, function(z) as.data.table(arrow::read_parquet(z))), use.names = TRUE)
+  x <- rbindlist(lapply(f, function(z) as.data.table(pq_read(z))), use.names = TRUE)
   if (!is.null(coder)) { cid <- coder; x <- x[which(x$coder == cid)] }
   x[order(at, label_id, method = "radix")]
 }
@@ -119,7 +119,7 @@ unit_texts <- function(cfg, root, batch) {
   role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
   pop <- identical(batch$manifest$source$role, "unlabelled")                                                  # task 15 part A2: a population run's units
   uf <- if (pop) proj_path(root, batch$manifest$source$dir) |> file.path("units.parquet") else file.path(units_project_dir(cfg, root), sprintf("units_%s.parquet", role))
-  ut <- if (file.exists(uf)) as.data.table(arrow::read_parquet(uf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$units) }
+  ut <- if (file.exists(uf)) as.data.table(pq_read(uf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$units) }
   ut <- ut[unit_id %in% u$unit_id]; roles <- proj_text_variant_roles(cfg)
   ut[, text := .join_texts(lapply(intersect(roles, names(ut)), function(r) ut[[r]]))]
   ut[, .(unit_id, text, class = NA_character_)]
@@ -144,9 +144,9 @@ unit_suggestions <- function(cfg, root, batch, unit_id, k = 5L) {
   f <- if (pop) "population_predictions.parquet" else if (file.exists(file.path(dir, "predictions_full.parquet"))) "predictions_full.parquet" else "scores.parquet"
   role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
   mf <- if (pop) file.path(dir, "members.parquet") else file.path(units_project_dir(cfg, root), sprintf("members_%s.parquet", role))
-  mem <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
+  mem <- if (file.exists(mf)) as.data.table(pq_read(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
   uid <- unit_id; ids <- as.character(mem$orgnr[which(mem$unit_id == uid)])
-  p <- as.data.table(arrow::read_parquet(file.path(dir, f)))[as.character(doc_id) %in% ids]
+  p <- as.data.table(pq_read(file.path(dir, f)))[as.character(doc_id) %in% ids]
   if (!nrow(p)) return(data.table(code = character(), score = numeric(), rank = integer()))
   p <- p[as.character(doc_id) == as.character(doc_id[1])][order(rank)]; p <- p[!.non_class(cfg, code)][seq_len(min(.N, k))]
   p[, .(code, score, rank)]
@@ -192,7 +192,7 @@ REFERENCE_INDEX_DECLARES <- list(files = c("label_store.R", "units.R", "method_t
   ud <- units_project_dir(cfg, root); uf <- file.path(ud, "units_train.parquet"); lf <- file.path(ud, "labels_train.parquet")
   stored <- file.exists(uf) && file.exists(lf)
   if (stored) { h <- c(units = digest::digest(file = uf, algo = "sha256"), labels = digest::digest(file = lf, algo = "sha256"))
-    ut <- if (read) as.data.table(arrow::read_parquet(uf)); lt <- if (read) as.data.table(arrow::read_parquet(lf)) }
+    ut <- if (read) as.data.table(pq_read(uf)); lt <- if (read) as.data.table(pq_read(lf)) }
   else { b <- units_build(cfg, proj_read_records(cfg, proj_path(root, cfg$paths$train))); ut <- as.data.table(b$units); lt <- as.data.table(b$labels)
     h <- c(units = digest::digest(ut, algo = "sha256"), labels = digest::digest(lt, algo = "sha256")) }
   roles <- proj_text_variant_roles(cfg)

@@ -92,7 +92,7 @@ test_that("batches: the purpose fixes mode and weights; stored, never overwritte
   expect_true(any(b3$assignments$is_gold)); expect_true(all(b3$assignments[is_gold == TRUE]$unit_id %in% gold_pool_units(cfg, p$root)))
   expect_false(any(b3$units$unit_id %in% b$units$unit_id))
   # never overwritten
-  fp <- file.path(batches_dir(cfg, p$root), b$manifest$id, "units.parquet"); x <- arrow::read_parquet(fp); x$pi[1] <- 0.5; arrow::write_parquet(x, fp)
+  fp <- file.path(batches_dir(cfg, p$root), b$manifest$id, "units.parquet"); x <- pq_read(fp); x$pi[1] <- 0.5; arrow::write_parquet(x, fp)
   expect_error(batch_read(cfg, p$root, b$manifest$id), "differs from its manifest")
   expect_equal(nrow(batches_list(cfg, p$root)), 4L)
   expect_error(assign_coders("u1", "coder_01", overlap = 0.5), "two coders")
@@ -123,7 +123,7 @@ test_that("cross-fitted scores: folds by unit (identical texts never straddle fo
 test_that("the audit frame of a run on the test split: units with the records the run predicted, no labels read", {
   p <- .lab_project(); cfg <- p$cfg
   r <- run_benchmark(cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE)
-  fr <- audit_frame(cfg, p$root, r$run_dir, "test"); pr <- arrow::read_parquet(file.path(r$run_dir, "predictions_full.parquet"))
+  fr <- audit_frame(cfg, p$root, r$run_dir, "test"); pr <- pq_read(file.path(r$run_dir, "predictions_full.parquet"))
   expect_equal(sum(fr$n), length(unique(pr$doc_id))); expect_false(any(c("code", "label", "div2") %in% names(fr)))
 })
 

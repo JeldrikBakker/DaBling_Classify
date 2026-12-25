@@ -19,11 +19,11 @@ cfg <- load_config()
 excl <- cfg$eval$exclude_divisions %||% character()
 sp <- make_splits(cfg, train_path = file.path(root, cfg$paths$train),
                   test_path = file.path(root, cfg$paths$test), out_dir = file.path(root, "splits"))
-tr <- as.data.table(read_parquet(file.path(root, cfg$paths$train),
+tr <- as.data.table(pq_read(file.path(root, cfg$paths$train),
         col_select = c("orgnr","company_activity","company_purpose")))
 tr[, text := mapply(build_document_text, company_activity, company_purpose)]
 tr[, act_norm := normalise_activity(company_activity)]
-te <- as.data.table(read_parquet(file.path(root, cfg$paths$test),
+te <- as.data.table(pq_read(file.path(root, cfg$paths$test),
         col_select = c("orgnr","company_activity","company_purpose","nace_21_code")))
 te[, `:=`(text = mapply(build_document_text, company_activity, company_purpose),
           true = substr(nace_21_code,1,2), act_norm = normalise_activity(company_activity))]
@@ -65,7 +65,7 @@ for (N in sizes) {
   for (meth in c("M0b_tfidf_logreg", "M3_fasttext")) {
     lab <- if (meth == "M0b_tfidf_logreg") "M0b" else "M3"
     if (N >= nrow(core)) {                                  # reuse stored full-size run
-      pred <- as.data.table(read_parquet(file.path(STORED[[lab]], "predictions_full.parquet")))
+      pred <- as.data.table(pq_read(file.path(STORED[[lab]], "predictions_full.parquet")))
     } else {
       m <- get_method(meth)
       model <- m$fit(cs[, .(doc_id = orgnr, text)], cs$div2, NULL, cfg)
@@ -85,7 +85,7 @@ for (N in sizes) {
 res <- rbindlist(rows)
 
 # M2a_full label-free reference (full-test top-1/top-10)
-m2a_pred <- as.data.table(read_parquet(file.path(STORED$M2a_full, "predictions_full.parquet")))
+m2a_pred <- as.data.table(pq_read(file.path(STORED$M2a_full, "predictions_full.parquet")))
 m2a <- eval_full(m2a_pred, character())
 ref <- list(top1 = m2a$top1$estimate, top10 = m2a$top10$estimate)
 write_parquet(res, "data/processed/learning_curve.parquet")

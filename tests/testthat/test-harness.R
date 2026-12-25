@@ -12,7 +12,7 @@ fixture <- file.path(root, "tests", "fixtures", "mini_nace.parquet")
 setup_env <- function(target = 300L) {
   d <- file.path(tempdir(), paste0("mini_", as.integer(runif(1, 1, 1e7))))
   dir.create(d, showWarnings = FALSE, recursive = TRUE)
-  all <- as.data.table(read_parquet(fixture))
+  all <- as.data.table(pq_read(fixture))
   write_parquet(all[split == "train"], file.path(d, "train.parquet"))
   write_parquet(all[split == "test"],  file.path(d, "test.parquet"))
   cfg <- list(.root = d, paths = list(train = "train.parquet", test = "test.parquet"),

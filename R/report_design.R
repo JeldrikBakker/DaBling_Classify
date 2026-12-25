@@ -18,8 +18,8 @@ design_hardware <- function() {
 report_banner <- function(cfg, root, run_dir, rows_tab) {
   sm <- tryCatch(jsonlite::read_json(file.path(run_dir, "summary.json"), simplifyVector = TRUE), error = function(e) list())
   st <- tryCatch(jsonlite::read_json(file.path(run_dir, "status.json"), simplifyVector = TRUE), error = function(e) list())
-  fp <- unlist(lapply(rows_tab$row, function(i) { f <- file.path(run_dir, sprintf("row%02d", i), "calls.parquet"); if (file.exists(f)) unique(stats::na.omit(arrow::read_parquet(f)$fingerprint)) }))
-  mdl <- unlist(lapply(rows_tab$row, function(i) { f <- file.path(run_dir, sprintf("row%02d", i), "calls.parquet"); if (file.exists(f)) unique(stats::na.omit(arrow::read_parquet(f)$model_id)) }))
+  fp <- unlist(lapply(rows_tab$row, function(i) { f <- file.path(run_dir, sprintf("row%02d", i), "calls.parquet"); if (file.exists(f)) unique(stats::na.omit(pq_read(f)$fingerprint)) }))
+  mdl <- unlist(lapply(rows_tab$row, function(i) { f <- file.path(run_dir, sprintf("row%02d", i), "calls.parquet"); if (file.exists(f)) unique(stats::na.omit(pq_read(f)$model_id)) }))
   list(date = format(Sys.time(), "%Y-%m-%d %H:%M"), project = cfg$project$name %||% "project", design = st$design %||% NA_character_, version = st$version %||% NA,
        design_sha256 = st$content_sha256 %||% NA_character_, run = basename(run_dir), engine_commit = tryCatch(.git_commit(root), error = function(e) NA_character_),
        llm_models = unique(mdl), fingerprints = length(unique(fp)), n_dev = sm$n_dev %||% NA, fasttext_thread = sm$fasttext_thread %||% NA)
@@ -77,6 +77,26 @@ report_figures <- function(tab) {
 # ---- rendering (scripts/14c_report.R, the screen's "Make report") ---------------------------------------------------------------
 # formats: html, pdf (through Typst, bundled with Quarto: no LaTeX needed), docx. The Quarto R session gets this session's
 # library paths (renv), the run, the rows and a figures file (the parity test). Output: reports/out/<project>_<design>_<run>.<ext>
+# Each format is rendered on its own (task 17 part B): one that fails does not discard the others; Quarto's full output goes to
+# the log, and when all formats have had their turn the call stops with class "wb_report_failed" ($files: what was made).
+# HTML comes last: its "Other formats" links name only the files that exist.
+# Quarto's own message: what it calls the error (without the stack trace), else its last lines
+quarto_error_text <- function(out, n = 12L) {
+  ln <- trimws(gsub("\033\\[[0-9;?]*[A-Za-z]", "", unlist(strsplit(paste(out, collapse = "\n"), "\r?\n"))), "right"); ln <- ln[nzchar(ln)]
+  i <- grep("^(ERROR|Error|error:|Quitting from)", trimws(ln)); if (!length(i)) return(paste(utils::tail(ln, 8L), collapse = "\n"))
+  ln <- ln[i[1]:length(ln)]; k <- grep("^\\s*(Stack trace|Backtrace)", ln); if (length(k) && k[1] > 1L) ln <- ln[seq_len(k[1] - 1L)]
+  paste(utils::head(ln, n), collapse = "\n")
+}
+# one quarto_render() call -> NULL, or list(message, log) when it failed. Never quiet = TRUE: that also hides the error
+.quarto_try <- function(..., show = FALSE) {
+  run <- function() tryCatch({ quarto::quarto_render(..., quiet = FALSE); NULL }, error = identity)
+  if (show) { e <- run(); log <- "(shown above)" }
+  else { f <- tempfile("quarto_out"); con <- file(f, open = "wt"); sink(con); sink(con, type = "message")     # what Quarto prints: into the log only when it fails
+    e <- tryCatch(run(), finally = { sink(type = "message"); sink(); close(con) }); log <- readLines(f, warn = FALSE); unlink(f) }
+  if (is.null(e)) return(NULL)
+  x <- e; while (is.null(x$stderr) && inherits(x$parent, "condition")) x <- x$parent        # processx's error carries what Quarto wrote to stderr
+  list(message = quarto_error_text(if (any(nzchar(x$stderr))) x$stderr else conditionMessage(e)), log = log)
+}
 render_design_report <- function(cfg, root, run_dir, rows = NULL, formats = c("html", "pdf", "docx"), out_dir = file.path(root, "reports", "out"), figures_out = NULL, quiet = TRUE) {
   if (!nzchar(Sys.which("quarto")) && is.null(tryCatch(quarto::quarto_path(), error = function(e) NULL))) stop("REPORT: the Quarto CLI is not installed", call. = FALSE)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -85,23 +105,33 @@ render_design_report <- function(cfg, root, run_dir, rows = NULL, formats = c("h
   base <- sprintf("%s_%s_%s", cfg$project$name %||% "project", basename(dirname(run_dir)), basename(run_dir)); out <- character()
   # the copy carries the OUTPUT name, so the HTML's "Other formats" links (Quarto names them after the source) point at the
   # files that land next to it in out_dir; the links list only the formats rendered in this call (task 15 part B)
-  tmp <- tempfile("report"); dir.create(tmp); qmd <- file.path(tmp, paste0(base, ".qmd")); file.copy(src, qmd)
-  others <- unname(c(pdf = "typst", docx = "docx")[intersect(c("pdf", "docx"), formats)])
-  links <- if (length(others)) others else FALSE
+  # the long form of the temp path: Windows may give the short one (C:\Users\GEBRUI~1\...), and Quarto, which sees the long
+  # one, then refuses to clean up "a directory that isn't a subdirectory" and fails after the document was made (F21)
+  tmp <- tempfile("report"); dir.create(tmp); tmp <- normalizePath(tmp); qmd <- file.path(tmp, paste0(base, ".qmd")); file.copy(src, qmd)
   old <- Sys.getenv("R_LIBS"); Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)); on.exit(Sys.setenv(R_LIBS = old), add = TRUE)
   run_dir <- normalizePath(run_dir); root <- normalizePath(root); out_dir <- normalizePath(out_dir); er <- normalizePath(er)   # absolute before the cd
   if (!is.null(figures_out)) figures_out <- normalizePath(figures_out, mustWork = FALSE)
   owd <- setwd(tmp); on.exit(setwd(owd), add = TRUE)       # Quarto resolves the Typst output link against the working directory
-  for (fm in formats) { qf <- switch(fm, html = "html", pdf = "typst", docx = "docx", stop("REPORT: format is html, pdf or docx", call. = FALSE)); ext <- if (fm == "pdf") "pdf" else fm
-    quarto::quarto_render(qmd, output_format = qf, quiet = quiet, metadata = if (fm == "html") list(`format-links` = links) else NULL,
-                          execute_params = list(config = cp, run = normalizePath(run_dir), rows = if (is.null(rows)) NULL else as.list(as.integer(rows)), root = normalizePath(root), engine = normalizePath(er),
-                                                figures_out = if (identical(fm, formats[1])) figures_out else NULL))
-    f <- file.path(tmp, paste0(base, ".", ext)); if (!file.exists(f)) stop("REPORT: Quarto produced no ", ext, call. = FALSE)
-    dest <- file.path(out_dir, paste0(base, ".", ext)); file.copy(f, dest, overwrite = TRUE); out <- c(out, dest) }
-  out
+  bad <- setdiff(formats, c("html", "pdf", "docx")); if (length(bad)) stop("REPORT: format is html, pdf or docx", call. = FALSE)
+  failed <- list(); figs <- figures_out
+  for (fm in intersect(c("pdf", "docx", "html"), formats)) { job_progress(stage = paste("rendering the report:", fm))
+    links <- unname(c(pdf = "typst", docx = "docx")[intersect(c("pdf", "docx"), names(out))]); f <- file.path(tmp, paste0(base, ".", fm))
+    x <- .quarto_try(qmd, output_format = if (fm == "pdf") "typst" else fm, metadata = if (fm == "html") list(`format-links` = if (length(links)) links else FALSE) else NULL, show = !quiet,
+                     execute_params = list(config = cp, run = run_dir, rows = if (is.null(rows)) NULL else as.list(as.integer(rows)), root = root, engine = er, figures_out = figs))
+    if (is.null(x) && !file.exists(f)) x <- list(message = paste("Quarto produced no", fm), log = paste("Quarto produced no", fm))
+    if (is.null(x)) { dest <- file.path(out_dir, basename(f))
+      if (file.copy(f, dest, overwrite = TRUE)) { out[fm] <- dest; figs <- NULL; next }
+      x <- list(message = paste("the file could not be written (is it open in another program?):", dest), log = dest) }
+    failed[[fm]] <- x$message; if (quiet) cat("--- Quarto's output for", fm, "---\n", x$log, "\n--- end of Quarto's output ---\n", sep = "\n")
+  }
+  out <- out[intersect(formats, names(out))]
+  if (length(failed)) stop(structure(class = c("wb_report_failed", "error", "condition"), list(call = NULL, files = unname(out), failed = failed,
+    message = paste(c(sprintf("REPORT: %s failed%s", paste(names(failed), collapse = ", "), if (length(out)) paste0("; made: ", paste(names(out), collapse = ", ")) else ""),
+                      sprintf("%s: %s", names(failed), unlist(failed))), collapse = "\n"))))
+  unname(out)
 }
 report_job <- function(root, run_dir, rows = NULL, formats = c("html", "pdf", "docx"), cfg_path = NULL, cfg = NULL, engine_root = root) {
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
-  cfg <- cfg %||% load_config(path = cfg_path, root = root); job_progress(stage = "rendering the report")
+  cfg <- cfg %||% load_config(path = cfg_path, root = root)
   f <- render_design_report(cfg, root, run_dir, rows, formats); cat("report:", f, sep = "\n"); invisible(f)
 }

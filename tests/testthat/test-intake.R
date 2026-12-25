@@ -8,7 +8,7 @@ source(file.path(root, "R", "load_engine.R")); load_engine(root)
 
 # the fixture written out as a standalone dataset with generic column names
 setup_fix <- function() {
-  d <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  d <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   d <- d[, .(rec_id = orgnr, text_a = company_activity, text_b = company_purpose,
              the_code = nace_21_code, lng = "nb")]
   dir <- file.path(tempfile("intake_")); dir.create(dir)
@@ -68,7 +68,7 @@ test_that("classification=none: config validates and label-free methods are flag
 })
 
 test_that("make_project_splits respects a split column", {
-  d <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  d <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   d <- d[, .(rec_id = orgnr, text_a = company_activity, the_code = nace_21_code,
              part = ifelse(seq_len(.N) %% 4 == 0, "test", "train"))]
   dir <- file.path(tempfile("intake_sc_")); dir.create(dir)

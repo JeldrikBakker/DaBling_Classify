@@ -126,7 +126,7 @@ test_that("part B -- the audit batch from the slider is a second-phase sample of
   pr <- design_promotions(P$cfg, P$root); dir <- pr$run_dir[pr$canonical == design_parse_row("logreg + fastText -> stack")$canonical][1]
   ev <- results_test_eval(dir); t <- stats::quantile(ev$p, 0.3, na.rm = TRUE)
   b <- batch_from_spec(P$cfg, P$root, list(purpose = "audit", frame = "subsample", source = dir, threshold = t, size = 20L, min_per_class = 1L, seed = 1L, coders = "c1"))
-  m <- b$manifest; u <- as.data.table(arrow::read_parquet(file.path(batches_dir(P$cfg, P$root), m$id, "units.parquet")))
+  m <- b$manifest; u <- as.data.table(pq_read(file.path(batches_dir(P$cfg, P$root), m$id, "units.parquet")))
   expect_identical(m$purpose, "audit"); expect_match(m$source$population, "second phase"); expect_false(is.null(m$design$second_phase))
   expect_true(all(u$pi > 0 & u$pi <= 1)); expect_true(all(u$score1 >= t))
   # n = the sum of the subsample weights of the unit's frame records; weight = n / pi_audit

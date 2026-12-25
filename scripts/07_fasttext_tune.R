@@ -15,7 +15,7 @@ cfg <- load_config()
 excl <- cfg$eval$exclude_divisions %||% character()
 sp <- make_splits(cfg, train_path = file.path(root, cfg$paths$train),
                   test_path = file.path(root, cfg$paths$test), out_dir = file.path(root, "splits"))
-tr <- as.data.table(read_parquet(file.path(root, cfg$paths$train),
+tr <- as.data.table(pq_read(file.path(root, cfg$paths$train),
         col_select = c("orgnr", "company_activity", "company_purpose")))
 tr[, text := mapply(build_document_text, company_activity, company_purpose)]
 core <- merge(sp$train[split == "train" & !(div2 %in% excl)], tr[, .(orgnr, text)], by = "orgnr")

@@ -63,7 +63,7 @@ project_status <- function(cfg, root) {
   sealed <- !is.null(man$content_sha256$train) && !is.null(man$content_sha256$test)
   u <- project_unique_texts(cfg, root)
   overlap <- if (!is.na(u$overlap)) u$overlap else
-    tryCatch({ tid <- arrow::read_parquet(file.path(sd, "test_ids.parquet"), col_select = "seen_in_train")
+    tryCatch({ tid <- pq_read(file.path(sd, "test_ids.parquet"), col_select = "seen_in_train")
                mean(tid$seen_in_train) }, error = function(e) NA_real_)
   enrich_f <- cfg$paths$class_enrich %||% ""
   has_enrich <- nzchar(enrich_f) && file.exists(proj_path(root, enrich_f))

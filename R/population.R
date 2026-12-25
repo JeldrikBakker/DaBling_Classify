@@ -100,7 +100,7 @@ population_score <- function(cfg, root, run_dir, by = "user", resume_dir = NULL,
     arrow::write_parquet(pj, paste0(f, ".tmp")); file.rename(paste0(f, ".tmp"), f)
     job_progress(stage = sprintf("scoring the population: chunk %d of %d", j, length(starts)), progress = j / length(starts))
     job_test_kill_point(sprintf("population_chunk:%d", j)) }                                    # test hook: killed between chunks
-  pred <- rbindlist(lapply(seq_along(starts), function(j) as.data.table(arrow::read_parquet(file.path(cdir, sprintf("chunk_%04d.parquet", j))))))
+  pred <- rbindlist(lapply(seq_along(starts), function(j) as.data.table(pq_read(file.path(cdir, sprintf("chunk_%04d.parquet", j))))))
   arrow::write_parquet(pred, file.path(out, "population_predictions.parquet")); unlink(cdir, recursive = TRUE)
   arrow::write_parquet(ub$members, file.path(out, "members.parquet")); arrow::write_parquet(ub$units, file.path(out, "units.parquet"))
   top <- pred[rank == 1L]; auto <- top$route == "auto"; th <- B$thresholds
@@ -123,7 +123,7 @@ population_runs <- function(cfg, root) {
 
 # ---- the frame of a population run: per unit the rank-1 code, the calibrated score, the class threshold, the route -------------
 population_frame <- function(cfg, root, run_dir) {
-  pred <- as.data.table(arrow::read_parquet(file.path(run_dir, "population_predictions.parquet"))); mem <- as.data.table(arrow::read_parquet(file.path(run_dir, "members.parquet")))
+  pred <- as.data.table(pq_read(file.path(run_dir, "population_predictions.parquet"))); mem <- as.data.table(pq_read(file.path(run_dir, "members.parquet")))
   fr <- scores_units(pred[, .(doc_id, code, score, rank)], mem)
   top <- merge(pred[rank == 1L, .(doc_id, p = score_calibrated, t = threshold_used, route)], mem[, .(doc_id = as.character(orgnr), unit_id)], by = "doc_id")[, .SD[1], by = unit_id][, doc_id := NULL]
   fr <- merge(fr, top, by = "unit_id")

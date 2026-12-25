@@ -22,7 +22,7 @@ SETUP_FIXES <- c("groupwise", "temporal", "inconsistent", "eval_sample", "refere
 .setup_pool <- function(cfg, root) {
   loc <- proj_text_locale(cfg); tcol <- cfg$data$time_col
   rd <- function(role) { p <- proj_path(root, cfg$paths[[role]]); d <- .read_split_cols(p, cfg)
-    if (!is.null(tcol)) d[, time := as.character(arrow::read_parquet(p, col_select = tidyselect::all_of(tcol))[[1]])]
+    if (!is.null(tcol)) d[, time := as.character(pq_read(p, col_select = tidyselect::all_of(tcol))[[1]])]
     d[, file := role][] }
   P <- rbind(rd("train"), rd("test"), fill = TRUE)
   if (anyDuplicated(P$orgnr)) stop("SETUP: record ids are not unique across the train and test file; a pooled re-split needs unique ids", call. = FALSE)
@@ -159,7 +159,7 @@ setup_apply <- function(cfg, root = cfg$.root, fixes, params = list(), base_vers
   jsonlite::write_json(diff, file.path(out, "diff.json"), auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
   list(dir = out, name = name, manifest = man, diff = diff, per_class = pc)
 }
-splits_eval_subsample_base <- function(cfg, sp, valid, dir) tryCatch(as.data.table(arrow::read_parquet(file.path(dir, "eval_subsample.parquet"))), error = function(e) data.table())
+splits_eval_subsample_base <- function(cfg, sp, valid, dir) tryCatch(as.data.table(pq_read(file.path(dir, "eval_subsample.parquet"))), error = function(e) data.table())
 
 # the versions a project has: the canonical set (v1) and every setup version
 setup_versions <- function(cfg, root = cfg$.root) {

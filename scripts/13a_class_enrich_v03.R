@@ -31,7 +31,7 @@ if ("--apply" %in% args) {
   ids <- intersect(c("llm_keywords", "llm_typical", "llm_neighbours", "llm_excluded"), names(w))   # v0.3+ gives a neighbour map, not llm_excluded (part 0b)
   md <- c(sprintf("# Task 13 — inspection examples of the %s LLM layers (%s)", proj, prompt_id), "",
     "Twenty examples per layer (`set.seed(1)` sample, as stored in each manifest) and the automated checks. A layer enters a run only after it is marked seen. Generated from the manifests by `scripts/13a_class_enrich_v03.R --apply`; nothing here was edited by hand.", "")
-  e <- as.data.table(arrow::read_parquet(proj_path(root, cfg0$paths$class_enrich)))
+  e <- as.data.table(pq_read(proj_path(root, cfg0$paths$class_enrich)))
   for (id in ids) { m <- w[[id]]; ck <- m$inspection$checks; ex <- as.data.table(m$inspection$examples)   # a table in memory, a list of columns when read back
     md <- c(md, sprintf("## `%s` v%s — %s", id, m$version, m$kind), "",
       sprintf("Source: %s, prompt %s, model %s. Codes: %s, empty: %s. Terms per code (min/median/p90/max): %s. Codes or classification name in text: %s / %s. Shared terms across classes: %s. Language: %s (top %s, %.0f%% match).%s",

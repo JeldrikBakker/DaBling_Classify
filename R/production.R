@@ -18,7 +18,7 @@ suppressMessages({library(data.table)})
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0L) b else a
 
 production_thresholds <- function(cfg, run_dir) {
-  dv <- as.data.table(arrow::read_parquet(file.path(run_dir, "dev_routing.parquet")))[!is.na(pred1)]; dv[, weight := 1]
+  dv <- as.data.table(pq_read(file.path(run_dir, "dev_routing.parquet")))[!is.na(pred1)]; dv[, weight := 1]
   tgt <- tryCatch(rounds_opts(cfg)$target_accuracy, error = function(e) 0.95) %||% 0.95
   rf <- .routing_fit(dv, tgt, DESIGN_ROUTING_MIN_N, FALSE, DESIGN_SHRINK_K)
   list(target_accuracy = tgt, global = rf$global, min_n = DESIGN_ROUTING_MIN_N, per_class = as.data.frame(rf$per_class[, .(class, n, threshold, source)]),

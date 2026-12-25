@@ -94,7 +94,7 @@ test_that("the reference index: a stored artefact the card reads (never builds),
   m <- reference_index_build(cfg, p$root); expect_true(all(c("files", "packages") %in% names(m$declares))); expect_gt(m$units, 0L)
   r <- reference_index_load(cfg, p$root); expect_identical(r$status, "ok"); expect_gt(nrow(reference_search(r$ix, "programvare")), 0L)
   ac <- shiny::reactiveVal(cfg); b <- .audit(p, overlap = 0)
-  tr <- as.data.table(arrow::read_parquet(file.path(p$root, "train.parquet"))); tr[1, company_activity := "endret tekst"]; arrow::write_parquet(tr, file.path(p$root, "train.parquet"))
+  tr <- as.data.table(pq_read(file.path(p$root, "train.parquet"))); tr[1, company_activity := "endret tekst"]; arrow::write_parquet(tr, file.path(p$root, "train.parquet"))
   expect_identical(reference_index_load(cfg, p$root)$status, "stale")
   shiny::testServer(coding_server, args = list(root = p$root, active_cfg = ac, lang = function() "en", user = function() "nobody"), {
     session$setInputs(coder = "coder_01"); session$setInputs(batch = b$manifest$id); session$setInputs(q = "it tjenester"); session$flushReact()

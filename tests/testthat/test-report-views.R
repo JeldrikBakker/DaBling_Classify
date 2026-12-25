@@ -171,8 +171,8 @@ test_that("P2: cached_paired_bootstrap caches and returns the same numbers as a 
   root <- tempfile("proj_"); dir.create(file.path(root, "runs"), recursive = TRUE)
   dA <- mk_run(file.path(root, "runs"), "20260101_040404_M3_fasttext", seed = 2L)
   dB <- mk_run(file.path(root, "runs"), "20260101_050505_M0b_tfidf_logreg", seed = 3L)
-  live <- paired_bootstrap(as.data.table(read_parquet(file.path(dA, "eval_docs.parquet"))),
-                           as.data.table(read_parquet(file.path(dB, "eval_docs.parquet"))),
+  live <- paired_bootstrap(as.data.table(pq_read(file.path(dA, "eval_docs.parquet"))),
+                           as.data.table(pq_read(file.path(dB, "eval_docs.parquet"))),
                            metric = "accuracy", valid_divisions = c("01","02","03"), B = 200L, seed = 1L)
   r1 <- cached_paired_bootstrap(dA, dB, metric = "accuracy", valid_divisions = c("01","02","03"),
                                 B = 200L, seed = 1L, root = root)

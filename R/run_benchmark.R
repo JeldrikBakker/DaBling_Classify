@@ -37,7 +37,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   if (mode == "sample") {
     set.seed(cfg$run$seed)
     samp_one <- function(path, out) {
-      d <- as.data.table(read_parquet(path)); if (nrow(d) > sample_n) d <- d[sample(.N, sample_n)]
+      d <- as.data.table(pq_read(path)); if (nrow(d) > sample_n) d <- d[sample(.N, sample_n)]
       write_parquet(d, out); out
     }
     train_path <- samp_one(train_path, file.path(run$dir, "sample_train.parquet"))
@@ -148,7 +148,7 @@ run_benchmark <- function(cfg, method_id = "M0a_majority", text_variant = NULL,
   log_test_access(run, method_id, if (mode == "sample") "subsample_sample" else "subsample", regression = regression, promote = promote)
   if (!is.na(predict_text)) {
     variant <- sub("^enriched_", "", predict_text)
-    enr <- as.data.table(read_parquet(file.path(root, cfg$paths$text_enrich %||%
+    enr <- as.data.table(pq_read(file.path(root, cfg$paths$text_enrich %||%
              "data/processed/doc_enrich_v0.3_subsample.parquet")))
     raw_fb <- merge(sub$subsample[, .(orgnr)], test_text, by = "orgnr")
     enr_sub <- merge(sub$subsample[, .(orgnr)], enr, by = "orgnr")

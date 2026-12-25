@@ -8,7 +8,7 @@ for (f in c("registry", "contract", "method_fasttext")) source(file.path(root, "
 
 test_that("M3 fastText fits, predicts top-k and passes the contract", {
   skip_if_not_installed("fastText")
-  all <- as.data.table(read_parquet(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
+  all <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace.parquet")))
   all[, div2 := substr(nace_21_code, 1, 2)]
   all[, text := paste(company_activity, company_purpose)]
   tr <- all[split == "train" & !is.na(div2)]

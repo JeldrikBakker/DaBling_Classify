@@ -47,9 +47,9 @@ rater_source_topk <- function(cfg, root, batch, unit_ids, k = RATER_TOPK) {
   if (!file.exists(file.path(dir, f))) return(NULL)
   role <- if (grepl("^train", batch$manifest$source$role %||% "test")) "train" else "test"
   mf <- file.path(units_project_dir(cfg, root), sprintf("members_%s.parquet", role))
-  mem <- if (file.exists(mf)) as.data.table(arrow::read_parquet(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
+  mem <- if (file.exists(mf)) as.data.table(pq_read(mf)) else { rec <- proj_read_records(cfg, proj_path(root, cfg$paths[[role]]), label = FALSE); as.data.table(units_build(cfg, rec, label_col = NULL)$members) }
   mem <- mem[unit_id %in% unit_ids, .(doc_id = as.character(orgnr), unit_id)]
-  p <- as.data.table(arrow::read_parquet(file.path(dir, f)))[, doc_id := as.character(doc_id)][doc_id %in% mem$doc_id]
+  p <- as.data.table(pq_read(file.path(dir, f)))[, doc_id := as.character(doc_id)][doc_id %in% mem$doc_id]
   p <- merge(p, mem, by = "doc_id")[order(unit_id, doc_id, rank)]
   p <- p[, .SD[doc_id == doc_id[1]], by = unit_id]
   p <- p[!is.na(code)]                                            # a document with no class score has no ranking

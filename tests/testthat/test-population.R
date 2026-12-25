@@ -10,7 +10,7 @@ source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root
 
 lbn <- function(r) { f <- file.path(r, "runs", "lockbox_access.jsonl"); if (file.exists(f)) length(readLines(f, warn = FALSE)) else 0L }
 pop_project <- function(policy = "research") {
-  P <- fixture_project(); po <- as.data.table(arrow::read_parquet(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))[, company_name := ""]
+  P <- fixture_project(); po <- as.data.table(pq_read(file.path(root, "tests", "fixtures", "mini_nace_population.parquet")))[, company_name := ""]
   arrow::write_parquet(po, file.path(P$root, "population.parquet")); cfg <- P$cfg; cfg$labels$coders <- list("coder_01", "coder_02"); cfg$policy <- list(information = policy)
   cfg <- intake_add_file(cfg, list(path = "population.parquet", role = "unlabelled"), root = P$root)
   p <- intake_save_config(cfg, "fx", root = P$root); list(root = P$root, cfg = load_config(path = p, root = P$root), pop = po)
@@ -23,7 +23,7 @@ PR <- suppressWarnings(suppressMessages(design_promote_row(P$cfg, P$root, D, 1L,
 test_that("a promoted row scores the population: contract + calibrated score + route; its own artefact; no test set, no lockbox line", {
   n0 <- lbn(P$root); s <- suppressMessages(population_score(P$cfg, P$root, PR$run_dir)); expect_equal(lbn(P$root), n0)
   for (f in c("population_predictions.parquet", "members.parquet", "units.parquet", "population.json", "summary.json")) expect_true(file.exists(file.path(s$dir, f)), info = f)
-  pr <- as.data.table(arrow::read_parquet(file.path(s$dir, "population_predictions.parquet")))
+  pr <- as.data.table(pq_read(file.path(s$dir, "population_predictions.parquet")))
   expect_silent(validate_contract(pr[, .(doc_id, code, score, rank)])); expect_setequal(unique(pr$doc_id), P$pop$orgnr)
   expect_true(all(pr[rank == 1L]$route %in% c("auto", "manual"))); expect_true(all(is.na(pr[rank > 1L]$score_calibrated)))
   j <- jsonlite::read_json(file.path(s$dir, "population.json")); expect_identical(j$source$kind, "promotion"); expect_false(j$test_read)
@@ -45,7 +45,7 @@ test_that("a dev row scores the population under the research policy only, label
 test_that("the workbench and the production export score the population identically (one predict function)", {
   PR2 <- suppressWarnings(suppressMessages(design_promote_row(P$cfg, P$root, D, 2L, "population test: composed row")))
   for (run in list(PR$run_dir, PR2$run_dir)) {
-    s <- suppressMessages(population_score(P$cfg, P$root, run)); w <- as.data.table(arrow::read_parquet(file.path(s$dir, "population_predictions.parquet")))
+    s <- suppressMessages(population_score(P$cfg, P$root, run)); w <- as.data.table(pq_read(file.path(s$dir, "population_predictions.parquet")))
     out <- export_production(P$cfg, P$root, run, out_dir = file.path(tempfile("ex"), "e"))
     x <- export_run_clean(out, P$pop$company_activity, data.frame(secondary = P$pop$company_purpose, name = P$pop$company_name), ids = P$pop$orgnr)
     e <- as.data.table(x$pred); setkey(e, doc_id, rank); setkey(w, doc_id, rank)

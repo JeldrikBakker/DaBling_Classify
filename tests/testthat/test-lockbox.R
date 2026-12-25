@@ -38,11 +38,12 @@ test_that("full runs: regression only for reference methods; everything else is 
 
 test_that("the CLI refuses a full run without --regression/--promote (02_harness.R)", {
   skip_if_not(file.exists(file.path(root, "config", "norway_nace.yml")))
-  owd <- setwd(root); on.exit(setwd(owd))
-  out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(root, "scripts", "02_harness.R"), "--method", "M1_stem_split_maxcode", "--full"),
-                                  stdout = TRUE, stderr = TRUE, env = "LC_ALL=C.UTF-8"))
+  lb <- file.path(root, "runs", "lockbox_access.jsonl"); before <- readLines(lb, warn = FALSE)
+  r <- run_rscript(c(file.path("scripts", "02_harness.R"), "--method", "M1_stem_split_maxcode", "--full"), wd = root, env = c(LC_ALL = "C.UTF-8")); out <- r$out
+  expect_false(r$status == 0L)                                                          # the call itself fails ...
   expect_true(any(grepl("LOCKBOX: a full run of 'M1_stem_split_maxcode' reads the locked test set and is a PROMOTION", out)))
   expect_false(any(grepl("^run [0-9]", out)))                                           # no run was started
+  expect_identical(readLines(lb, warn = FALSE), before)   # ... and the test set was not read
 })
 
 test_that("task 13 part 0c: --regression needs the reference's layer versions, per project (else refused, pointing to --promote)", {
