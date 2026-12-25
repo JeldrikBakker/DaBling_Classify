@@ -224,6 +224,9 @@ In the ESCO export folder: `docker build -t esco-export .` then
    none); a different digest means a different model build: cached answers stay valid as
    records, but new calls are not comparable with them.
 
+4. **Class enrichment from the app, a trial of 10 Norwegian codes** (task 17 part D): the clicks, the expected result and
+   how to undo it are in `docs/tasks/task_17_part_D_report.md`. 10 real calls to the local model, no layer is made.
+
 ## 11. Background jobs on Windows: app closed, job killed, sleep, a server as a service
 
 _Task 16 part C. The supervisor runs detached from the app (task 16 part A): on Linux in a session of its own (`setsid`),

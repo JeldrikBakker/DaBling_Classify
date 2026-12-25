@@ -23,7 +23,8 @@ classes and label conflicts; the selected fixes create a new, sealed split versi
 **2 Enrich.** *Classes*: description layers per class — titles, official notes (includes; excludes only as negative
 evidence), LLM keywords and typical descriptions, data terms, embeddings, human additions, synthetic examples, a
 neighbour map — each with its source, version, cost record and inspection, and a *seen* flag that must be set before a
-run may use it. *Texts*: lower-casing, stemming, compound splitting and text-enrichment layers, each with its own Apply.
+run may use it. The LLM layers can be made from the screen: an estimate without calls, a trial on 10 codes, then a full
+run with a confirmed maximum number of calls. *Texts*: lower-casing, stemming, compound splitting and text-enrichment layers, each with its own Apply.
 
 **3 Label.** Batches with a purpose — *audit* (measure quality; blind, a probability sample of the auto-coded part),
 *train*, *coding* (the routed records), *gold*, *synthetic-review* — and stored inclusion probabilities. The coding card
