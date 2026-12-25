@@ -48,7 +48,7 @@ test_that("proj_rel: relative to the root on both platforms, never a regular exp
   expect_identical(proj_rel("/a/b.c+(1)", c("/a/b.c+(1)/runs/x", "/a/bXc/runs/x"), win = FALSE), c("runs/x", "/a/bXc/runs/x"))
   expect_identical(proj_rel("C:\\Users\\Some.One\\proj", c("C:\\Users\\Some.One\\proj\\data\\e.json", "C:/Users/Some.One/proj/data/e.json", "c:/users/some.one/PROJ/data/E.json", "D:\\x\\e.json"), win = TRUE),
                    c("data/e.json", "data/e.json", "data/E.json", "D:\\x\\e.json"))
-  p <- fixture_project(); expect_identical(proj_rel(p$root, human_edits_path(p$cfg, p$root)), sub(paste0(p$root, "/"), "", human_edits_path(p$cfg, p$root), fixed = TRUE))
+  p <- fixture_project(); expect_identical(proj_rel(p$root, human_edits_path(p$cfg, p$root)), "data/processed/fx/layers/human_edits.json")
 })
 
 test_that("no regular expression is built from a folder path in R/, scripts/, reports/ and app.R", {
