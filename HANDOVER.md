@@ -86,6 +86,7 @@ re-attaches, "running since"); a killed job is shown as interrupted and resumed 
 | 14 / 14b | screen 5: table, promotion, drill-down, routing, aggregate block, curves, the report, research bundle, OpenML-style export, multi-project block; production export with clean-session validation (Norway fastText: identical codes / ranks / scores / routes on 10,000 records; ESCO logreg likewise) |
 | 15 | GUI = script parity per screen (byte-identical after one documented volatile list); fixture v2 (unseen test texts, a label distribution, a class without words, a text without known words, an unlabelled population); ESCO through all screens by script; the unlabelled population path; clean-up (Legacy removed, scripts archived, screens under 3 s, NL/DE complete, executor split per block family); the validation list and documentation (part C) |
 | 16 | detached jobs: a supervisor outside the app, a queue on disk, re-attach after an app restart, interrupted jobs with Resume / Discard (part A); resume from checkpoints per job type — design run, promotion (one counted use, no duplicate lockbox lines), search, chunked population scoring — identical to an uninterrupted run (part B); the real app in Chromium: app killed / job tree killed, then the same result (part C); `environment.json` per run and per reference, M0b re-referenced on Linux and gated within one platform (D-C1); the lockbox log tracked in git after the container loss |
+| 17 (running) | Windows fixes after the first test on Windows (24 December). Part A: a plain `renv::restore()` works on Linux and Windows, one hardware function, plug-in Python and paths on Windows, the manual Windows workflow, `scripts/17_suite.R`. Next: B (report), C, F, D, E+G |
 
 ## 6. Open items and known limits
 
@@ -95,6 +96,9 @@ re-attaches, "running since"); a killed job is shown as interrupted and resumed 
 - **Background jobs on Windows (task 16 part C, validation item 11):** the detach, sleep / power settings and an app
   served as a service (no idle timeout; stopping the service must not end the job) are checked in the container
   (Linux, `setsid`) only.
+- **Windows is not green yet (task 17):** the report fails in every format (part B); the offline suite fails in 15 of
+  59 files, mostly because a parquet file that was read cannot be overwritten in the same session; a job may stop when
+  the app ends normally (DECISIONS, task 17 part A).
 - **LiblineaR convergence tolerance (not blocking):** a dev experiment with a stricter `epsilon` for M0b, to see whether
   it becomes more platform-stable (`docs/rebuild_report.md` §5).
 - **German interface table:** complete, machine-assisted, marked "to be checked by a native speaker" in
