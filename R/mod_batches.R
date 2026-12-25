@@ -13,10 +13,13 @@ batches_ui <- function(id) shiny::tags$section(class = "wb-screen", id = "screen
 batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en", user = function() Sys.getenv("USER", "user")) {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns; L <- function() lang()
-    st <- shiny::reactiveValues(new = FALSE, purpose = NULL, tick = 0L, frames = list(), qbatch = NULL, estimate = NULL)
+    st <- shiny::reactiveValues(new = FALSE, purpose = NULL, tick = 0L, frames = list(), qbatch = NULL, estimate = NULL, form = 0L, adj = 0L)
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
-    blist <- shiny::reactive({ c <- cfg(); st$tick; if (!is.null(job)) job$tick; if (is.null(c)) return(data.table()) ; tryCatch(batches_list(c, root), error = function(e) data.table()) })
+    # the labels folder and the stored reference index: read again when a job ends or one of their files changes (task 17 part C)
+    files <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else wb_stamp(c(labels_dir(c, root), unlist(reference_index_paths(c, root)))) }, job = job, every = 5000, screen = ns("page"))
+    keep <- wb_keeper(input)
+    blist <- shiny::reactive({ c <- cfg(); st$tick; files(); if (is.null(c)) return(data.table()) ; tryCatch(batches_list(c, root), error = function(e) data.table()) })
     sources <- shiny::reactive({ c <- cfg(); st$tick; if (is.null(c)) return(data.table()); tryCatch(label_score_sources(c, root), error = function(e) data.table()) })
     frame <- function(dir, role) { k <- paste(dir, role); if (is.null(st$frames[[k]])) st$frames[[k]] <- audit_frame(cfg(), root, dir, role); st$frames[[k]] }
 
@@ -24,8 +27,14 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       c <- cfg(); l <- L()
       head <- shiny::tagList(shiny::h1(i18n("title.label", lang = l)), shiny::p(class = "lead", i18n("batches.lead", lang = l)), wb_subtabs_ui("label", "batches", l))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
-      b <- blist()
-      tbl <- shiny::tags$table(class = "wb-table",
+      shiny::tagList(head, shiny::uiOutput(ns("batches")),
+        shiny::div(class = "action", shiny::actionButton(ns("new"), i18n("batches.new", lang = l), class = "primary")),
+        shiny::uiOutput(ns("form")),
+        shiny::uiOutput(ns("quality")),
+        shiny::h2(i18n("batches.iteration", lang = l)), shiny::uiOutput(ns("iteration")))
+    })
+    output$batches <- shiny::renderUI({ c <- cfg(); l <- L(); b <- blist(); if (is.null(c)) return(NULL)
+      shiny::tags$table(class = "wb-table",
         shiny::tags$tr(lapply(c("th_batch", "th_purpose", "th_design", "th_size", "th_coders", "th_agreement", "th_progress"), function(k) shiny::tags$th(i18n(paste0("batches.", k), lang = l)))),
         if (!nrow(b)) shiny::tags$tr(shiny::tags$td(colspan = 7, class = "muted", i18n("batches.none", lang = l)))
         else lapply(seq_len(nrow(b)), function(k) { r <- b[k]
@@ -37,11 +46,6 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
             shiny::tags$td({ a <- if (r$overlap > 0) tryCatch(batch_agreement(c, root, r$id), error = function(e) NULL) else NULL
               if (is.null(a) || !a$units) "—" else i18n("batches.q_alpha_cell", sprintf("%.2f", a$alpha), a$units, lang = l) }),
             shiny::tags$td(i18n(paste0("batches.status_", r$status %||% "open"), lang = l))) }))
-      shiny::tagList(head, tbl,
-        shiny::div(class = "action", shiny::actionButton(ns("new"), i18n("batches.new", lang = l), class = "primary")),
-        if (isTRUE(st$new)) shiny::uiOutput(ns("form")),
-        shiny::uiOutput(ns("quality")),
-        shiny::h2(i18n("batches.iteration", lang = l)), shiny::uiOutput(ns("iteration")))
     })
 
     # ---- part D: the iteration loop ----------------------------------------------------------------------------------
@@ -67,7 +71,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       used <- if (nrow(t)) t$audit else character()
       au <- if (nrow(b)) b[purpose == "audit" & !id %in% used & status != "locked"] else b; src <- sources(); s <- if (nrow(src)) src[kind %in% c("test", "population")] else src
       form <- if (nrow(au) && nrow(s)) shiny::div(class = "wb-form", shiny::h3(i18n("batches.it_close", lang = l)),
-        shiny::div(class = "wb-two", shiny::selectInput(ns("it_audit"), i18n("batches.it_audit", lang = l), au$id), shiny::selectInput(ns("it_run"), i18n("batches.it_run", lang = l), stats::setNames(s$dir, paste(s$method, s$id)))),
+        shiny::div(class = "wb-two", shiny::selectInput(ns("it_audit"), i18n("batches.it_audit", lang = l), au$id, selected = keep("it_audit", NULL)), shiny::selectInput(ns("it_run"), i18n("batches.it_run", lang = l), stats::setNames(s$dir, paste(s$method, s$id)), selected = keep("it_run", NULL))),
         shiny::p(class = "small muted", i18n("batches.it_rules", rounds_opts(c)$target_accuracy * 100, lang = l)),
         shiny::actionButton(ns("it_add"), i18n("batches.it_close", lang = l), class = "primary"))
       shiny::tagList(head, tbl, form)
@@ -84,7 +88,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::tags$button(id = ns("build_ref"), class = "btn btn-default action-button", i18n("batches.q_build_ref", lang = l)))
       lab <- if (nrow(b)) b[purpose != "synthetic-review"] else b
       if (!nrow(lab)) return(shiny::tagList(shiny::h2(i18n("batches.quality", lang = l)), refx))
-      sel <- qsel()
+      sel <- qsel(); ks <- list(sel, shiny::isolate(st$adj))        # an adjudication being filled in survives a redraw
       a <- tryCatch(batch_agreement(c, root, sel), error = function(e) NULL); d <- tryCatch(disagreements(c, root, sel), error = function(e) data.table())
       rr <- tryCatch(llm_rater_report(c, root, sel), error = function(e) NULL); cq <- tryCatch(coder_quality(c, root), error = function(e) data.table())
       am <- tryCatch(ambiguity_by_class(c, root), error = function(e) NULL); an <- tryCatch(anchoring_effect(c, root), error = function(e) NULL)
@@ -95,9 +99,9 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       adj <- if (!nrow(d)) NULL else shiny::tagList(shiny::h3(i18n("batches.q_disagreements", nrow(d), sum(!is.na(d$adjudicated)), lang = l)),
         shiny::tags$table(class = "wb-table", tr(c(i18n("batches.q_unit", lang = l), i18n("batches.q_labels", lang = l), i18n("batches.q_adjudicated", lang = l)), TRUE),
           lapply(seq_len(nrow(d)), function(k) tr(c(d$unit_id[k], d$labels[k], if (is.na(d$adjudicated[k])) "—" else sprintf("%s (v%d)", d$adjudicated[k], d$version[k]))))),
-        shiny::div(class = "wb-two", shiny::selectInput(ns("adj_unit"), i18n("batches.q_unit", lang = l), d$unit_id), shiny::textInput(ns("adj_label"), i18n("batches.q_adj_label", lang = l)),
-          shiny::radioButtons(ns("adj_method"), NULL, stats::setNames(ADJUDICATION_METHODS, c(i18n("batches.q_third_coder", lang = l), i18n("batches.q_decision", lang = l))), inline = TRUE),
-          shiny::textInput(ns("adj_comment"), i18n("coding.comment", lang = l))),
+        shiny::div(class = "wb-two", shiny::selectInput(ns("adj_unit"), i18n("batches.q_unit", lang = l), d$unit_id, selected = keep("adj_unit", NULL, ks)), shiny::textInput(ns("adj_label"), i18n("batches.q_adj_label", lang = l), value = keep("adj_label", "", ks)),
+          shiny::radioButtons(ns("adj_method"), NULL, stats::setNames(ADJUDICATION_METHODS, c(i18n("batches.q_third_coder", lang = l), i18n("batches.q_decision", lang = l))), selected = keep("adj_method", ADJUDICATION_METHODS[1], ks), inline = TRUE),
+          shiny::textInput(ns("adj_comment"), i18n("coding.comment", lang = l), value = keep("adj_comment", "", ks))),
         shiny::actionButton(ns("adjudicate"), i18n("batches.q_adjudicate", lang = l)))
       llm <- shiny::tagList(shiny::h3(i18n("batches.q_llm", lang = l)),
         if (!is.null(rr) && nrow(rr$coders)) shiny::tags$table(class = "wb-table", tr(c(i18n("batches.q_rater", lang = l), i18n("batches.q_coder", lang = l), i18n("batches.q_units", lang = l), i18n("batches.q_agree", lang = l), "κ"), TRUE),
@@ -133,7 +137,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (!length(ids)) NULL else if (!is.null(st$qbatch) && st$qbatch %in% ids) st$qbatch else ids[1] })
     shiny::observeEvent(input$qbatch, { if (!identical(input$qbatch, st$qbatch)) { st$qbatch <- input$qbatch; st$estimate <- NULL } })
     shiny::observeEvent(input$adjudicate, tryCatch({ adjudicate(cfg(), root, qsel(), input$adj_unit, trimws(input$adj_label), by = user(), method = input$adj_method, comment = input$adj_comment %||% "")
-      st$tick <- st$tick + 1L }, error = fail))
+      st$adj <- st$adj + 1L; st$tick <- st$tick + 1L }, error = fail))
     shiny::observeEvent(input$llm_estimate, tryCatch({ c <- cfg(); bt <- batch_read(c, root, qsel()); pc <- llm_resolve(llm_effective_cfg(c))
       st$estimate <- llm_rater_estimate(c, llm_rater_plan(c, root, bt, pc), as.integer(c$labels$llm_rater_max_calls %||% 50L), pc) }, error = fail))
     shiny::observeEvent(input$llm_run, { c <- cfg(); if (is.null(job)) return(tryCatch({ llm_rater_run(llm_effective_cfg(c), root, batch_read(c, root, qsel()), as.integer(c$labels$llm_rater_max_calls %||% 50L), by = user()); st$tick <- st$tick + 1L; st$estimate <- NULL }, error = fail))
@@ -144,43 +148,44 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
 
     output$form <- shiny::renderUI({
-      c <- cfg(); l <- L(); pu <- st$purpose; src <- sources()
+      if (!isTRUE(st$new)) return(NULL)
+      c <- cfg(); l <- L(); pu <- st$purpose; src <- sources(); k0 <- function(id, default, group = FALSE) keep(id, default, list(pu, shiny::isolate(st$form)), group)
       cards <- lapply(LABEL_PURPOSES, function(p) { k <- sub("-", "_", p)
         shiny::div(class = paste("purp", if (identical(pu, p)) "on"), onclick = sprintf("Shiny.setInputValue('%s', {p: '%s', n: Math.random()}, {priority: 'event'})", ns("purpose"), p),
                    shiny::tags$b(i18n(paste0("batches.card_", k), lang = l)), shiny::span(i18n(paste0("batches.card_", k, "_text"), lang = l))) })
       body <- if (is.null(pu)) NULL else switch(pu,
         audit = { s <- src[kind %in% c("test", "population")]
-          shiny::tagList(shiny::radioButtons(ns("design"), i18n("batches.design", lang = l), stats::setNames(c("stratified", "threshold"), c(i18n("batches.design_stratified", lang = l), i18n("batches.design_threshold", lang = l))), inline = TRUE),
-            shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
-            shiny::checkboxInput(ns("pps"), i18n("batches.pps", lang = l), value = TRUE),
-            shiny::div(class = "wb-two", shiny::numericInput(ns("size"), i18n("batches.size", lang = l), 1200, min = 10, step = 100),
-              shiny::numericInput(ns("min_per_class"), i18n("batches.min_per_class", lang = l), 5, min = 0),
-              shiny::numericInput(ns("threshold"), i18n("batches.threshold_optional", lang = l), NA, min = 0, max = 1, step = 0.05)),
+          shiny::tagList(shiny::radioButtons(ns("design"), i18n("batches.design", lang = l), stats::setNames(c("stratified", "threshold"), c(i18n("batches.design_stratified", lang = l), i18n("batches.design_threshold", lang = l))), selected = k0("design", "stratified"), inline = TRUE),
+            shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id)), selected = k0("source", NULL)),
+            shiny::checkboxInput(ns("pps"), i18n("batches.pps", lang = l), value = k0("pps", TRUE)),
+            shiny::div(class = "wb-two", shiny::numericInput(ns("size"), i18n("batches.size", lang = l), k0("size", 1200), min = 10, step = 100),
+              shiny::numericInput(ns("min_per_class"), i18n("batches.min_per_class", lang = l), k0("min_per_class", 5), min = 0),
+              shiny::numericInput(ns("threshold"), i18n("batches.threshold_optional", lang = l), k0("threshold", NA), min = 0, max = 1, step = 0.05)),
             shiny::uiOutput(ns("advice"))) },
         coding = { s <- src[kind %in% c("test", "population")]
-          shiny::tagList(if (proj_labelled(c) && is.null(proj_population_path(c))) shiny::p(class = "wb-notice small", i18n("batches.coding_no_population", lang = l)),shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
-            shiny::div(class = "wb-two", shiny::numericInput(ns("threshold"), i18n("batches.threshold_required", lang = l), 0.8, min = 0, max = 1, step = 0.05),
-              shiny::numericInput(ns("size"), i18n("batches.size_routed", lang = l), NA, min = 1, step = 100)),
-            shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = "suggestions-first")) },
+          shiny::tagList(if (proj_labelled(c) && is.null(proj_population_path(c))) shiny::p(class = "wb-notice small", i18n("batches.coding_no_population", lang = l)),shiny::selectInput(ns("source"), i18n("batches.source_test", lang = l), stats::setNames(s$dir, paste(s$method, s$id)), selected = k0("source", NULL)),
+            shiny::div(class = "wb-two", shiny::numericInput(ns("threshold"), i18n("batches.threshold_required", lang = l), k0("threshold", 0.8), min = 0, max = 1, step = 0.05),
+              shiny::numericInput(ns("size"), i18n("batches.size_routed", lang = l), k0("size", NA), min = 1, step = 100)),
+            shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = k0("mode", "suggestions-first"))) },
         train = { s <- src[kind == "train"]
-          shiny::tagList(shiny::selectInput(ns("source"), i18n("batches.source_train", lang = l), stats::setNames(s$dir, paste(s$method, s$id))),
-            shiny::selectInput(ns("source2"), i18n("batches.source2", lang = l), c(stats::setNames("", i18n("batches.none_option", lang = l)), stats::setNames(s$dir, paste(s$method, s$id)))),
+          shiny::tagList(shiny::selectInput(ns("source"), i18n("batches.source_train", lang = l), stats::setNames(s$dir, paste(s$method, s$id)), selected = k0("source", NULL)),
+            shiny::selectInput(ns("source2"), i18n("batches.source2", lang = l), c(stats::setNames("", i18n("batches.none_option", lang = l)), stats::setNames(s$dir, paste(s$method, s$id))), selected = k0("source2", NULL)),
             shiny::div(class = "wb-two", lapply(c("uncertainty", "disagreement", "llm_disagreement", "rare", "random"), function(k)
-              shiny::numericInput(ns(paste0("share_", k)), i18n(paste0("batches.comp_", k), lang = l), c(uncertainty = 50, disagreement = 0, llm_disagreement = 0, rare = 25, random = 25)[[k]], min = 0, max = 100))),
-            shiny::numericInput(ns("size"), i18n("batches.size", lang = l), 2000, min = 10, step = 100),
-            shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = "suggestions-first")) },
+              shiny::numericInput(ns(paste0("share_", k)), i18n(paste0("batches.comp_", k), lang = l), k0(paste0("share_", k), c(uncertainty = 50, disagreement = 0, llm_disagreement = 0, rare = 25, random = 25)[[k]]), min = 0, max = 100))),
+            shiny::numericInput(ns("size"), i18n("batches.size", lang = l), k0("size", 2000), min = 10, step = 100),
+            shiny::selectInput(ns("mode"), i18n("batches.mode", lang = l), stats::setNames(LABEL_MODES, vapply(LABEL_MODES, function(m) i18n(paste0("batches.mode_", sub("-", "_", m)), lang = l), "")), selected = k0("mode", "suggestions-first"))) },
         gold = { b <- blist(); fa <- if (nrow(b)) b[purpose == "audit" & status %in% c("done", "adjudicated", "locked")] else b
-          shiny::tagList(shiny::selectInput(ns("audit_id"), i18n("batches.gold_from", lang = l), if (nrow(fa)) fa$id else character()),
+          shiny::tagList(shiny::selectInput(ns("audit_id"), i18n("batches.gold_from", lang = l), if (nrow(fa)) fa$id else character(), selected = k0("audit_id", NULL)),
                          if (!nrow(fa)) shiny::p(class = "small muted", i18n("batches.gold_none", lang = l))) },
         `synthetic-review` = { vs <- layer_versions(c, root, "synthetic")
-          shiny::tagList(shiny::selectInput(ns("version"), i18n("batches.layer_version", lang = l), vapply(vs, function(m) as.character(m$version), "")),
+          shiny::tagList(shiny::selectInput(ns("version"), i18n("batches.layer_version", lang = l), vapply(vs, function(m) as.character(m$version), ""), selected = k0("version", NULL)),
                          if (!length(vs)) shiny::p(class = "small muted", i18n("batches.synthetic_none", lang = l))) })
       co <- label_coders(c)
       common <- if (!is.null(pu)) shiny::tagList(
-        shiny::checkboxGroupInput(ns("coders"), i18n("batches.coders", lang = l), stats::setNames(co, vapply(co, coder_display, "")), selected = co, inline = TRUE),
+        shiny::checkboxGroupInput(ns("coders"), i18n("batches.coders", lang = l), stats::setNames(co, vapply(co, coder_display, "")), selected = k0("coders", co, group = TRUE), inline = TRUE),
         shiny::div(class = "wb-two",
-          shiny::selectInput(ns("overlap"), i18n("batches.overlap", lang = l), c("20%" = 0.2, "10%" = 0.1, "0%" = 0)),
-          shiny::selectInput(ns("gold_share"), i18n("batches.gold_share", lang = l), c("0%" = 0, "5%" = 0.05))),
+          shiny::selectInput(ns("overlap"), i18n("batches.overlap", lang = l), c("20%" = 0.2, "10%" = 0.1, "0%" = 0), selected = k0("overlap", NULL)),
+          shiny::selectInput(ns("gold_share"), i18n("batches.gold_share", lang = l), c("0%" = 0, "5%" = 0.05), selected = k0("gold_share", NULL))),
         if (pu %in% LABEL_BLIND_PURPOSES) shiny::p(class = "small", i18n("batches.blind_forced", lang = l)),
         shiny::div(class = "action", shiny::tags$button(id = ns("create"), class = "btn btn-default action-button primary",
                                                         i18n("batches.create", lang = l)), shiny::actionButton(ns("cancel"), i18n("batches.cancel", lang = l))))
@@ -198,7 +203,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         shiny::p(class = "small", i18n("batches.advice2", sprintf("%.1f", 100 * a$with$half_width), sprintf("%.2f", a$with$design_effect), sprintf("%.1f", 100 * a$without$half_width),
                                        sprintf("%.2f", a$without$design_effect), if (is.na(a$with$worst_class_half_width)) "—" else sprintf("%.0f", 100 * a$with$worst_class_half_width), lang = l))) })
 
-    shiny::observeEvent(input$new, { st$new <- TRUE; st$purpose <- NULL })
+    shiny::observeEvent(input$new, { st$new <- TRUE; st$form <- st$form + 1L; st$purpose <- NULL })
     shiny::observeEvent(input$cancel, { st$new <- FALSE; st$purpose <- NULL })
     shiny::observeEvent(input$purpose, st$purpose <- input$purpose$p)
     shiny::observeEvent(input$create, { c <- cfg(); pu <- st$purpose; if (is.null(c$.path) || is.null(pu)) return()

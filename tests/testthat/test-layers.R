@@ -83,15 +83,15 @@ test_that("the Classes tab: class table, layer table, inspection; a layer is mar
   w <- layers_write_project(cfg, p$root)
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
-    session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "Building class texts")   # progress first, no silence
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); expect_match(screen_html(output, SCREEN_PARTS$classes), "Building class texts")   # progress first, no silence
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$classes)
     expect_match(h, "Layers of class descriptions"); expect_match(h, "Titles"); expect_match(h, "Apply layers")
     session$setInputs(open = list(i = "titles.nb", n = 1)); session$flushReact()
-    expect_match(paste(output$page$html, collapse = ""), "Inspection")
+    expect_match(screen_html(output, SCREEN_PARTS$classes), "Inspection")
   })
   none <- p$cfg; none$classification <- list(source = "none")
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = shiny::reactiveVal(none), lang = function() "en"), {
-    session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "No classification in this project")
+    session$flushReact(); expect_match(screen_html(output, SCREEN_PARTS$classes), "No classification in this project")
   })
 })
 
@@ -110,7 +110,7 @@ test_that("the Classes tab only reads stored layers (no build at display time: p
   orig <- get("layers_build", envir = globalenv()); on.exit(assign("layers_build", orig, envir = globalenv()))
   assign("layers_build", function(...) stop("the tab must not build layers"), envir = globalenv())
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
-    session$flushReact(); session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); session$flushReact(); h <- screen_html(output, SCREEN_PARTS$classes)
     expect_match(h, "Layers of class descriptions"); expect_false(grepl("must not build", h))
   })
   e <- tempfile("empty"); dir.create(file.path(e, "data", "processed"), recursive = TRUE); cfg0 <- p$cfg; cfg0$.root <- e

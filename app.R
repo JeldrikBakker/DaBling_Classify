@@ -74,12 +74,17 @@ server <- function(input, output, session) {
   cur_sub <- shiny::reactive(nav$sub[[nav$screen]] %||% "")
 
   # ---- project state for the status card and the stepper (re-read when the job ends, and every 10 s) ----
-  pstatus <- shiny::reactive({ job$state; shiny::invalidateLater(10000, session); project_status(active_cfg(), root) })
+  # and drawn again only when it differs (task 17 part C)
+  pstatus <- wb_watch(function() project_status(active_cfg(), root), job = job, every = 10000)
 
   output$wb_header <- shiny::renderUI(wb_header_ui(pstatus()$name %||% NA_character_, lang()))
   output$wb_stepper <- shiny::renderUI(wb_stepper_ui(pstatus()$steps %||% list(), nav$screen, lang()))
   output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
-  output$wb_jobbar <- shiny::renderUI({ job$tick; shiny::invalidateLater(1000, session); wb_job_bar_ui(job_status(job, root), lang()) })
+  # the bar: drawn again when the job, its stage, its progress or the queue changes; the time runs in a small output of its own
+  jstat <- wb_watch(function() { job$tick; x <- job_status(job, root); x[setdiff(names(x), c("elapsed_s", "eta_s", "log"))] }, every = 1000)
+  output$wb_jobbar <- shiny::renderUI(wb_job_bar_ui(jstat(), lang(), clock = shiny::uiOutput("wb_job_clock", inline = TRUE, style = "display:contents")))
+  output$wb_job_clock <- shiny::renderUI({ if (!isTRUE(jstat()$busy)) return(NULL)
+    shiny::invalidateLater(1000, session); wb_job_clock_ui(shiny::isolate(job_status(job)), lang()) })
   output$wb_navbar <- shiny::renderUI({
     on_setup <- identical(nav$screen, "data") && identical(cur_sub(), "setup")
     nt <- if (identical(nav$screen, "data") && identical(cur_sub(), "data") && !is.null(active_cfg()$.path))

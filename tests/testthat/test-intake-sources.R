@@ -147,7 +147,7 @@ test_that("the committed project configs validate, round-trip through the dashbo
 test_that("the Data screen renders the files and the mapping and saves a role change into the project config", {
   cfg <- mk_project(); d <- cfg$.root; p <- intake_save_config(cfg, "mini", root = d); ac <- shiny::reactiveVal(load_config(path = p, root = d))
   shiny::testServer(data_server, args = list(root = d, job = NULL, active_cfg = ac, lang = function() "en"), {
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$data)
     expect_match(h, "train.parquet"); expect_match(h, "Document text as the models will see it"); expect_match(h, "Records with a label")
     session$setInputs(col_role = list(i = "formaal", v = "covariate_yes", n = 1)); session$flushReact()
     saved <- load_config(path = p, root = d)

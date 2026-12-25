@@ -12,34 +12,6 @@ root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
 if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
 source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
 
-.node_ok <- function() nzchar(Sys.which("node")) && identical(suppressWarnings(system2("node", c("-e", shQuote("require('playwright')")), stdout = FALSE, stderr = FALSE)), 0L)
-
-# a project copy for the app: the fixture project with the workbench code next to it (the app's root is the code root)
-app_tree <- function() {
-  P <- fixture_project(); cfg <- P$cfg; cfg$.root <- NULL; cfg$policy <- list(information = "research")
-  p <- intake_save_config(cfg, "config", root = P$root)
-  list(root = P$root, cfg = load_config(path = p, root = P$root), cfg_path = p)
-}
-add_code <- function(r) {
-  for (d in c("R", "inst", "prompts")) file.copy(file.path(root, d), r, recursive = TRUE)
-  for (f in c("app.R", "renv.lock")) file.copy(file.path(root, f), r)
-  file.copy(file.path(root, "config", "schema.yml"), file.path(r, "config"))
-}
-app_start <- function(r, port, env) {
-  p <- processx::process$new(file.path(R.home("bin"), "Rscript"), c("-e", sprintf("shiny::runApp('.', port = %d, launch.browser = FALSE)", port)),
-         wd = r, stdout = file.path(r, "app_test.log"), stderr = "2>&1", cleanup = TRUE,
-         env = c("current", R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep), env))
-  t0 <- Sys.time(); u <- sprintf("http://127.0.0.1:%d/", port)
-  repeat { ok <- suppressWarnings(tryCatch({ con <- url(u); on.exit(close(con)); length(readLines(con, n = 1L, warn = FALSE)) > 0 }, error = function(e) FALSE))
-    if (ok || !p$is_alive() || difftime(Sys.time(), t0, units = "secs") > 120) break; Sys.sleep(0.5) }
-  testthat::expect_true(ok, info = paste(utils::tail(readLines(file.path(r, "app_test.log"), warn = FALSE), 20), collapse = "\n"))
-  p
-}
-browser <- function(u, ...) {
-  out <- suppressWarnings(system2("node", c(file.path(root, "tests", "browser", "app_job.js"), u, ...), stdout = TRUE, stderr = TRUE))
-  ln <- utils::tail(grep("^(OK|FAIL) ", out, value = TRUE), 1L); if (!length(ln)) ln <- paste("FAIL (no answer):", paste(utils::tail(out, 5), collapse = " | "))
-  ln
-}
 wait_for <- function(cond, secs = 120) { t0 <- Sys.time(); while (!isTRUE(cond()) && difftime(Sys.time(), t0, units = "secs") < secs) Sys.sleep(0.3); isTRUE(cond()) }
 job_dirs <- function(r) { d <- list.dirs(file.path(r, "runs", "jobs"), recursive = FALSE); d[file.exists(file.path(d, "spec.rds"))] }
 done_state <- function(d) { f <- file.path(d, "done.json"); if (file.exists(f)) jsonlite::read_json(f)$state else NA_character_ }
@@ -52,7 +24,7 @@ test_that("REAL APP: (a) app killed during a design run -> the job continues, th
   A <- app_tree(); add_code(A$root); B <- app_tree()
   hold <- file.path(A$root, "HOLD"); env <- c(WB_TEST_HOLD_AT = "design_row_mid:3", WB_TEST_HOLD_FILE = hold, WB_USER_SETTINGS = file.path(A$root, "user_settings.json"))
   dsl <- file.path(A$root, "rows.txt"); writeLines(ROWS, dsl)
-  port <- httpuv::randomPort(); u <- sprintf("http://127.0.0.1:%d/", port)
+  port <- app_port(); u <- sprintf("http://127.0.0.1:%d/", port)
   app <- NULL
   withr::defer({ if (!is.null(app) && app$is_alive()) app$kill()
     for (d in job_dirs(A$root)) { pp <- .job_pid_read(d); if (!is.na(pp$pid)) .job_kill_tree(pp$pid) }

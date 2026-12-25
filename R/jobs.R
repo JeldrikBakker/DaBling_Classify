@@ -46,7 +46,8 @@ job_new <- function() {
   e$state <- "idle"            # idle | running | finished | failed | cancelled | interrupted
   e$logs <- list()             # output lines per owner (a module shows its own log)
   e$message <- NULL            # why the job failed (done.json), for the screen that started it
-  e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L; e$ended_tick <- NA_integer_
+  e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L
+  e$polls <- 0L; e$ended_poll <- NA_integer_; e$signal <- NULL      # polls counted; tick is raised only when something changed
   e
 }
 
@@ -293,7 +294,7 @@ job_run <- function(job, root, action, fn, args = list(), owner = action, env = 
   job$action <- s$action %||% "job"; job$owner <- s$owner %||% job$action
   job$since <- tryCatch(as.POSIXct(s$started %||% s$queued %||% .job_now()), error = function(e) Sys.time())
   pp <- .job_pid_read(jd); job$pid <- pp$pid; job$ctime <- pp$ctime
-  job$state <- "running"; job$result <- NULL; job$message <- NULL; job$exit_status <- NA_integer_; job$log_n <- 0L; job$ended_tick <- NA_integer_
+  job$state <- "running"; job$result <- NULL; job$message <- NULL; job$exit_status <- NA_integer_; job$log_n <- 0L; job$ended_poll <- NA_integer_
   job$logs[[job$owner]] <- character()
   invisible(job)
 }
@@ -326,11 +327,14 @@ job_poll <- function(job, root = NULL) {
     if (identical(job$state, "running") && !job_busy(job)) .job_finalise(job, root)
   }
   if (!is.null(root)) {
-    # follow the queue: the next job (the supervisor took it) once the end of the last one has been shown for a tick
-    if (!identical(job$state, "running") && (is.na(job$ended_tick) || job$tick > job$ended_tick)) job_attach(job, root)
+    # follow the queue: the next job (the supervisor took it) once the end of the last one has been shown for one poll
+    if (!identical(job$state, "running") && (is.na(job$ended_poll) || job$polls > job$ended_poll)) job_attach(job, root)
     .job_ensure_supervisor(root)
   }
-  job$tick <- (job$tick %||% 0L) + 1L
+  job$polls <- (job$polls %||% 0L) + 1L
+  # the signal for the screens (task 17 part C): only when the job, its state, its stage / progress or its log changed
+  now <- list(id = job$id, state = job$state, log_n = job$log_n, status = .status_read(job$status_file))
+  if (!identical(now, job$signal)) { job$signal <- now; job$tick <- (job$tick %||% 0L) + 1L }
   invisible(job$state)
 }
 .job_finalise <- function(job, root) {
@@ -345,7 +349,7 @@ job_poll <- function(job, root = NULL) {
     job$logs[[job$owner]] <- c(job$logs[[job$owner]], paste("*** job failed:", d$message %||% ""))
   if (identical(job$state, "finished")) { rf <- file.path(job$job_dir, "result.rds"); job$result <- if (file.exists(rf)) readRDS(rf) else NULL; job$exit_status <- 0L }
   if (job$state %in% c("failed", "interrupted")) .job_mark_aborted(job, if (identical(job$state, "failed")) "job failed" else "job interrupted")
-  .job_cleanup(job, root); job$ended_tick <- job$tick %||% 0L
+  .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L
   invisible(job)
 }
 # attach the job object to the job the supervisor runs now (after a restart, or the next job of the queue)
@@ -389,7 +393,7 @@ job_cancel <- function(job, root = NULL) {
   job$logs[[job$owner]] <- c(job$logs[[job$owner]] %||% character(), "*** cancelled ***")
   .job_mark_aborted(job, "cancelled by user")
   job$state <- "cancelled"; job$exit_status <- NA_integer_
-  .job_cleanup(job, root); job$ended_tick <- job$tick %||% 0L; job$tick <- (job$tick %||% 0L) + 1L
+  .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L; job$polls <- (job$polls %||% 0L) + 1L; job$tick <- (job$tick %||% 0L) + 1L
   invisible(TRUE)
 }
 .job_kill_tree <- function(pid) {

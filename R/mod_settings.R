@@ -62,68 +62,75 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
 
     # ---- remember the pick per project (a user setting, not a project file) ----
     save_pick <- function() { c <- cfg0(); if (is.null(c)) return()
+      if (is.null(input$chat_model) || is.null(input$emb_model)) return()      # the model lists are not on the page yet: the stored choice stays
       all <- user_setting_get("llm_choice", list()); pn <- project_name(c) %||% "-"
       p <- pick(); m <- st$models; have <- if (is.data.frame(m)) m$id else character()
       if (!(p$model %in% have)) p$model <- NULL; if (!(p$embedding_model %in% have)) p$embedding_model <- NULL   # never persist the "(none)" placeholder
       all[[pn]] <- Filter(function(x) !is.null(x) && nzchar(x), p); user_setting_set("llm_choice", all) }
     shiny::observeEvent(list(input$provider, input$chat_model, input$emb_model), save_pick(), ignoreInit = TRUE)
 
-    # ---- the page (re-rendered when the language, the project, the model list or the key changes) ----
-    output$page <- shiny::renderUI({
-      c <- cfg_sel(); l <- L(); st$tick
-      if (is.null(c)) return(shiny::tagList(shiny::h1(i18n("title.settings", lang = l)), shiny::div(class = "wb-placeholder", i18n("settings.no_project", lang = l))))
-      pc <- tryCatch(llm_resolve(c), error = function(e) NULL)
-      keytxt <- if (is.null(pc)) "" else { k <- llm_key_status(pc)
-        if (identical(pc$provider, "ollama")) i18n("settings.key_not_needed", lang = l)
-        else if (k$found) i18n("settings.key_found", k$source, lang = l) else i18n("settings.key_none", lang = l) }
-      ext_now <- proj_external_allowed(cfg0())
+    # ---- the page: a frame, built once per project and language (task 17 part C). The key status, the model lists, the test
+    # result and the throughput record are outputs of their own, so a finished test never empties a field being filled in ----
+    project <- wb_watch(function() cfg0()$.path %||% if (!is.null(cfg0())) "-")
+    now <- shiny::reactive({ c <- cfg_sel(); if (is.null(c)) return(NULL); list(c = c, pc = tryCatch(llm_resolve(c), error = function(e) NULL)) })
+    output$keystatus <- shiny::renderUI({ x <- now(); l <- L(); st$tick; if (is.null(x$pc)) return(NULL); k <- llm_key_status(x$pc)
+      if (identical(x$pc$provider, "ollama")) i18n("settings.key_not_needed", lang = l) else if (k$found) i18n("settings.key_found", k$source, lang = l) else i18n("settings.key_none", lang = l) })
+    output$keymsg <- shiny::renderUI(st$keymsg)
+    output$testresult <- shiny::renderUI({ t <- st$test; l <- L(); if (is.null(t)) return(NULL)
+      if (isTRUE(t$reachable) && isTRUE(t$json_schema)) i18n("settings.test_ok", round(1000 * (t$latency_s %||% 0)),
+         i18n(if (isTRUE(t$json_schema)) "settings.test_yes" else "settings.test_no", lang = l), i18n(if (isTRUE(t$seed)) "settings.test_yes" else "settings.test_no", lang = l), t$tokens %||% 0, lang = l)
+      else i18n("settings.test_failed", t$message %||% "", lang = l) })
+    output$policy <- shiny::renderUI({ x <- now(); l <- L(); pc <- x$pc; if (is.null(pc) || !llm_is_external(pc)) return(NULL)
+      shiny::p(class = "small", if (!proj_external_allowed(cfg0())) i18n("settings.external_refused", pc$provider, lang = l) else i18n("settings.external_ok", cfg0()$llm$external_reason %||% "", lang = l)) })
+    output$throughputrec <- shiny::renderUI({ x <- now(); l <- L(); st$tick; rec <- if (is.null(x$pc)) NULL else llm_throughput_read(root, x$pc)
+      if (is.null(rec)) i18n("settings.throughput_none", lang = l)
+      else i18n("settings.throughput_record", rec$measured, signif(rec$seconds_per_text, 3), round(rec$prompt_tokens_per_text), round(rec$completion_tokens_per_text),
+                sprintf("%.0f%%", 100 * rec$valid_json_share), if (!is.null(rec$cost_per_1000_texts_usd) && !is.na(rec$cost_per_1000_texts_usd))
+                  i18n("settings.throughput_cost", sprintf("%.2f", rec$cost_per_1000_texts_usd), lang = l) else "", lang = l) })
+    output$models <- shiny::renderUI({ x <- now(); l <- L(); if (is.null(x)) return(NULL); c <- x$c; pc <- x$pc
       m <- st$models; chat <- emb <- character(); note <- ""
       if (inherits(m, "error")) note <- i18n("settings.models_failed", conditionMessage(m), lang = l)
       else if (!is.null(m)) { chat <- m[kind != "embedding" & kind != "other"]$id; emb <- m[kind == "embedding"]$id
         note <- i18n("settings.models_fetched", pc$base_url %||% "", nrow(m), lang = l) }
       saved <- user_setting_get("llm_choice", list())[[project_name(cfg0()) %||% "-"]]
       sel <- function(have, want) if (!is.null(want) && want %in% have) want else if (length(have)) have[1] else NULL
-      ptext <- if (is.null(pc)) "" else if (llm_is_external(pc) && !ext_now) i18n("settings.external_refused", pc$provider, lang = l)
-               else if (llm_is_external(pc)) i18n("settings.external_ok", cfg0()$llm$external_reason %||% "", lang = l) else ""
-      rec <- if (is.null(pc)) NULL else llm_throughput_read(root, pc)
+      shiny::tagList(
+            shiny::div(class = "wb-inline",
+            shiny::selectInput(ns("chat_model"), i18n("settings.chat_model", lang = l), choices = if (length(chat)) chat else i18n("settings.models_none", lang = l),
+                               selected = sel(chat, saved$model %||% c$llm$model)),
+            shiny::selectInput(ns("emb_model"), i18n("settings.embedding_model", lang = l), choices = if (length(emb)) emb else i18n("settings.models_none", lang = l),
+                               selected = sel(emb, saved$embedding_model %||% c$llm$embedding_model))),
+            shiny::p(class = "small muted", id = ns("modelnote"), note))
+    })
+    output$page <- shiny::renderUI({
+      project(); c <- shiny::isolate(cfg_sel()); l <- L()
+      if (is.null(c)) return(shiny::tagList(shiny::h1(i18n("title.settings", lang = l)), shiny::div(class = "wb-placeholder", i18n("settings.no_project", lang = l))))
       shiny::tagList(
         shiny::h1(i18n("title.settings", lang = l)), shiny::p(class = "lead", i18n("settings.lead", lang = l)),
         shiny::div(class = "wb-two",
           shiny::div(class = "wb-col",
             shiny::h2(i18n("settings.provider", lang = l)),
             shiny::selectInput(ns("provider"), NULL, choices = setNames(c("openai", "ollama", "openai_compat"),
-              c(i18n("settings.provider_openai", lang = l), i18n("settings.provider_ollama", lang = l), i18n("settings.provider_ssp", lang = l))), selected = prov()),
-            shiny::h2(i18n("settings.key", lang = l)), shiny::p(class = "small", id = ns("keystatus"), keytxt),
+              c(i18n("settings.provider_openai", lang = l), i18n("settings.provider_ollama", lang = l), i18n("settings.provider_ssp", lang = l))), selected = shiny::isolate(prov())),
+            shiny::h2(i18n("settings.key", lang = l)), shiny::p(class = "small", shiny::uiOutput(ns("keystatus"), inline = TRUE)),
             shiny::passwordInput(ns("apikey"), NULL, placeholder = i18n("settings.key_placeholder", lang = l), width = "100%"),
             shiny::checkboxInput(ns("keyring"), i18n("settings.key_keyring", lang = l), FALSE),
             if (!llm_keyring_available()) shiny::p(class = "small muted", i18n("settings.key_keyring_unavailable", lang = l)),
-            shiny::actionButton(ns("key_use"), i18n("settings.key_use", lang = l)), shiny::span(class = "small", st$keymsg),
-            shiny::div(class = "action", shiny::actionButton(ns("test"), i18n("settings.test", lang = l)), shiny::span(class = "small", id = ns("testresult"),
-              if (!is.null(st$test)) { t <- st$test
-                if (isTRUE(t$reachable) && isTRUE(t$json_schema)) i18n("settings.test_ok", round(1000 * (t$latency_s %||% 0)),
-                   i18n(if (isTRUE(t$json_schema)) "settings.test_yes" else "settings.test_no", lang = l), i18n(if (isTRUE(t$seed)) "settings.test_yes" else "settings.test_no", lang = l), t$tokens %||% 0, lang = l)
-                else i18n("settings.test_failed", t$message %||% "", lang = l) })),
+            shiny::actionButton(ns("key_use"), i18n("settings.key_use", lang = l)), shiny::span(class = "small", shiny::uiOutput(ns("keymsg"), inline = TRUE)),
+            shiny::div(class = "action", shiny::actionButton(ns("test"), i18n("settings.test", lang = l)), shiny::span(class = "small", shiny::uiOutput(ns("testresult"), inline = TRUE))),
             shiny::h2(i18n("settings.project", lang = l)),
-            shiny::checkboxInput(ns("external"), i18n("settings.external", lang = l), ext_now),
+            shiny::checkboxInput(ns("external"), i18n("settings.external", lang = l), proj_external_allowed(shiny::isolate(cfg0()))),
             shiny::conditionalPanel("input.external", ns = ns,
-              shiny::textInput(ns("ext_reason"), i18n("settings.external_reason", lang = l), value = cfg0()$llm$external_reason %||% "", width = "100%")),
+              shiny::textInput(ns("ext_reason"), i18n("settings.external_reason", lang = l), value = shiny::isolate(cfg0())$llm$external_reason %||% "", width = "100%")),
             shiny::p(class = "small muted", i18n("settings.external_hint", lang = l)),
-            if (nzchar(ptext)) shiny::p(class = "small", ptext),
+            shiny::uiOutput(ns("policy")),
             shiny::actionButton(ns("ext_save"), i18n("settings.external_save", lang = l))),
           shiny::div(class = "wb-col",
             shiny::h2(i18n("settings.models", lang = l), wb_help("settings.models_help", l)),
-            shiny::div(class = "wb-inline",
-            shiny::selectInput(ns("chat_model"), i18n("settings.chat_model", lang = l), choices = if (length(chat)) chat else i18n("settings.models_none", lang = l),
-                               selected = sel(chat, saved$model %||% c$llm$model)),
-            shiny::selectInput(ns("emb_model"), i18n("settings.embedding_model", lang = l), choices = if (length(emb)) emb else i18n("settings.models_none", lang = l),
-                               selected = sel(emb, saved$embedding_model %||% c$llm$embedding_model))),
-            shiny::p(class = "small muted", id = ns("modelnote"), note),
+            shiny::uiOutput(ns("models")),
             shiny::actionButton(ns("refresh"), i18n("settings.refresh", lang = l)),
             shiny::div(class = "action", shiny::actionButton(ns("throughput"), i18n("settings.throughput", lang = l))),
-            shiny::p(class = "small", id = ns("throughputrec"), if (is.null(rec)) i18n("settings.throughput_none", lang = l)
-              else i18n("settings.throughput_record", rec$measured, signif(rec$seconds_per_text, 3), round(rec$prompt_tokens_per_text), round(rec$completion_tokens_per_text),
-                        sprintf("%.0f%%", 100 * rec$valid_json_share), if (!is.null(rec$cost_per_1000_texts_usd) && !is.na(rec$cost_per_1000_texts_usd))
-                          i18n("settings.throughput_cost", sprintf("%.2f", rec$cost_per_1000_texts_usd), lang = l) else "", lang = l)),
+            shiny::p(class = "small", shiny::uiOutput(ns("throughputrec"), inline = TRUE)),
             shiny::h2(i18n("settings.language", lang = l)), shiny::p(class = "small muted", i18n("settings.language_note", lang = l)))))
     })
 

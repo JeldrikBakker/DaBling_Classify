@@ -31,17 +31,21 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       p <- intake_save_config(c2, .data_config_name(c2), root = root); active_cfg(load_config(path = p, root = root)); TRUE },
       error = function(e) { fail(e); FALSE })
 
-    output$page <- shiny::renderUI({
-      c <- cfg(); l <- L(); if (!is.null(job)) job$tick
-      head <- shiny::tagList(shiny::h1(i18n("title.data", lang = l)), shiny::p(class = "lead", i18n("data.lead", lang = l)),
-                             wb_subtabs_ui("data", "setup", l))
-      if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
-      locked <- isTRUE(c$setup$locked); h <- tryCatch(health_read(c, root), error = function(e) NULL)
-      dis <- if (locked) NA else NULL
-      lock_line <- if (locked) shiny::p(class = "wb-panel small", i18n("setup.locked", c$setup$locked_at %||% "", c$setup$splits_version %||% "v1", lang = l), " ",
-                                        shiny::actionLink(ns("unlock"), i18n("setup.unlock", lang = l)))
+    # the page is built from everything in the config except the rules set on it (a rule's own field already shows its
+    # value, and a rebuild would take the cursor out of it); the fixes follow the health check in an output of their own
+    base <- wb_watch(function() { c <- cfg(); if (is.null(c)) return(NULL)
+      for (k in c("eval", "bootstrap", "calibrate", "reference_use", "policy", "llm", "enrich")) c[[k]] <- NULL
+      c$setup$eval_sample <- NULL; c$labels$target_rule <- NULL; c$labels$target_rule_base <- NULL; c })
+    health <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else tryCatch(health_read(c, root), error = function(e) NULL) }, job = job, every = 5000, screen = ns("page"))
+    lockbox <- wb_watch(function() lockbox_uses(root), job = job, every = 5000, screen = ns("page"))
+    keep <- wb_keeper(input)
+
+    output$fixes <- shiny::renderUI({
+      base(); c <- shiny::isolate(cfg()); l <- L(); h <- health(); if (is.null(c)) return(NULL)
+      if (is.null(h)) return(shiny::p(class = "flag", i18n("setup.no_health", lang = l)))
+      dis <- if (isTRUE(c$setup$locked)) NA else NULL; sel <- shiny::isolate(st$sel)
       rows <- setup_fix_rows(c, h); es <- c$setup$eval_sample %||% list(target = c$run$subsample_target, min_per_class = 200L)
-      fix_tbl <- if (is.null(h)) shiny::p(class = "flag", i18n("setup.no_health", lang = l)) else shiny::tags$table(class = "wb-table",
+      shiny::tags$table(class = "wb-table",
         shiny::tags$tr(shiny::tags$th(i18n("setup.th_finding", lang = l)), shiny::tags$th(i18n("setup.th_proposal", lang = l)),
                        shiny::tags$th(i18n("setup.th_meaning", lang = l)), shiny::tags$th()),
         lapply(rows, function(r) { pr <- lapply(r$params, .health_fmt)
@@ -50,19 +54,36 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
             eval_sample = shiny::div(class = "wb-inline",
               shiny::numericInput(ns("es_min"), i18n("setup.min_per_class", lang = l), es$min_per_class %||% 200L, min = 1, width = "90px"),
               shiny::numericInput(ns("es_target"), i18n("setup.sample_size", lang = l), es$target, min = 100, width = "110px")),
-            temporal = shiny::textInput(ns("cutoff"), i18n("setup.cutoff", lang = l), placeholder = i18n("setup.cutoff_ph", lang = l), width = "160px"),
+            temporal = shiny::textInput(ns("cutoff"), i18n("setup.cutoff", lang = l), value = keep("cutoff", "", c$.path), placeholder = i18n("setup.cutoff_ph", lang = l), width = "160px"),
             NULL)
           shiny::tags$tr(shiny::tags$td(i18n(paste0("setup.finding_", r$fix), lang = l)), shiny::tags$td(tx(paste0("setup.proposal_", r$fix)), extra),
             shiny::tags$td(class = "muted", tx(paste0("setup.meaning_", r$fix))),
             shiny::tags$td(if (isTRUE(r$applied)) shiny::span(class = "wb-pill", i18n("setup.applied", lang = l))
-              else shiny::tags$label(shiny::tags$input(type = "checkbox", disabled = dis, checked = if (r$fix %in% st$sel) NA else NULL,
+              else shiny::tags$label(shiny::tags$input(type = "checkbox", disabled = dis, checked = if (r$fix %in% sel) NA else NULL,
                 onchange = sprintf("Shiny.setInputValue('%s', {i: '%s', v: this.checked, n: Math.random()}, {priority: 'event'})", ns("fix"), r$fix)),
                 " ", i18n("setup.apply", lang = l)))) }))
+    })
+    output$apply_btn <- shiny::renderUI(shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
+      disabled = if (isTRUE(cfg()$setup$locked) || !length(st$sel)) NA else NULL, i18n("setup.apply_fixes", lang = L())))
+    output$diff_line <- shiny::renderUI({ last <- st$last; if (!is.null(last)) shiny::p(class = "wb-panel small", id = ns("diff"), i18n("setup.diff", last$version,
+      last$sets$base$train, last$sets$new$train, last$sets$base$dev, last$sets$new$dev, last$sets$base$test, last$sets$new$test,
+      last$classes_changed, last$eval_sample$base, last$eval_sample$new, lang = L())) })
+    output$advice <- shiny::renderUI({ c <- cfg(); if (is.null(c)) return(NULL); n <- c$setup$eval_sample$target %||% c$run$subsample_target
+      shiny::p(class = "small muted", i18n("setup.advice", format(n, big.mark = ","), sprintf("%.1f", setup_sample_advice(n)), c$setup$eval_sample$min_per_class %||% 200L, lang = L())) })
+    output$lockbox_line <- shiny::renderUI({ base(); c <- shiny::isolate(cfg()); if (is.null(c)) return(NULL)
+      m <- tryCatch(jsonlite::read_json(file.path(.setup_splits_base(c, root), "manifest.json")), error = function(e) NULL); if (is.null(m)) return(NULL)
+      i18n("setup.lockbox", format(m$counts$test, big.mark = ","), paste0(substr(m$content_sha256$test %||% "", 1, 4), "…", substr(m$content_sha256$test %||% "", 62, 64)), lockbox(), lang = L()) })
+
+    output$page <- shiny::renderUI({
+      base(); c <- shiny::isolate(cfg()); l <- L()
+      head <- shiny::tagList(shiny::h1(i18n("title.data", lang = l)), shiny::p(class = "lead", i18n("data.lead", lang = l)),
+                             wb_subtabs_ui("data", "setup", l))
+      if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
+      locked <- isTRUE(c$setup$locked)
+      dis <- if (locked) NA else NULL
+      lock_line <- if (locked) shiny::p(class = "wb-panel small", i18n("setup.locked", c$setup$locked_at %||% "", c$setup$splits_version %||% "v1", lang = l), " ",
+                                        shiny::actionLink(ns("unlock"), i18n("setup.unlock", lang = l)))
       vs <- tryCatch(setup_versions(c, root), error = function(e) NULL)
-      last <- st$last
-      diff_line <- if (!is.null(last)) shiny::p(class = "wb-panel small", id = ns("diff"), i18n("setup.diff", last$version,
-          last$sets$base$train, last$sets$new$train, last$sets$base$dev, last$sets$new$dev, last$sets$base$test, last$sets$new$test,
-          last$classes_changed, last$eval_sample$base, last$eval_sample$new, lang = l))
       ver_sel <- if (!is.null(vs) && nrow(vs)) shiny::selectInput(ns("version"), i18n("setup.version", lang = l),
           choices = setNames(vs$version, ifelse(nzchar(vs$fixes), paste0(vs$version, " (", vs$fixes, ")"), paste0(vs$version, " ", i18n("setup.canonical", lang = l)))),
           selected = c$setup$splits_version %||% "v1")
@@ -70,8 +91,6 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       sk <- tryCatch(skeleton_build(c, root), error = function(e) NULL)
       lv <- if (!is.null(sk) && identical(sk$source, "from_data") && nrow(sk$levels) == 2L) sk$levels$name else character()
       cur_lv <- if (identical(c$labels$target_rule$kind, "as_is") && length(lv) == 2L) lv[2] else lv[1] %||% ""
-      n_eval <- es$target %||% c$run$subsample_target
-      m <- tryCatch(jsonlite::read_json(file.path(.setup_splits_base(c, root), "manifest.json")), error = function(e) NULL)
       ru <- c$reference_use %||% list(lookup = FALSE, example_pool = FALSE, extra_train = FALSE)
       left <- shiny::div(class = "wb-panel wb-form",
         if (length(lv)) shiny::selectInput(ns("target_level"), i18n("setup.target_level", lang = l), choices = lv, selected = cur_lv)
@@ -79,12 +98,11 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         shiny::selectInput(ns("levels_used"), i18n("setup.levels_used", lang = l), selected = c$eval$levels_used %||% "target_only",
           choices = setNames(c("target_only", "target_and_below", "all"), c(i18n("setup.lu_target", lang = l), i18n("setup.lu_below", lang = l), i18n("setup.lu_all", lang = l)))),
         shiny::textInput(ns("exclude"), i18n("setup.exclude", lang = l), paste(unlist(c$eval$exclude_divisions), collapse = ", ")),
-        shiny::p(class = "small muted", i18n("setup.advice", format(n_eval, big.mark = ","), sprintf("%.1f", setup_sample_advice(n_eval)), es$min_per_class %||% 200L, lang = l)),
+        shiny::uiOutput(ns("advice")),
         shiny::div(class = "wb-inline", shiny::numericInput(ns("boot_B"), i18n("setup.bootstrap", lang = l), c$bootstrap$B %||% 1000L, min = 100, width = "100px"),
           shiny::selectInput(ns("calib"), i18n("setup.calibration", lang = l), selected = c$calibrate$method %||% "isotonic",
             choices = setNames(c("isotonic", "platt"), c(i18n("setup.cal_isotonic", lang = l), i18n("setup.cal_platt", lang = l))))),
-        shiny::p(class = "small muted", id = ns("lockbox"), if (!is.null(m)) i18n("setup.lockbox", format(m$counts$test, big.mark = ","),
-          paste0(substr(m$content_sha256$test %||% "", 1, 4), "…", substr(m$content_sha256$test %||% "", 62, 64)), lockbox_uses(root), lang = l)))
+        shiny::p(class = "small muted", id = ns("lockbox"), shiny::uiOutput(ns("lockbox_line"), inline = TRUE)))
       right <- shiny::div(class = "wb-panel wb-form",
         shiny::tags$p(shiny::tags$b(i18n("setup.reference_use", lang = l))),
         shiny::checkboxInput(ns("ru_lookup"), i18n("setup.ru_lookup", lang = l), isTRUE(ru$lookup)),
@@ -94,11 +112,10 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         shiny::radioButtons(ns("policy"), NULL, selected = c$policy$information %||% "research",
           choices = setNames(c("research", "production"), c(i18n("setup.policy_research", lang = l), i18n("setup.policy_production", lang = l)))))
       shiny::tagList(head, lock_line,
-        shiny::h2(i18n("setup.fix_title", lang = l)), fix_tbl,
-        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
-          disabled = if (locked || !length(st$sel)) NA else NULL, i18n("setup.apply_fixes", lang = l)),
+        shiny::h2(i18n("setup.fix_title", lang = l)), shiny::uiOutput(ns("fixes")),
+        shiny::div(class = "action", shiny::uiOutput(ns("apply_btn"), inline = TRUE),
           shiny::span(class = "note", i18n("setup.apply_note", lang = l))),
-        diff_line, ver_sel,
+        shiny::uiOutput(ns("diff_line")), ver_sel,
         shiny::h2(i18n("setup.rules_title", lang = l)),
         shiny::tags$fieldset(disabled = dis, style = "border:0;padding:0;margin:0", shiny::div(class = "wb-two", left, right)))
     })

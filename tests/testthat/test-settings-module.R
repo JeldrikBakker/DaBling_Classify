@@ -17,7 +17,7 @@ tmp_cfg <- function() {
 test_that("settings_ui builds and the server renders without a project", {
   expect_match(paste(as.character(settings_ui("s")), collapse = ""), "screen_settings")
   testServer(settings_server, args = list(root = root, job = NULL, active_cfg = reactiveVal(NULL), lang = function() "en"), {
-    session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "Settings")
+    session$flushReact(); expect_match(screen_html(output, SCREEN_PARTS$settings), "Settings")
   })
 })
 
@@ -27,7 +27,7 @@ test_that("the page shows the key source, never a key value", {
   httr2::with_mocked_responses(mock_models, testServer(settings_server,
     args = list(root = root, job = NULL, active_cfg = reactiveVal(cfg), lang = function() "en"), {
       session$setInputs(provider = "openai"); session$flushReact()
-      h <- paste(output$page$html, collapse = "")
+      h <- screen_html(output, SCREEN_PARTS$settings)
       expect_match(h, "OPENAI_API_KEY"); expect_false(grepl("SECRET", h))
     }))
 })

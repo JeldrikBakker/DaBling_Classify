@@ -57,15 +57,15 @@ test_that("the card: blind has NO suggestion block in the HTML; decide-first rec
   p <- .coding_project(); ac <- shiny::reactiveVal(p$cfg)
   ba <- .mk_batch(p, "audit"); bd <- .mk_batch(p, "coding", mode = "decide-first", size = 4L)
   shiny::testServer(coding_server, args = list(root = p$root, active_cfg = ac, lang = function() "en", user = function() "nobody"), {
-    session$setInputs(coder = "coder_01"); session$setInputs(batch = ba$manifest$id); session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$setInputs(coder = "coder_01"); session$setInputs(batch = ba$manifest$id); session$flushReact(); h <- screen_html(output, SCREEN_PARTS$coding)
     expect_match(h, "mode: blind"); expect_match(h, "suggestions are not shown"); expect_false(grepl("wb-sugg", h, fixed = TRUE)); expect_false(grepl(">Suggestions<", h, fixed = TRUE))
     expect_match(h, "covers"); expect_match(h, "Find a class")
     u <- st$unit; session$setInputs(choose = list(c = "62.01", v = "drilldown", r = -1, n = 1)); session$setInputs(save = 1)
     l <- labels_read(p$cfg, p$root, batch = ba$manifest$id); expect_equal(nrow(l), 1L); expect_identical(l$unit_id, u); expect_identical(l$via, "drilldown"); expect_identical(l$suggestions_shown, "none")
     cd <- bd$assignments$coder[1]; session$setInputs(coder = cd); session$setInputs(batch = bd$manifest$id); session$flushReact()
-    expect_false(grepl("wb-sugg", paste(output$page$html, collapse = ""), fixed = TRUE))           # decide-first: not before the own choice
+    expect_false(grepl("wb-sugg", screen_html(output, SCREEN_PARTS$coding), fixed = TRUE))           # decide-first: not before the own choice
     session$setInputs(choose = list(c = "41.10", v = "search_lexical", r = -1, n = 2)); session$setInputs(save = 2); session$flushReact()
-    expect_true(grepl("wb-sugg", paste(output$page$html, collapse = ""), fixed = TRUE)); expect_equal(nrow(labels_read(p$cfg, p$root, batch = bd$manifest$id)), 0L)
+    expect_true(grepl("wb-sugg", screen_html(output, SCREEN_PARTS$coding), fixed = TRUE)); expect_equal(nrow(labels_read(p$cfg, p$root, batch = bd$manifest$id)), 0L)
     session$setInputs(choose = list(c = "47.11", v = "suggestion", r = 1, n = 3)); session$setInputs(save = 3)
     l2 <- labels_read(p$cfg, p$root, batch = bd$manifest$id); expect_identical(l2$first_choice, "41.10"); expect_identical(l2$label, "47.11")
     expect_true(l2$changed_after_suggestion); expect_false(identical(l2$suggestions_shown, "none")); expect_false(l2$prior_knowledge)

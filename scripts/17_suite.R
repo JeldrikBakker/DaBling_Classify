@@ -3,6 +3,12 @@
 # The same files and expectations as testthat::test_dir("tests/testthat"); a file that crashes or hangs (--timeout,
 # minutes) is reported and does not stop the others. One log per file and summary.csv in --out. Exit status 1 when a
 # test failed, a file crashed or ran out of time. No network, no LLM call: OPENAI_API_KEY is emptied for the tests.
+# The tests read and write non-ASCII text: outside UTF-8 a few of them fail for that reason only. A session that is not in
+# UTF-8 is therefore switched to it here, for this process and for the test processes; when that is impossible: stop.
+if (!isTRUE(l10n_info()$`UTF-8`)) { was <- Sys.getlocale("LC_CTYPE")
+  for (l in c("C.UTF-8", "C.utf8", "en_US.UTF-8", "UTF-8")) if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", l))) && isTRUE(l10n_info()$`UTF-8`)) { Sys.setenv(LC_ALL = l); break }
+  if (!isTRUE(l10n_info()$`UTF-8`)) stop("SUITE: the locale '", was, "' is not UTF-8 and no UTF-8 locale was found; start again with a UTF-8 locale, for example LC_ALL=C.UTF-8 Rscript scripts/17_suite.R", call. = FALSE)
+  cat(sprintf("SUITE: the locale '%s' is not UTF-8; the tests run in %s\n", was, Sys.getenv("LC_ALL"))) }
 args <- commandArgs(trailingOnly = TRUE)
 flag <- function(n, d) { i <- match(paste0("--", n), args); if (is.na(i) || i == length(args)) d else args[i + 1L] }
 jobs <- as.integer(flag("jobs", "3")); limit <- 60 * as.numeric(flag("timeout", "45")); out <- flag("out", file.path("runs", "suite"))

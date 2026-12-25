@@ -155,12 +155,12 @@ test_that("the Classes tab: a class panel with train/dev examples and the human-
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
     session$flushReact(); session$flushReact()
-    expect_match(paste(output$page$html, collapse = ""), "Terms from labelled data")          # the stored data-terms layer is listed
-    session$setInputs(class = list(i = 0, v = "62", n = 1)); session$flushReact(); h <- paste(output$page$html, collapse = "")
+    expect_match(screen_html(output, SCREEN_PARTS$classes), "Terms from labelled data")          # the stored data-terms layer is listed
+    session$setInputs(class = list(i = 0, v = "62", n = 1)); session$flushReact(); h <- screen_html(output, SCREEN_PARTS$classes)
     expect_match(h, "Examples from train and dev"); expect_match(h, "Save edit"); expect_false(grepl(">test<", h, fixed = TRUE))
     session$setInputs(edit_type = "synonyms", edit_text = "apputvikling", edit_reason = "register wording"); session$setInputs(edit_save = 1)
     expect_equal(nrow(human_edits(load_config(path = pth, root = p$root), p$root)), 1L)
-    expect_match(paste(output$page$html, collapse = ""), "apputvikling")
+    expect_match(screen_html(output, SCREEN_PARTS$classes), "apputvikling")
   })
 })
 

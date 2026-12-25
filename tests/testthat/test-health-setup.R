@@ -102,7 +102,7 @@ test_that("the Setup screen proposes the fixes of the health result and Next loc
   nx <- shiny::reactiveVal(NULL); went <- NULL
   shiny::testServer(setup_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en",
                                               next_trigger = nx, goto = function(s) went <<- s), {
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$setup)
     expect_match(h, "Fix what the health check found"); expect_match(h, "Re-split group-wise"); expect_match(h, "applied")
     expect_match(h, "Locked test set"); expect_match(h, "Information policy")
     nx(1); session$flushReact()

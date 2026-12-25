@@ -56,7 +56,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
                                cls = .data_cls_scan(c, root)),
                           error = function(e) list(error = conditionMessage(e)))
     }
-    shiny::observeEvent(cfg(), rescan(cfg()), ignoreNULL = FALSE)
+    shiny::observeEvent(cfg(), rescan(cfg()), ignoreNULL = FALSE, priority = 10)      # before the page: one build per change
 
     # validate + save + make it the active project config
     commit <- function(c2) {
@@ -113,9 +113,12 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
                    shiny::actionButton(ns("add_db"), i18n("data.connect_db", lang = l)),
                    shiny::span(class = "note", i18n("data.formats", lang = l))),
         shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block,
-        .data_cls_ui(c, sc$cls, ns, l, isTRUE(st$show_all)),
-        { if (!is.null(job)) job$tick; wb_health_ui(c, root, ns, l) })
+        shiny::uiOutput(ns("cls")), shiny::uiOutput(ns("health")))
     })
+    output$cls <- shiny::renderUI({ c <- cfg(); if (is.null(c)) NULL else .data_cls_ui(c, st$scan$cls, ns, L(), isTRUE(st$show_all)) })
+    # the health check's result follows its job in an output of its own (task 17 part C)
+    health <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else health_read(c, root) }, job = job, every = 5000, screen = ns("page"))
+    output$health <- shiny::renderUI({ c <- cfg(); health(); if (is.null(c)) NULL else wb_health_ui(c, root, ns, L()) })
 
     # ---- file rows: role, reference period/version, replace, remove ----
     shiny::observeEvent(input$file_role, { c <- cfg(); e <- input$file_role

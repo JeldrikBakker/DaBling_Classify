@@ -132,7 +132,7 @@ test_that("the Batches tab: the table, New batch with the four purpose cards, au
   r <- run_benchmark(cfg, method_id = "M1_stem_maxcode", mode = "full", root = p$root, regression = TRUE)
   pth <- intake_save_config(c(cfg, list()), "fx", root = p$root); ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(batches_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "coder_01"), {
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$batches)
     expect_match(h, "No batches yet"); expect_match(h, "New batch")
     session$setInputs(new = 1); session$flushReact(); f <- paste(output$form$html, collapse = "")
     for (k in c("Measure quality \\(audit\\)", "Improve the model \\(train\\)", "Build a gold set", "Check synthetic texts")) expect_match(f, k)
@@ -142,7 +142,7 @@ test_that("the Batches tab: the table, New batch with the four purpose cards, au
     session$flushReact(); adv <- paste(output$advice$html, collapse = ""); expect_match(adv, "Size advice"); expect_match(adv, "without the minimum per class")
     expect_match(paste(output$form$html, collapse = ""), "Code routed records")
     session$setInputs(create = 1); session$flushReact()
-    expect_match(paste(output$page$html, collapse = ""), "measure quality")
+    expect_match(screen_html(output, SCREEN_PARTS$batches), "measure quality")
   })
   b <- batches_list(load_config(path = pth, root = p$root), p$root); expect_equal(nrow(b), 1L); expect_identical(b$purpose, "audit"); expect_identical(b$mode, "blind")
 })

@@ -77,7 +77,7 @@ test_that("the Classes tab: the overlap panel under an opened layer, and a per-w
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
     session$flushReact(); session$flushReact()
-    session$setInputs(open = list(i = "llm_keywords", n = 1)); session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$setInputs(open = list(i = "llm_keywords", n = 1)); session$flushReact(); h <- screen_html(output, SCREEN_PARTS$classes)
     expect_match(h, "Overlap between classes"); expect_match(h, "Stored resolutions: none"); expect_match(h, ">drift<")
     session$setInputs(res_1 = "drop", res_2 = "downweight", res_factor = 0.5, res_name = "manual_1"); session$setInputs(res_save = 1)
     cf <- load_config(path = pth, root = p$root); expect_identical(resolutions_list(cf, p$root, "llm_keywords", p$version), "manual_1")

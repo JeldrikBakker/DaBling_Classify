@@ -133,5 +133,6 @@ render_design_report <- function(cfg, root, run_dir, rows = NULL, formats = c("h
 report_job <- function(root, run_dir, rows = NULL, formats = c("html", "pdf", "docx"), cfg_path = NULL, cfg = NULL, engine_root = root) {
   setwd(engine_root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
   cfg <- cfg %||% load_config(path = cfg_path, root = root)
+  job_test_hold_point("report_job")                                                            # test hook: a report job that is still running
   f <- render_design_report(cfg, root, run_dir, rows, formats); cat("report:", f, sep = "\n"); invisible(f)
 }

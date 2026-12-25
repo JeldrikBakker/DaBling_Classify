@@ -98,10 +98,10 @@ test_that("the Texts tab: cleaning steps, preview, the agnostic check, text laye
   p <- fixture_project(); pth <- intake_save_config(c(p$cfg, list()), "fx", root = p$root)
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(texts_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en", user = function() "tester"), {
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$texts)
     expect_match(h, "Cleaning"); expect_match(h, "Split compounds"); expect_match(h, "Classification-agnostic \\(checked\\)")
     expect_match(h, "No new LLM calls in this task")
-    session$setInputs(preview = 1); session$flushReact(); expect_match(paste(output$page$html, collapse = ""), "<th>After</th>")
+    session$setInputs(preview = 1); session$flushReact(); expect_match(screen_html(output, SCREEN_PARTS$texts), "<th>After</th>")
   })
 })
 

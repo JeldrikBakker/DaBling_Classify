@@ -89,7 +89,7 @@ test_that("the Data screen shows the classification block and saves a source cha
   p <- fx(); cfg <- p$cfg; cfg$files <- NULL; pth <- intake_save_config(c(cfg, list()), "fx", root = p$root)
   ac <- shiny::reactiveVal(load_config(path = pth, root = p$root))
   shiny::testServer(data_server, args = list(root = p$root, job = NULL, active_cfg = ac, lang = function() "en"), {
-    session$flushReact(); h <- paste(output$page$html, collapse = "")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$data)
     expect_match(h, "Classification"); expect_match(h, "Levels found: division"); expect_match(h, "Extra descriptions of the classes")
     expect_match(h, "show all")
     session$setInputs(cls_source = list(i = 0, v = "none", n = 1)); session$flushReact()

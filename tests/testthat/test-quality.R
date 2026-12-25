@@ -98,7 +98,7 @@ test_that("the reference index: a stored artefact the card reads (never builds),
   expect_identical(reference_index_load(cfg, p$root)$status, "stale")
   shiny::testServer(coding_server, args = list(root = p$root, active_cfg = ac, lang = function() "en", user = function() "nobody"), {
     session$setInputs(coder = "coder_01"); session$setInputs(batch = b$manifest$id); session$setInputs(q = "it tjenester"); session$flushReact()
-    h <- paste(output$page$html, collapse = ""); expect_match(h, "out of date"); expect_match(h, "Class descriptions \\(lexical\\)") })
+    h <- screen_html(output, SCREEN_PARTS$coding); expect_match(h, "out of date"); expect_match(h, "Class descriptions \\(lexical\\)") })
   expect_identical(reference_index_load(cfg, p$root)$status, "stale")                      # the card did not rebuild it
 })
 
@@ -134,7 +134,7 @@ test_that("the Batches tab: agreement column, the quality panel, the LLM estimat
   label_write(cfg, p$root, b, u[2], "coder_01", "coded", label = "62.01"); label_write(cfg, p$root, b, u[2], "coder_02", "coded", label = "62.01")
   ac <- shiny::reactiveVal(cfg)
   shiny::testServer(batches_server, args = list(root = p$root, active_cfg = ac, lang = function() "en", user = function() "reviewer"), {
-    session$flushReact(); h <- paste(output$page$html, collapse = ""); expect_match(h, "α ")
+    session$flushReact(); h <- screen_html(output, SCREEN_PARTS$batches); expect_match(h, "α ")
     q <- paste(output$quality$html, collapse = ""); expect_match(q, "Krippendorff"); expect_match(q, "Disagreements: 1 \\(0 adjudicated\\)"); expect_match(q, "Reference index not built")
     session$setInputs(llm_estimate = 1); q <- paste(output$quality$html, collapse = ""); expect_match(q, "Estimate: ")
     session$setInputs(adj_unit = u[1], adj_label = "62.01", adj_method = "decision", adj_comment = "", adjudicate = 1)

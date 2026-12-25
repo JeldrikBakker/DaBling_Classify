@@ -105,7 +105,11 @@ wb_status_card_ui <- function(ps, lang = NULL) {
 }
 
 # job status bar: visible on every screen while a job runs (and for a moment after it ends)
-wb_job_bar_ui <- function(js, lang = NULL) {
+# clock: a tag that follows the time by itself (elapsed, time left), so that the bar and its buttons are not redrawn
+wb_job_clock_ui <- function(js, lang = NULL) shiny::tagList(
+  shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
+  shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)))
+wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang)) {
   if (is.null(js)) return(NULL)
   setv <- function(name, value) sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'})", name, value)
   # task 16: what waits in the queue, a paused queue, interrupted jobs (shown at once; resumed only on request)
@@ -138,9 +142,7 @@ wb_job_bar_ui <- function(js, lang = NULL) {
     shiny::tags$b(i18n("job.running", js$action, lang = lang)),
     if (nzchar(js$since %||% "")) shiny::tags$span(class = "wb-job-since", i18n("job.running_since", js$since, lang = lang)),
     if (nzchar(js$stage)) shiny::tags$span(i18n("job.stage", js$stage, lang = lang)),
-    shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
-    shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)),
-    bar,
+    clock, bar,
     if (!is.na(js$progress)) shiny::tags$span(i18n("job.progress", round(100 * js$progress), lang = lang)),
     shiny::tags$button(id = "wb_job_cancel_btn", onclick = "Shiny.setInputValue('wb_job_cancel', Math.random(), {priority: 'event'})",
                        i18n("job.cancel", lang = lang)),
