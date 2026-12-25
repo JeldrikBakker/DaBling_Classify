@@ -132,6 +132,8 @@ prep_apply_project <- function(cfg, root, steps, progress = function(m) invisibl
     out$compound <- list(file = basename(f), words = length(m$freq), docs = m$n_docs, splits_version = tc$splits_version,
                          sha256 = digest::digest(file = f, algo = "sha256"), model_hash = compound_model_hash(m))
     # the split vocabulary, once (part D follow-up): every distinct word of the project's texts -> its split
+    # layers whose content is not on this machine: their words are not in the table and are split when they are met (same result, slower)
+    ub <- layers_unbuilt(cfg, root)$id; if (length(ub)) cat(sprintf("note: layers without content on this machine, not in the split vocabulary: %s\n", paste(ub, collapse = ", ")))
     progress("split vocabulary"); v <- .prep_vocabulary(cfg, root); sv <- compound_split_vec(m, v)
     g <- file.path(prep_dir(cfg, root), "split_vocab.parquet")
     arrow::write_parquet(data.table(word = names(sv), split = unname(sv)), g)

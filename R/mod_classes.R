@@ -27,10 +27,10 @@ classes_overview <- function(cfg, root, layers) {
 # the layer rows the screen shows: every built layer with its stored version (if any), cost, overlap and seen state
 classes_layer_rows <- function(cfg, root, layers) {
   rbindlist(lapply(names(layers), function(id) { x <- layers[[id]]; vs <- layer_versions(cfg, root, id)
-    hit <- Filter(function(m) identical(m$content_sha256, x$content_sha256), vs); m <- if (length(hit)) hit[[length(hit)]] else NULL
+    m <- .layer_match(cfg, vs, x$content_sha256)
     data.table(id = id, kind = x$kind, version = m$version %||% NA_integer_, stored = !is.null(m),
                seen = isTRUE(m$inspection$seen), seen_by = m$inspection$seen_by %||% NA_character_, seen_at = m$inspection$seen_at %||% NA_character_,
-               shared = m$inspection$checks$shared_terms %||% NA_integer_, calls = x$cost$calls %||% 0L, tokens = x$cost$tokens %||% 0L, fingerprints = x$cost$fingerprints$distinct %||% NA_integer_,
+               shared = m$inspection$checks$shared_terms %||% NA_integer_, calls = x$cost$calls %||% 0L, tokens = x$cost$tokens %||% 0L, fingerprints = as.integer((if (is.list(x$cost$fingerprints)) x$cost$fingerprints$distinct else x$cost$fingerprints) %||% NA)[1],
                seconds = x$cost$seconds %||% 0, legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE,
                source = x$source$type %||% "", file = basename(x$source$file %||% x$source$from %||% "")) }))
 }
@@ -38,7 +38,7 @@ classes_layer_rows <- function(cfg, root, layers) {
 classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en", user = function() Sys.getenv("USER", "user")) {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns; L <- function() lang()
-    st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L, class = NULL, examples = list(), edits = 0L)
+    st <- shiny::reactiveValues(open = NULL, viewed = character(), show_all = FALSE, tick = 0L, class = NULL, examples = list(), edits = 0L, est = NULL)
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
     # the tab reads stored layers only (part D); the progress message stays for the first read of a large project
@@ -50,11 +50,14 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (is.null(c) || proj_classification_source(c) == "none") return(NULL)
       # read only (reviewer, part D): the stored versions with their stored inspection; Apply layers builds and stores
       tryCatch(layers_load_project(c, root), error = function(e) e) })
+    # registered layers whose content is not on this machine: a fresh clone holds the manifests only (task 17 part D)
+    unbuilt <- shiny::reactive({ c <- cfg(); st$tick; stored(); if (is.null(c)) NULL else tryCatch(layers_unbuilt(c, root), error = function(e) NULL) })
     # the page is a frame: what it looks like follows the project and whether there are stored layers; its tables, the class
     # panel and the inspection are outputs of their own
     frame <- wb_watch(function() { c <- cfg(); b <- built()
       list(path = c$.path, state = if (is.null(c)) "no_project" else if (proj_classification_source(c) == "none") "no_classification" else if (!ready()) "building"
-             else if (inherits(b, "error")) "error" else if (!length(b)) "no_stored" else "ok", message = if (inherits(b, "error")) conditionMessage(b)) }, screen = ns("page"))
+             else if (inherits(b, "error")) "error" else if (!length(b)) { if (any(unbuilt()$by_apply)) "unbuilt" else "no_stored" } else "ok",
+           message = if (inherits(b, "error")) conditionMessage(b), unbuilt = if (ready() && !is.null(c)) unbuilt()) }, screen = ns("page"))
     layers <- shiny::reactive({ b <- built(); if (inherits(b, "error") || !length(b)) NULL else b })
     keep <- wb_keeper(input)
 
@@ -68,14 +71,82 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (identical(f$state, "no_project")) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       if (identical(f$state, "no_classification")) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("enrich.no_classification", lang = l))))
       if (identical(f$state, "error")) return(shiny::tagList(head, shiny::p(class = "flag", f$message)))
-      if (identical(f$state, "no_stored")) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("enrich.no_stored", lang = l)),
-        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary", i18n("enrich.apply_layers", lang = l)))))
+      if (f$state %in% c("no_stored", "unbuilt")) return(shiny::tagList(head,
+        shiny::div(class = "wb-placeholder", id = ns(f$state), if (identical(f$state, "unbuilt")) i18n("enrich.unbuilt", sum(f$unbuilt$by_apply), lang = l) else i18n("enrich.no_stored", lang = l)),
+        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary", i18n("enrich.apply_layers", lang = l))), llm_frame(l)))
+      ub <- f$unbuilt; note <- function(key, x) if (length(x)) shiny::p(class = "small muted", i18n(key, paste(x, collapse = ", "), lang = l))
       shiny::tagList(head, shiny::h2(i18n("enrich.classes", lang = l), wb_help("enrich.classes_help", l)), shiny::uiOutput(ns("classes")), shiny::uiOutput(ns("class_panel")),
         shiny::h2(i18n("enrich.layers", lang = l), wb_help("enrich.layers_help", l)), shiny::uiOutput(ns("layers")),
         shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
           i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))),
-        shiny::uiOutput(ns("inspection")))
+        note("enrich.unbuilt_some", ub$id[ub$by_apply]), note("enrich.unbuilt_other", ub$id[!ub$by_apply]),
+        shiny::uiOutput(ns("inspection")), llm_frame(l))
     })
+
+    # ---- enrich the classes with an LLM (task 17 part D, item 10): estimate, trial, full run ----------------------------------
+    # the form is part of the frame; the estimate and the last run are outputs of their own
+    llm_frame <- function(l) { c <- shiny::isolate(cfg()); e <- tryCatch(llm_effective_cfg(c), error = function(x) c)
+      shiny::div(class = "wb-form", shiny::h2(i18n("enrich.llm_title", lang = l), wb_help("enrich.llm_help", l)),
+        shiny::div(class = "wb-inline",
+          shiny::selectInput(ns("llm_provider"), i18n("enrich.llm_provider", lang = l), stats::setNames(c("ollama", "openai", "openai_compat"), c(i18n("settings.provider_ollama", lang = l), i18n("settings.provider_openai", lang = l), i18n("settings.provider_ssp", lang = l))),
+                             selected = e$llm$provider %||% "ollama"),
+          shiny::textInput(ns("llm_model"), i18n("enrich.llm_model", lang = l), e$llm$model %||% ""),
+          shiny::selectInput(ns("llm_prompt"), i18n("enrich.llm_prompt", lang = l), CLASS_ENRICH_PROMPTS)),
+        shiny::p(class = "small muted", i18n("enrich.llm_model_note", lang = l)),
+        shiny::div(class = "action", shiny::actionButton(ns("llm_estimate"), i18n("enrich.llm_estimate", lang = l)), shiny::span(class = "note", i18n("enrich.llm_estimate_note", lang = l))),
+        shiny::uiOutput(ns("llm_est")), shiny::uiOutput(ns("llm_last"))) }
+    # another provider: its model is not known here (Settings remembers one choice per project), so it is filled in again
+    shiny::observeEvent(input$llm_provider, { e <- tryCatch(llm_effective_cfg(cfg()), error = function(x) cfg())
+      shiny::updateTextInput(session, "llm_model", value = if (identical(input$llm_provider, e$llm$provider %||% "ollama")) e$llm$model %||% "" else "") }, ignoreInit = TRUE)
+    # an estimate holds for the choice and the project it was made for
+    shiny::observeEvent(list(input$llm_provider, input$llm_model, input$llm_prompt, cfg()$.path), st$est <- NULL, ignoreInit = TRUE)
+    shiny::observeEvent(input$llm_estimate, { c <- cfg(); m <- trimws(input$llm_model %||% ""); if (is.null(c$.path)) return()
+      if (!nzchar(m)) return(shiny::showNotification(i18n("enrich.llm_need_model", lang = L()), type = "warning"))
+      tryCatch({ pick <- list(provider = input$llm_provider, model = m); eff <- llm_effective_cfg(c)
+        if (identical(pick$provider, eff$llm$provider %||% "ollama")) c2 <- llm_apply_pick(eff, pick) else c2 <- llm_apply_pick(c, pick)
+        st$est <- c(class_enrich_app_estimate(c, root, llm_choice(llm_resolve(c2)), input$llm_prompt), list(cfg_path = c$.path)) }, error = fail) })
+    .llm_est_line <- function(key, e, l, local) i18n(key, .data_fmt(e$codes), .data_fmt(e$cached), .data_fmt(e$calls), .data_fmt(e$tokens_in + e$tokens_out),
+      if (local) i18n("enrich.llm_cost_local", lang = l) else if (is.na(e$cost_usd)) i18n("enrich.llm_cost_unknown", lang = l) else i18n("enrich.llm_cost", sprintf("%.3f", e$cost_usd), lang = l), lang = l)
+    .llm_local <- function(e) identical(e$choice$provider, "ollama") && !llm_is_external(e$choice)
+    output$llm_est <- shiny::renderUI({ e <- st$est; l <- L(); if (is.null(e)) return(NULL)
+      shiny::tagList(shiny::p(shiny::strong(paste(e$choice$provider, e$choice$model, e$prompt, sep = ", "))),
+        shiny::p(.llm_est_line("enrich.llm_est_trial", e$trial, l, .llm_local(e))), shiny::p(.llm_est_line("enrich.llm_est_full", e$full, l, .llm_local(e))),
+        shiny::div(class = "action", shiny::actionButton(ns("llm_trial"), i18n("enrich.llm_trial", e$trial_n, lang = l)), shiny::actionButton(ns("llm_full"), i18n("enrich.llm_full", lang = l), class = "primary"))) })
+    llm_start <- function(e, max_calls, trial_n) { c <- cfg(); if (is.null(job) || !identical(e$cfg_path, c$.path)) return()
+      tryCatch({ pc <- llm_resolve(llm_confirmed_cfg(c, e$choice)); llm_assert_allowed(c, pc)
+        job_run(job, root, action = i18n(if (trial_n > 0L) "enrich.llm_job_trial" else "enrich.llm_job", lang = L()), owner = "enrich", fn = class_enrich_job, env = llm_job_env(pc),
+                args = list(root = root, cfg_path = c$.path, choice = e$choice, prompt = e$prompt, max_calls = max_calls, trial_n = trial_n, engine_root = .engine_root(root)))
+        st$est <- NULL }, wb_job_busy = function(x) shiny::showNotification(conditionMessage(x), type = "warning"), error = fail) }
+    shiny::observeEvent(input$llm_trial, { e <- st$est; if (!is.null(e)) llm_start(e, e$trial$calls, e$trial_n) })
+    shiny::observeEvent(input$llm_full, { e <- st$est; l <- L(); if (is.null(e)) return()
+      shiny::showModal(shiny::modalDialog(title = i18n("enrich.llm_confirm_title", lang = l), easyClose = TRUE,
+        shiny::p(shiny::strong(paste(e$choice$provider, e$choice$model, e$prompt, sep = ", "))), shiny::p(.llm_est_line("enrich.llm_est_full", e$full, l, .llm_local(e))),
+        shiny::numericInput(ns("llm_max"), i18n("enrich.llm_max", lang = l), value = e$full$calls, min = 0, step = 1), shiny::p(i18n("enrich.llm_confirm_layers", lang = l)),
+        if (llm_is_external(e$choice)) shiny::p(i18n("enrich.llm_confirm_external", lang = l)),
+        footer = shiny::tagList(shiny::modalButton(i18n("enrich.llm_cancel", lang = l)), shiny::actionButton(ns("llm_go"), i18n("enrich.llm_start", lang = l), class = "primary")))) })
+    shiny::observeEvent(input$llm_go, { e <- st$est; m <- suppressWarnings(as.integer(input$llm_max)); if (is.null(e)) return(shiny::removeModal())
+      if (!isTRUE(m >= e$full$calls)) return(shiny::showNotification(i18n("enrich.llm_over_max", e$full$calls, if (is.na(m)) "-" else m, lang = L()), type = "warning"))
+      shiny::removeModal(); llm_start(e, m, 0L) })
+    # the last trial or full run of this project, read from its record; a trial's answers next to the titles
+    last_run <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else list(path = c$.path, stamp = wb_stamp(Sys.glob(file.path(.ce_dir(root), "*", "run.json")))) }, job = job, every = 5000, screen = ns("page"))
+    output$llm_last <- shiny::renderUI({ last_run(); c <- shiny::isolate(cfg()); l <- L(); r <- if (is.null(c)) NULL else tryCatch(class_enrich_last(c, root), error = function(e) NULL); if (is.null(r)) return(NULL)
+      full <- identical(r$kind, "full"); x <- r$result
+      shiny::tagList(shiny::p(i18n(if (full) "enrich.llm_last_full" else "enrich.llm_last_trial", r$at, r$choice$provider, r$choice$model, r$prompt, .data_fmt(r$codes), .data_fmt(r$cost$calls), .data_fmt(r$cost$cache_hits), .data_fmt(r$valid), .data_fmt(length(r$invalid)), lang = l)),
+        if (!is.null(r$aborted)) shiny::p(class = "flag", i18n("enrich.llm_stopped", r$aborted, lang = l)),
+        if (full) shiny::p(if (isTRUE(r$complete)) i18n("enrich.llm_stored", r$file, paste(names(r$layers), paste0("v", unlist(r$layers)), collapse = ", "), lang = l) else i18n("enrich.llm_incomplete", lang = l)),
+        if (length(r$invalid)) shiny::p(class = "small", i18n("enrich.llm_invalid", paste(vapply(r$invalid, function(i) sprintf("%s (%s)", i$code, i$invalid), ""), collapse = "; "), lang = l)),
+        if (!full && !is.null(x) && any(x$status == "ok")) shiny::tags$table(class = "wb-table", shiny::tags$tr(shiny::tags$th(i18n("data.th_code", lang = l)), shiny::tags$th(i18n("enrich.llm_th_title", lang = l)),
+            shiny::tags$th(i18n("enrich.llm_th_keywords", lang = l)), shiny::tags$th(i18n("enrich.llm_th_typical", lang = l)), shiny::tags$th(i18n("enrich.llm_th_neighbours", lang = l))),
+          lapply(which(x$status == "ok"), function(i) shiny::tags$tr(shiny::tags$td(x$code[i]), shiny::tags$td(x$code_title[i]), shiny::tags$td(x$keywords_text[i]), shiny::tags$td(x$typical_descriptions_text[i]), shiny::tags$td(x$excluded_codes_text[i])))))
+    })
+    # the end of a job of this project: a full run changed the config (file, prompt, model and cost together): read it again
+    llm_done <- shiny::reactiveVal("")
+    shiny::observe({ if (is.null(job)) return(); job$tick
+      if (!identical(job$owner, "enrich") || !job_is_for(job, shiny::isolate(cfg())) || !job$state %in% c("finished", "failed") || identical(llm_done(), job$job_dir %||% "")) return()
+      llm_done(job$job_dir %||% ""); p <- if (is.list(job$result)) job$result$config_path
+      if (identical(job$state, "failed")) shiny::showNotification(i18n("enrich.llm_failed", paste(utils::tail(job$logs[["enrich"]], 2), collapse = " "), lang = L()), type = "error", duration = NULL)
+      if (!is.null(p)) shiny::isolate(tryCatch(active_cfg(load_config(path = p, root = root)), error = fail)) })
+
     output$classes <- shiny::renderUI({ c <- cfg(); l <- L(); b <- layers(); if (is.null(b)) return(NULL); st$tick; ov <- classes_overview(c, root, b)
       show <- if (isTRUE(st$show_all) || is.null(ov)) ov else utils::head(ov, 6L)
       if (!is.null(show)) shiny::tags$table(class = "wb-table",
@@ -113,7 +184,7 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     # the inspection of an opened layer, with the choice per shared word
     output$inspection <- shiny::renderUI({ c <- cfg(); l <- L(); b <- layers(); o <- st$open; if (is.null(b)) return(NULL); st$tick; rows <- classes_layer_rows(c, root, b)
       if (!is.null(o) && o %in% rows$id) { r <- rows[id == o]; vs <- layer_versions(c, root, o)
-        m <- Filter(function(x) identical(x$content_sha256, b[[o]]$content_sha256), vs); m <- if (length(m)) m[[length(m)]] else NULL
+        m <- .layer_match(c, vs, b[[o]]$content_sha256)
         ins <- m$inspection %||% layer_inspect(c, b[[o]], b); ck <- ins$checks; ex <- as.data.table(ins$examples)
         flags <- list(
           i18n("enrich.chk_empty", ck$empty, ck$codes, lang = l),
@@ -176,8 +247,8 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       tryCatch({ human_edit_remove(c, root, id, user()); st$tick <- st$tick + 1L }, error = fail) })
     shiny::observeEvent(input$open, { st$open <- input$open$i; st$viewed <- union(st$viewed, input$open$i) })
     shiny::observeEvent(input$mark_seen, { c <- cfg(); o <- st$open; b <- built(); if (is.null(o) || !(o %in% st$viewed)) return()
-      vs <- layer_versions(c, root, o); m <- Filter(function(x) identical(x$content_sha256, b[[o]]$content_sha256), vs)
-      if (!length(m)) return(); layer_mark_seen(c, root, o, m[[length(m)]]$version, by = user()); st$tick <- st$tick + 1L })
+      vs <- layer_versions(c, root, o); m <- .layer_match(c, vs, b[[o]]$content_sha256)
+      if (is.null(m)) return(); layer_mark_seen(c, root, o, m$version, by = user()); st$tick <- st$tick + 1L })
     shiny::observeEvent(input$toggle, { c <- cfg(); e <- input$toggle
       a <- c$enrich$active_layers %||% character(); a <- if (isTRUE(e$v)) union(a, e$i) else setdiff(a, e$i)
       c$enrich$active_layers <- as.list(a)

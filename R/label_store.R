@@ -154,7 +154,7 @@ unit_suggestions <- function(cfg, root, batch, unit_id, k = 5L) {
 
 # ---- search: class descriptions (lexical, semantic) and the reference set --------------------------------------------------
 class_search_index <- function(cfg, root) {
-  L <- layers_load_project(cfg, root); key <- proj_default_variant_key(cfg)
+  key <- proj_default_variant_key(cfg); L <- layers_load_project(cfg, root, need = c(paste0("titles.", key), "notes_includes", "llm_keywords"))
   ids <- intersect(c(paste0("titles.", key), "notes_includes", "llm_keywords"), names(L)); ids <- ids[vapply(ids, function(i) isTRUE(L[[i]]$seen), TRUE)]
   if (!length(ids)) return(NULL)
   base <- unique(L[[ids[1]]]$content[, .(code, div, title = text)], by = "code"); base <- base[!.non_class(cfg, code) & !.non_class(cfg, div)]
@@ -173,7 +173,8 @@ class_search_lexical <- function(ix, query, k = 8L) {
 # semantic: mean cached word vector of the query against the cached class concepts; 0 calls (uncached words skipped)
 class_search_semantic <- function(cfg, root, query, k = 8L) {
   mid <- cfg$enrich$embeddings$model_id; if (is.null(mid)) return(list(hits = data.table(), note = "no embedding model in this project"))
-  L <- layers_load_project(cfg, root); con <- tryCatch(embed_concepts(cfg, L), error = function(e) NULL)
+  L <- tryCatch(layers_load_project(cfg, root, need = c(paste0("titles.", proj_default_variant_key(cfg)), "notes_includes")), error = function(e) conditionMessage(e))
+  if (is.character(L)) return(list(hits = data.table(), note = L)); con <- tryCatch(embed_concepts(cfg, L), error = function(e) NULL)
   if (is.null(con)) return(list(hits = data.table(), note = "no class concepts"))
   cache <- "cache/llm/embed"; key <- function(s) file.path(cache, paste0(digest::digest(paste("embed", mid, s, sep = "\x1f"), algo = "sha1", serialize = FALSE), ".json"))
   w <- relatedness_words(cfg, query); have <- w[file.exists(vapply(w, key, "", USE.NAMES = FALSE))]

@@ -50,9 +50,7 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
     prov <- shiny::reactive({ c <- cfg_eff(); input$provider %||% c$llm$provider %||% "ollama" })
     cfg_sel <- shiny::reactive({ c <- cfg_eff(); if (is.null(c)) return(NULL); c$llm$provider <- prov(); c })
     pick <- shiny::reactive(list(provider = prov(), model = input$chat_model, embedding_model = input$emb_model))
-    key_env <- function() { c <- cfg_sel(); if (is.null(c)) return(character())          # the dashboard key, handed to a job through its environment only
-      k <- tryCatch(llm_key(llm_resolve(c)), error = function(e) NULL)
-      if (!is.null(k) && isTRUE(k$found) && !is.null(k$value) && grepl("^dashboard|keyring", k$source)) c(WB_LLM_SESSION_KEY = k$value) else character() }
+    key_env <- function() { c <- cfg_sel(); if (is.null(c)) character() else tryCatch(llm_job_env(llm_resolve(c)), error = function(e) character()) }
 
     # ---- models: fetched live when the provider or project changes, and on demand ----
     fetch_models <- function() { c <- cfg_sel(); if (is.null(c)) return(invisible())

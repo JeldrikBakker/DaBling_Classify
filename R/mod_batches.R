@@ -111,7 +111,7 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           .data_fmt(rr$runs$prompt_tokens[k] + rr$runs$completion_tokens[k]), rr$runs$fingerprints[k], lang = l), ""), collapse = " · ")),
         if (!is.null(rr$note)) shiny::p(class = "small muted", rr$note),
         if (!is.null(st$estimate)) { e <- st$estimate; shiny::p(class = "small", i18n("batches.q_estimate", e$units, e$cached, e$calls, .data_fmt(e$tokens), e$model, e$provider,
-                                                                                     if (is.na(e$cost_usd)) "—" else sprintf("%.4f", e$cost_usd), e$over_budget, lang = l)) },
+                                                                                     if (is.na(e$cost_usd)) "—" else sprintf("%.4f", e$cost_usd), e$over_budget, lang = l), " ", i18n("batches.q_max", e$calls, lang = l)) },
         shiny::div(class = "action", shiny::actionButton(ns("llm_estimate"), i18n("batches.q_llm_estimate", lang = l)),
           if (!is.null(st$estimate) && st$estimate$calls + st$estimate$cached > 0) shiny::tags$button(id = ns("llm_run"), class = "btn btn-default action-button",
                                                                        i18n("batches.q_llm_run", st$estimate$calls, lang = l))),
@@ -139,10 +139,15 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$adjudicate, tryCatch({ adjudicate(cfg(), root, qsel(), input$adj_unit, trimws(input$adj_label), by = user(), method = input$adj_method, comment = input$adj_comment %||% "")
       st$adj <- st$adj + 1L; st$tick <- st$tick + 1L }, error = fail))
     shiny::observeEvent(input$llm_estimate, tryCatch({ c <- cfg(); bt <- batch_read(c, root, qsel()); pc <- llm_resolve(llm_effective_cfg(c))
-      st$estimate <- llm_rater_estimate(c, llm_rater_plan(c, root, bt, pc), as.integer(c$labels$llm_rater_max_calls %||% 50L), pc) }, error = fail))
-    shiny::observeEvent(input$llm_run, { c <- cfg(); if (is.null(job)) return(tryCatch({ llm_rater_run(llm_effective_cfg(c), root, batch_read(c, root, qsel()), as.integer(c$labels$llm_rater_max_calls %||% 50L), by = user()); st$tick <- st$tick + 1L; st$estimate <- NULL }, error = fail))
-      tryCatch(job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches", fn = llm_rater_job, args = list(root = root, cfg_path = c$.path, batch_id = qsel(), max_calls = as.integer(c$labels$llm_rater_max_calls %||% 50L), engine_root = .engine_root(root))),
-               wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")); st$estimate <- NULL })
+      e <- llm_rater_estimate(c, llm_rater_plan(c, root, bt, pc, cache_dir = file.path(root, "cache", "llm")), as.integer(c$labels$llm_rater_max_calls %||% 50L), pc)
+      st$estimate <- c(e, list(batch_id = bt$manifest$id, cfg_path = c$.path %||% "", choice = llm_choice(pc))) }, error = fail))
+    # Run: exactly what the estimate on the screen shows -- its batch, provider, model and number of fresh calls (task 17 part D)
+    shiny::observeEvent(input$llm_run, { c <- cfg(); e <- st$estimate; if (is.null(e) || !identical(e$cfg_path, c$.path %||% "")) return(); st$estimate <- NULL
+      if (is.null(job)) return(tryCatch({ c2 <- llm_confirmed_cfg(c, e$choice); llm_rater_run(c2, root, batch_read(c, root, e$batch_id), e$calls, by = user(), cache_dir = file.path(root, "cache", "llm")); st$tick <- st$tick + 1L }, error = fail))
+      tryCatch({ pc <- llm_resolve(llm_confirmed_cfg(c, e$choice)); llm_assert_allowed(c, pc)
+        job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches", fn = llm_rater_job, env = llm_job_env(pc),
+                args = list(root = root, cfg_path = c$.path, batch_id = e$batch_id, max_calls = e$calls, choice = e$choice, engine_root = .engine_root(root))) },
+               wb_job_busy = function(x) { st$estimate <- e; shiny::showNotification(conditionMessage(x), type = "warning") }, error = fail) })
     shiny::observeEvent(input$build_ref, { c <- cfg(); if (is.null(job)) return(tryCatch({ reference_index_build(c, root); st$tick <- st$tick + 1L }, error = fail))
       tryCatch(job_run(job, root, action = i18n("batches.q_build_ref", lang = L()), owner = "batches", fn = reference_index_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })

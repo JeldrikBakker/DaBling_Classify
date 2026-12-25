@@ -113,7 +113,8 @@ run_valid_classes <- function(cfg, root, run_dir) {
 }
 proj_valid_classes <- function(cfg, root) {
   v <- cfg$eval$valid_divisions; if (!is.null(v)) return(as.character(unlist(v)))
-  L <- tryCatch(layers_load_project(cfg, root), error = function(e) NULL); key <- proj_default_variant_key(cfg)
+  key <- proj_default_variant_key(cfg); layers_need(cfg, root, paste0("titles.", key))      # the classes of the stored titles, not a guess from the skeleton
+  L <- tryCatch(layers_load_project(cfg, root), error = function(e) NULL)
   if (!is.null(L[[paste0("titles.", key)]])) return(txt_sort(unique(L[[paste0("titles.", key)]]$content$div)))
   sk <- skeleton_build(cfg, root)$codes; txt_sort(unique(proj_target(cfg, sk$code)))
 }

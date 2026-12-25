@@ -40,13 +40,29 @@ llm_resolve <- function(cfg) {
 
 # the settings screen / later screens: the user's picks (provider, models) overlay the project's yaml, per project
 llm_apply_pick <- function(cfg, pick) {
-  if (is.null(pick)) return(cfg)
+  if (is.null(pick)) return(cfg); own <- cfg$llm
   for (k in c("provider", "model", "embedding_model", "base_url")) if (!is.null(pick[[k]]) && nzchar(pick[[k]])) {
     if (k == "base_url" && identical(pick$provider %||% cfg$llm$provider, "openai_compat")) cfg$llm$openai_compat$base_url <- pick[[k]]
     else cfg$llm[[k]] <- pick[[k]] }
+  # the project's price belongs to the project's own model: for another one the cost is unknown (task 17 part D)
+  if (!identical(cfg$llm$provider %||% "ollama", own$provider %||% "ollama") || !identical(cfg$llm$model, own$model)) cfg$llm$price_per_mtok <- NULL
   cfg
 }
 llm_effective_cfg <- function(cfg) llm_apply_pick(cfg, user_setting_get("llm_choice", list())[[project_name(cfg) %||% "-"]])
+
+# What the user saw in an estimate and confirmed (task 17 part D): provider, model and address. A job gets exactly this, never
+# the project config's or the Settings choice of the moment it starts; when the project now resolves to something else
+# (its address was changed after the estimate), it stops before any call.
+llm_choice <- function(pcfg) pcfg[c("provider", "model", "base_url")]
+llm_confirmed_cfg <- function(cfg, choice) {
+  cfg <- llm_apply_pick(cfg, choice); now <- llm_choice(llm_resolve(cfg))
+  if (!identical(lapply(now, as.character), lapply(choice[names(now)], as.character)))
+    stop(sprintf("LLM: confirmed was %s, the project now gives %s; make the estimate again (0 calls made)", paste(unlist(choice[names(now)]), collapse = " / "), paste(unlist(now), collapse = " / ")), call. = FALSE)
+  cfg
+}
+# the dashboard's key for a job: handed over in its environment only, never in a file
+llm_job_env <- function(pcfg) { k <- tryCatch(llm_key(pcfg), error = function(e) NULL)
+  if (!is.null(k) && isTRUE(k$found) && !is.null(k$value) && grepl("^dashboard|keyring", k$source)) c(WB_LLM_SESSION_KEY = k$value) else character() }
 
 # ---- the external-provider policy (hard refusal, not a warning) ------------------------------------------------------
 llm_is_external <- function(pcfg) identical(pcfg$provider, "openai") || !llm_is_local(pcfg$base_url)

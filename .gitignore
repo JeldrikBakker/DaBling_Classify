@@ -33,6 +33,8 @@ data/processed/*/health/
 data/processed/*/layers/*/*.parquet
 data/processed/*/prep/*.parquet
 data/processed/*/prep/*.rds
+# written by Apply cleaning (a time and the hashes of the ignored files next to it): local output (task 17 part D)
+data/processed/*/prep/manifest.json
 
 # task 13 part D3: the Python environment of plugins (uv venv in the project folder) and the plugin validation cache
 .venv/

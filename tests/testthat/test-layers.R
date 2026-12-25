@@ -116,3 +116,26 @@ test_that("the Classes tab only reads stored layers (no build at display time: p
   e <- tempfile("empty"); dir.create(file.path(e, "data", "processed"), recursive = TRUE); cfg0 <- p$cfg; cfg0$.root <- e
   expect_length(layers_load_project(cfg0, e), 0L)
 })
+
+# ---- task 17 part D, item 8: a fresh clone holds the manifests of the stored layers, not their content ----
+.bare <- function() { p <- fixture_project(); d <- layers_dir(p$cfg, p$root); f <- list.files(d, "\\.parquet$", recursive = TRUE, full.names = TRUE); sha <- vapply(f, function(x) digest::digest(file = x), ""); unlink(f); c(p, list(d = d, files = sha)) }
+.mani <- function(d) { f <- list.files(d, "manifest.json", recursive = TRUE, full.names = TRUE); vapply(f, function(x) digest::digest(file = x), "") }
+test_that("Apply layers writes missing content back under the same version: the manifests, versions and seen flags do not change", {
+  p <- .bare(); m <- .mani(p$d); expect_length(layers_load_project(p$cfg, p$root), 0L); u <- layers_unbuilt(p$cfg, p$root); expect_true(nrow(u) > 1L && all(u$by_apply))
+  w <- layers_write_project(p$cfg, p$root); expect_true(all(vapply(w, function(x) as.integer(x$version) == 1L, NA))); expect_identical(.mani(p$d), m)
+  expect_identical(vapply(names(p$files), function(x) digest::digest(file = x), ""), p$files); expect_identical(nrow(layers_unbuilt(p$cfg, p$root)), 0L)      # the same files, byte for byte
+  L <- layers_load_project(p$cfg, p$root); expect_true(isTRUE(L$titles.nb$seen)); expect_s3_class(class_search_index(p$cfg, p$root)$codes, "data.table")
+})
+test_that("without the content a caller stops and says what to do; nothing is left out in silence", {
+  p <- .bare(); say <- "is registered but its content is not on this machine; build it first"
+  expect_error(class_search_index(p$cfg, p$root), say); expect_error(proj_valid_classes(p$cfg, p$root), say)
+  cfg <- p$cfg; cfg$enrich$embeddings$model_id <- "m"; expect_match(class_search_semantic(cfg, p$root, "x")$note, say)
+  expect_error(layers_load_project(p$cfg, p$root, need = "titles.nb"), say); expect_length(layers_load_project(p$cfg, p$root, need = "notes_includes"), 0L)      # a layer the project does not have is no error
+})
+test_that("the Enrich screen names registered layers without content and Apply layers brings them back", {
+  p <- .bare(); act <- shiny::reactiveVal(p$cfg)
+  shiny::testServer(classes_server, args = list(root = p$root, job = NULL, active_cfg = act, lang = function() "en"), {
+    for (i in 1:3) session$flushReact(); h <- as.character(output$page$html); expect_match(h, "layers are registered, but their content has not been built on this machine"); expect_no_match(h, "No stored layers yet"); expect_match(h, "Apply layers")
+    layers_write_project(p$cfg, p$root); unlink(file.path(p$d, "titles.en_v1", "content.parquet")); st$tick <- st$tick + 1L; for (i in 1:3) session$flushReact()
+    h <- as.character(output$page$html); expect_match(h, "without content on this machine: titles.en"); expect_match(as.character(output$layers$html), "titles|Titles") })
+})

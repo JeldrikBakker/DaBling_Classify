@@ -201,7 +201,7 @@ build_chat_request <- function(system_prompt, user_prompt, schema,
 parse_chat_resp <- function(resp, model) {
   status <- resp_status(resp)
   b <- tryCatch(resp_body_json(resp, simplifyVector = FALSE), error = function(e) NULL)
-  list(
+  r <- list(
     status  = status,
     content = if (!is.null(b)) as.character(b$message$content %||% "") else "",
     metrics = list(
@@ -213,6 +213,8 @@ parse_chat_resp <- function(resp, model) {
       eval_duration     = if (!is.null(b)) (b$eval_duration %||% NA) else NA
     )
   )
+  if (!is.null(b$error)) r$metrics$error <- as.character(b$error)[1]          # e.g. "model 'x' not found"
+  r
 }
 
 # ---- one raw HTTP call to /api/chat ----------------------------------------

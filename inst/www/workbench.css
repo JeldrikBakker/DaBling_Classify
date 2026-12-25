@@ -92,3 +92,12 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 /* screen 5, Results & report (task 14) */
 #screen_results .big{font-size:26px;font-weight:600;display:block} #screen_results .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}
 #screen_results tr.best td{font-weight:600} #screen_results .ci{white-space:nowrap}
+/* dialogs (Shiny's modalDialog; no Bootstrap is loaded, see modal.js) */
+#shiny-modal{position:fixed;inset:0;z-index:1050;background:rgba(20,28,40,.45);overflow:auto;padding:8vh 16px 90px;outline:0}
+#shiny-modal .modal-dialog{max-width:620px;margin:0 auto}
+#shiny-modal .modal-content{background:var(--card);border-radius:10px;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#shiny-modal .modal-title{margin:0 0 10px;font-size:17px}
+#shiny-modal .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+#shiny-modal .modal-footer button{border:1px solid var(--line);border-radius:6px;padding:7px 14px;background:var(--card)}
+#shiny-modal .modal-footer button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#shiny-notification-panel{z-index:1060}

@@ -198,11 +198,18 @@ class_enrich_v3_language <- function(cfg, res) {
 
 # log_file: every fresh call is appended to it AT ONCE (jsonl: code, status, validity, fingerprint, tokens), so a run
 # that is stopped half-way still leaves the record of the calls it made (task 13 part 0: the first ESCO session did not)
-class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(cfg), chat = NULL, cache_dir = file.path(root, "cache/llm"), log_file = NULL) {
+# answered: codes with an invalid answer earlier in the SAME run (a resumed job): counted again, not asked again
+# progress(i, n, calls): called after every code
+class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(cfg), chat = NULL, cache_dir = file.path(root, "cache/llm"), log_file = NULL,
+                                answered = NULL, progress = function(i, n, calls) invisible()) {
   llm_assert_allowed(cfg, pcfg); pid <- attr(plan, "prompt_id") %||% CLASS_ENRICH_V3
-  chat <- chat %||% function(s, u, sc) llm_chat(cfg, s, u, sc, "class_enrichment", pcfg)
+  # no server, a time-out or a prompt that does not fit: a failed call like any other (the run stops and is recorded)
+  chat <- chat %||% function(s, u, sc) tryCatch(llm_chat(cfg, s, u, sc, "class_enrichment", pcfg), wb_external_refused = function(e) stop(e),
+                                                error = function(e) llm_record(pcfg, -1L, "", http_status = -1L, error = conditionMessage(e)))
   calls <- 0L; hits <- 0L; tin <- 0; tout <- 0; secs <- 0; aborted <- NA_character_; out <- list(); clog <- list(); bad <- list()
-  for (i in seq_len(nrow(plan))) { p <- plan[i]; nb <- p$neighbours[[1]]; rec <- cache_get(cache_dir, p$ckey); fresh <- is.null(rec)
+  for (i in seq_len(nrow(plan))) { progress(i - 1L, nrow(plan), calls); p <- plan[i]; nb <- p$neighbours[[1]]; rec <- cache_get(cache_dir, p$ckey); fresh <- is.null(rec)
+    if (fresh && p$code %in% answered$code) { why <- answered$invalid[match(p$code, answered$code)]
+      bad[[length(bad) + 1L]] <- data.table(code = p$code, invalid = why, raw = ""); out[[i]] <- data.table(code = p$code, status = "invalid"); next }
     if (fresh) {
       if (calls >= max_calls || !is.na(aborted)) { out[[i]] <- data.table(code = p$code, status = if (is.na(aborted)) "not_called_budget" else "not_called_aborted"); next }
       r <- chat(p$system, p$user, class_enrich_v3_schema(nb, pid)); calls <- calls + 1L
@@ -241,4 +248,117 @@ class_enrich_v3_run <- function(cfg, root, plan, max_calls, pcfg = llm_resolve(c
                language = list(checked = sum(!is.na(res$lang_ok)), match = sum(res$lang_ok %in% TRUE), differs = sum(res$lang_ok %in% FALSE),
                                detected_typical = as.list(table(res$lang_typical)), detected_keywords = as.list(table(res$lang_keywords))))
   list(result = res[], cost = cost, invalid = rbindlist(bad, fill = TRUE), per_call = cl)
+}
+
+# ==== enrichment from the app (task 17 part D, item 10) =================================================================
+# Estimate, trial and full run on the Enrich screen, for the provider, model and prompt the user chose there. The settings
+# of a call are those of scripts/13a_class_enrich_v03.R, so answers in the cache are shared. A trial never makes a layer;
+# its valid answers are in the cache and count in the full run. A complete full run writes a NEW file and NEW, unseen layer
+# versions and then points the project's own config at them; a run that stopped, or reached its maximum, stores no layer.
+CLASS_ENRICH_PROMPTS <- c(CLASS_ENRICH_V3, CLASS_ENRICH_V4)
+CLASS_ENRICH_MAX_TOKENS <- 800L
+CLASS_ENRICH_TRIAL_N <- 10L
+# list prices in USD per million tokens as known when written (not read from the API); any other model: unknown
+LLM_LIST_PRICE <- list(openai = list(`gpt-4o-mini` = list(input = 0.15, output = 0.60)))
+
+# the project config with the settings of an enrichment call
+class_enrich_cfg <- function(cfg, choice) {
+  cfg <- llm_confirmed_cfg(cfg, choice); cfg$llm$max_tokens <- CLASS_ENRICH_MAX_TOKENS; cfg$llm$seed <- 1L
+  cfg$llm$price_per_mtok <- LLM_LIST_PRICE[[choice$provider]][[choice$model]] %||% cfg$llm$price_per_mtok
+  if (identical(choice$provider, "ollama") && !llm_is_external(llm_resolve(cfg))) cfg$llm$price_per_mtok <- list(input = 0, output = 0)      # this machine
+  cfg
+}
+# Ollama cuts a prompt that does not fit its context window. The window for a run: the project's, doubled until the longest
+# prompt of ALL codes (3 characters per token) and the answer fit. It is part of the cache key, so a trial uses the same.
+class_enrich_num_ctx <- function(plan, num_ctx) {
+  need <- max(estimate_tokens(paste(plan$system, plan$user))) + CLASS_ENRICH_MAX_TOKENS; while (num_ctx < need) num_ctx <- 2L * num_ctx
+  as.integer(num_ctx)
+}
+# config, provider settings and plan of all codes (0 calls)
+class_enrich_prepare <- function(cfg, root, prompt, uc = class_enrich_v3_inputs(cfg, root)) {
+  pc <- llm_resolve(cfg); plan <- class_enrich_v3_plan(cfg, root, pc, uc, prompt = prompt)
+  if (identical(pc$provider, "ollama") && (n <- class_enrich_num_ctx(plan, pc$num_ctx)) > pc$num_ctx) {
+    cfg$llm$num_ctx <- n; pc <- llm_resolve(cfg); plan <- class_enrich_v3_plan(cfg, root, pc, uc, prompt = prompt) }
+  list(cfg = cfg, pcfg = pc, plan = plan)
+}
+# n codes spread over the classes: the classes in a fixed random order, one code of each in turn
+class_enrich_trial_codes <- function(plan, n = CLASS_ENRICH_TRIAL_N, seed = 1L) {
+  old <- get0(".Random.seed", envir = globalenv(), inherits = FALSE); on.exit(if (!is.null(old)) assign(".Random.seed", old, envir = globalenv())); set.seed(seed)
+  d <- as.data.table(plan)[, .(code, div)][txt_order(code)]; cl <- txt_sort(unique(d$div)); cl <- cl[sample.int(length(cl))]
+  d <- d[sample.int(.N)]; d[, turn := seq_len(.N), by = div]; d <- d[order(turn, match(div, cl))]; utils::head(d$code, n) }
+.ce_subset <- function(plan, codes) { x <- plan[code %in% codes]; setattr(x, "prompt", attr(plan, "prompt")); setattr(x, "prompt_id", attr(plan, "prompt_id")); x }   # else v0.4 answers are checked as v0.3
+
+# the estimate on the screen: the whole classification and the trial (0 calls); choice is what a job gets
+class_enrich_app_estimate <- function(cfg, root, choice, prompt, n = CLASS_ENRICH_TRIAL_N) {
+  cfg <- class_enrich_cfg(cfg, choice); llm_assert_allowed(cfg); x <- class_enrich_prepare(cfg, root, prompt); tr <- .ce_subset(x$plan, class_enrich_trial_codes(x$plan, n))
+  est <- function(p) class_enrich_v3_estimate(p, x$pcfg, chars_per_token = 3)                 # 3: the upper side for other languages than English
+  list(choice = choice, prompt = prompt, num_ctx = if (identical(choice$provider, "ollama")) x$pcfg$num_ctx, full = est(x$plan), trial = est(tr), trial_n = nrow(tr))
+}
+
+.ce_dir <- function(root) file.path(root, "runs", "class_enrich")
+# the last run of this project that got as far as a result: its record and its answers (a trial's are shown next to the titles)
+class_enrich_last <- function(cfg, root) {
+  d <- list.dirs(.ce_dir(root), recursive = FALSE); d <- d[file.exists(file.path(d, "run.json"))]
+  for (x in rev(txt_sort(d))) { k <- tryCatch(jsonlite::read_json(file.path(x, "run.json")), error = function(e) NULL)
+    if (is.null(k) || !identical(k$project, project_name(cfg))) next
+    f <- file.path(x, "result.parquet"); return(c(k, list(dir = x, result = if (file.exists(f)) as.data.table(pq_read(f))))) }
+  NULL
+}
+
+# the background job of the trial (trial_n > 0) and of the full run. max_calls: the hard maximum the user confirmed, over
+# the whole run, also when it is resumed. The provider check comes before anything else.
+class_enrich_job <- function(root, cfg_path, choice, prompt, max_calls, trial_n = 0L, engine_root = root, resume_dirs = NULL) {
+  setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
+  own <- load_config(path = cfg_path, root = root); cfg <- class_enrich_cfg(own, choice); llm_assert_allowed(cfg); trial <- trial_n > 0L; max_calls <- as.integer(max_calls)
+  if (!isTRUE(llm_key_status(llm_resolve(cfg))$found)) stop("LLM: no API key found (environment variable, project reference or dashboard); 0 calls made", call. = FALSE)
+  job_progress(stage = "prompts"); x <- class_enrich_prepare(cfg, root, prompt); cfg <- x$cfg; pc <- x$pcfg; pl <- x$plan
+  if (trial) pl <- .ce_subset(pl, class_enrich_trial_codes(pl, trial_n))
+  d <- utils::tail(Filter(dir.exists, as.character(resume_dirs %||% character())), 1L); pn <- gsub("[^A-Za-z0-9_.-]", "_", project_name(cfg))
+  if (!length(d)) { t0 <- Sys.time(); repeat { d <- file.path(.ce_dir(root), sprintf("%s_%s%s", format(t0, "%Y%m%d_%H%M%S"), pn, if (trial) "_trial" else "")); if (!file.exists(d)) break; t0 <- t0 + 1 }
+    dir.create(d, recursive = TRUE) }
+  job_note_run(d); lf <- file.path(d, "calls.jsonl")
+  # a resumed run: the calls it made before count in the maximum; its invalid answers are not asked again
+  before <- if (file.exists(lf)) lapply(readLines(lf, warn = FALSE), function(z) tryCatch(jsonlite::fromJSON(z), error = function(e) list())) else list()
+  bad0 <- Filter(function(z) identical(z$ok, FALSE) && identical(as.integer(z$status), 200L), before)
+  answered <- if (length(bad0)) data.table(code = vapply(bad0, function(z) as.character(z$code), ""), invalid = vapply(bad0, function(z) as.character(z$invalid), ""))
+  left <- max(0L, max_calls - length(before)); fresh <- sum(!pl$cached & !pl$code %in% answered$code)
+  if (fresh > left) stop(sprintf("LLM: %d calls are needed and the maximum is %d: not started, 0 calls made", fresh, left), call. = FALSE)
+  k0 <- list(project = project_name(cfg), config = basename(cfg_path), kind = if (trial) "trial" else "full", choice = choice, prompt = prompt, num_ctx = if (identical(pc$provider, "ollama")) pc$num_ctx, max_calls = max_calls)
+  r <- class_enrich_v3_run(cfg, root, pl, left, pc, log_file = lf, answered = answered,
+         progress = function(i, n, calls) { job_progress(stage = sprintf("%d / %d", i, n), progress = i / n); if (i == 2L) { job_test_hold_point("enrich_call"); job_test_kill_point("enrich_call") } })
+  k <- r$cost; k$calls <- k$calls + length(before); ok <- sum(r$result$status == "ok"); complete <- is.na(k$aborted) && k$not_called_budget == 0L && ok > 0L
+  .ce_write(r$result, file.path(d, "result.parquet")); .ce_write(r$per_call, file.path(d, "per_call.parquet"))
+  res <- c(k0, list(at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), complete = complete, codes = nrow(pl), valid = ok, aborted = if (!is.na(k$aborted)) k$aborted,
+                    invalid = lapply(seq_len(nrow(r$invalid)), function(i) as.list(r$invalid[i, .(code, invalid)])), dir = proj_rel(root, d)), list(cost = k))
+  if (!trial && complete) { res <- c(res, class_enrich_store(own, root, r$result, k, choice, prompt, basename(d))); job_test_hold_point("enrich_job")
+    # the job points the config of ITS project at the new file: another project may be open when it ends
+    res$config_path <- class_enrich_point(load_config(path = cfg_path, root = root), root, res$file, k, choice, prompt) }
+  jsonlite::write_json(res, file.path(d, "run.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
+  job_progress(stage = sprintf("%d / %d", nrow(pl), nrow(pl)), progress = 1)
+  cat(sprintf("class enrichment (%s) with %s %s, %s: %d codes, %d calls, %d from the cache, %d valid, %d invalid%s\n", res$kind, choice$provider, choice$model, prompt, res$codes, k$calls, k$cache_hits, ok, nrow(r$invalid),
+              if (!is.na(k$aborted)) paste0("; STOPPED: ", k$aborted) else if (!complete) "; not complete" else if (trial) "" else paste0("; ", res$file)))
+  if (!trial && !complete) cat("no layer stored\n")
+  res
+}
+.ce_write <- function(x, f) { tmp <- paste0(f, ".tmp"); arrow::write_parquet(x, tmp); if (!file.rename(tmp, f)) stop("could not write ", f, call. = FALSE); f }
+# what the project config says about an enrichment: file, prompt, model and cost record, always together
+.ce_config <- function(cfg, file, k, choice, prompt) {
+  cfg$paths$class_enrich <- file; cfg$classification$enrich <- file; cfg$classification$enrich_prompt <- prompt; cfg$classification$enrich_model <- paste0(choice$provider, ":", choice$model)
+  cfg$classification$enrich_cost <- list(calls = k$calls, tokens = k$tokens_all_answers$prompt + k$tokens_all_answers$completion, prompt_tokens = k$tokens_all_answers$prompt, completion_tokens = k$tokens_all_answers$completion,
+    seconds = k$seconds, cache_share = k$cache_share, failures = k$failures, fingerprints = k$fingerprints$distinct, source = sprintf("Enrich screen, %s", format(Sys.time(), "%Y-%m-%d %H:%M")))
+  cfg
+}
+# the new file (named after the run; never an existing one) and its layer versions, unseen
+class_enrich_store <- function(cfg, root, result, k, choice, prompt, run) {
+  file <- file.path(proj_rel(root, dirname(units_project_dir(cfg, root))), sprintf("%s_%s.parquet", prompt, substr(run, 1L, 15L))); f <- file.path(root, file); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+  if (!file.exists(f)) .ce_write(result, f)              # there already: this run was stopped after writing it
+  job_progress(stage = "layers"); w <- layers_write_project(.ce_config(cfg, file, k, choice, prompt), root, data_terms = FALSE, only = LAYER_FROM_ENRICHMENT)
+  list(file = file, layers = lapply(w, function(m) as.integer(m$version)))
+}
+class_enrich_point <- function(cfg, root, file, k, choice, prompt) project_save(.ce_config(cfg, file, k, choice, prompt), root)
+# scripts 03 and 13a: an existing file is replaced only with --overwrite; asked before any call
+class_enrich_no_overwrite <- function(files, args) {
+  f <- files[file.exists(files)]
+  if (length(f) && !"--overwrite" %in% args) stop(paste(f, collapse = ", "), if (length(f) > 1L) " exist" else " exists", " already: not started, 0 calls made. Use --overwrite to replace it.", call. = FALSE)
+  invisible(TRUE)
 }

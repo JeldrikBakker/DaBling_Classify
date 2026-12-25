@@ -4,8 +4,8 @@
 # language all come from the PROJECT CONFIG, so nothing dataset-specific lives in the prompt text.
 # Codes come from build_class_text() (train-derived, i.e. the codes that occur in the data); the
 # includes/excludes notes are attached only when the project has a notes file (the Klass provider).
-# Writes cfg$paths$class_enrich (a column per output field) + a metrics json.
-# Usage: Rscript scripts/03_class_enrich.R [--config config/<name>.yml] [--prompt class_enrich_v0.2] [--limit N]
+# Writes cfg$paths$class_enrich (never over an existing file without --overwrite; a column per output field) + a metrics json.
+# Usage: Rscript scripts/03_class_enrich.R [--config config/<name>.yml] [--prompt class_enrich_v0.2] [--limit N] [--overwrite]
 #   Norwegian reference (committed) was built with config/norway_nace.yml + class_enrich_v0.1; do NOT
 #   re-run it. Run v0.2 on other projects (e.g. config/esco_isco.yml).
 suppressMessages({library(arrow); library(data.table); library(jsonlite)})
@@ -23,6 +23,10 @@ prompt_v <- getflag("prompt", "class_enrich_v0.2")
 
 cfg <- if (!is.null(cfg_path)) load_config(path = cfg_path, root = root) else load_config(root = root)
 validate_project(cfg)
+# an existing file (and its record) is replaced only with --overwrite; asked before any call, also with --limit
+out_path <- proj_path(root, cfg$paths$class_enrich %||% sprintf("data/processed/%s.parquet", prompt_v))
+mp <- file.path(root, "runs", sprintf("%s_metrics.json", tools::file_path_sans_ext(basename(out_path))))
+class_enrich_no_overwrite(c(out_path, mp), args)
 prompt  <- load_prompt(file.path(root, "prompts", paste0(prompt_v, ".md")))
 model   <- cfg$llm$model %||% "qwen3:14b"
 api     <- cfg$llm$api_base %||% cfg$llm$base_url %||% "http://localhost:11434"
@@ -94,7 +98,6 @@ for (i in seq_len(nrow(uc))) {
 wall <- proc.time()[["elapsed"]] - t0
 res <- rbindlist(out)
 
-out_path <- proj_path(root, cfg$paths$class_enrich %||% sprintf("data/processed/%s.parquet", prompt_v))
 dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
 write_parquet(res, out_path)
 metrics <- list(prompt_version = prompt$version, classification = cname, domain = cdomain, language = clang,
@@ -102,7 +105,6 @@ metrics <- list(prompt_version = prompt$version, classification = cname, domain 
   n_codes = nrow(uc), n_calls_made = nrow(uc) - n_cache, n_from_cache = n_cache, n_invalid_json = n_invalid,
   n_notes_truncated = n_trunc, prompt_tokens = tok_prompt, completion_tokens = tok_eval,
   tokens_total = tok_prompt + tok_eval, wall_seconds = round(wall, 1), wall_minutes = round(wall / 60, 2))
-mp <- file.path(root, "runs", sprintf("%s_metrics.json", tools::file_path_sans_ext(basename(out_path))))
 dir.create(file.path(root, "runs"), showWarnings = FALSE)
 write_json(metrics, mp, auto_unbox = TRUE, pretty = TRUE, null = "null")
 cat(sprintf("DONE %s: %d codes | calls=%d cache=%d invalid=%d | tokens=%d | %.1f min -> %s\n",

@@ -83,7 +83,7 @@ llm_rater_plan <- function(cfg, root, batch, pcfg = llm_resolve(cfg), ix = class
   m <- batch$manifest; a <- batch$assignments[is_overlap == TRUE & is_gold == FALSE]; u <- unique(a$unit_id)
   done <- labels_read(cfg, root, batch = m$id, coder = llm_rater_id(pcfg))$unit_id; u <- setdiff(u, done)
   if (!length(u)) return(data.table())
-  pr <- load_prompt(.prompt_path(RATER_PROMPT)); desc <- synth_class_descriptions(cfg, layers_load_project(cfg, root))
+  pr <- load_prompt(.prompt_path(RATER_PROMPT)); desc <- synth_class_descriptions(cfg, layers_load_project(cfg, root, need = c(paste0("titles.", proj_default_variant_key(cfg)), "notes_includes", "notes_excludes")))
   tx <- unit_texts(cfg, root, batch)[unit_id %in% u][order(match(unit_id, u))]
   tk <- if (length(desc$class) > RATER_FULL_LIST_MAX) rater_source_topk(cfg, root, batch, tx$unit_id) else NULL
   rbindlist(lapply(seq_len(nrow(tx)), function(i) { cd <- .rater_candidates(cfg, ix, rix, desc, tx$text[i], topk = tk[[tx$unit_id[i]]]); p <- .rater_render(pr, cfg, desc, cd, tx$text[i])
@@ -138,10 +138,11 @@ llm_rater_run <- function(cfg, root, batch, max_calls = 50L, pcfg = llm_resolve(
   jsonlite::write_json(cost, file.path(d, sprintf("%s__%s__%s.json", batch$manifest$id, .coder_file(rater), format(Sys.time(), "%Y%m%d_%H%M%S"))), auto_unbox = TRUE, pretty = TRUE)
   list(cost = cost, invalid = rbindlist(bad), skipped = skipped)
 }
-llm_rater_job <- function(root, cfg_path, batch_id, max_calls = 50L, engine_root = root) {
+# choice: provider, model and address of the estimate the user confirmed (llm_choice); max_calls: the fresh calls it showed
+llm_rater_job <- function(root, cfg_path, batch_id, max_calls = 50L, choice, engine_root = root) {
   setwd(root); source(file.path(engine_root, "R", "load_engine.R")); load_engine(engine_root)
-  cfg <- load_config(path = cfg_path, root = root); job_progress(stage = "LLM rater")
-  r <- llm_rater_run(cfg, root, batch_read(cfg, root, batch_id), max_calls); k <- r$cost
+  cfg <- llm_confirmed_cfg(load_config(path = cfg_path, root = root), choice); llm_assert_allowed(cfg); job_progress(stage = "LLM rater")
+  r <- llm_rater_run(cfg, root, batch_read(cfg, root, batch_id), max_calls, cache_dir = file.path(root, "cache", "llm")); k <- r$cost
   cat(sprintf("LLM rater %s on %s: %d calls, %d cached, %d labels, %d invalid, %d not rated (budget), %d + %d tokens\n", k$rater, k$batch, k$calls, k$cache_hits,
               k$labels_written, k$invalid, k$not_rated_budget, k$prompt_tokens, k$completion_tokens)); invisible(TRUE)
 }

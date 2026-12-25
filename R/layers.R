@@ -172,7 +172,7 @@ layers_build <- function(cfg, root, ct, train = NULL) {
 # embeddings): the latest version, or the given one
 layer_load_stored <- function(cfg, root, id, version = NULL) {
   vs <- layer_versions(cfg, root, id); if (!length(vs)) return(NULL)
-  m <- if (is.null(version)) vs[[length(vs)]] else Filter(function(x) identical(as.integer(x$version), as.integer(version)), vs)[[1]]
+  m <- if (is.null(version)) layer_version_in_use(cfg, vs) else Filter(function(x) identical(as.integer(x$version), as.integer(version)), vs)[[1]]
   f <- file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version), "content.parquet"); if (!file.exists(f)) return(NULL)
   x <- .layer(id, m$kind, m$key, pq_read(f), m$source, m$cost, m$declares)
   x
@@ -215,6 +215,7 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
   key <- .rung_key(cfg, spec); col <- paste0("text_", key)
   ids <- vapply(spec$layers, function(k) if (k %in% c("titles", "titles_top")) paste0(k, ".", key) else k, "")
   for (id in ids) { L <- layers[[id]]
+    if (is.null(L)) layers_need(cfg, cfg$.root, id)         # registered, but its content is not on this machine: never silently left out
     if (is.null(L) && id != ids[1]) next                    # an absent optional layer (e.g. no notes for the project) adds nothing
     if (is.null(L)) stop("LAYER: no titles layer '", id, "' for this project", call. = FALSE)
     if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id,
@@ -272,7 +273,7 @@ layer_compose <- function(cfg, spec, layers = cfg$.layers) {
 # joined by ". " ("" where a code has none). Each negative layer must be seen; only LAYER_NEGATIVE kinds are allowed.
 layer_compose_neg <- function(cfg, spec, layers = cfg$.layers, pos = layer_compose(cfg, spec, layers)) {
   key <- .rung_key(cfg, spec); col <- paste0("text_", key); ids <- spec$neg$layers
-  parts <- lapply(ids, function(id) { L <- layers[[id]]; if (is.null(L)) return(rep("", nrow(pos)))
+  parts <- lapply(ids, function(id) { L <- layers[[id]]; if (is.null(L)) { layers_need(cfg, cfg$.root, id); return(rep("", nrow(pos))) }
     if (!(L$kind %in% LAYER_NEGATIVE)) stop("LAYER: '", id, "' is not negative evidence", call. = FALSE)
     if (!isTRUE(L$seen)) stop(sprintf("LAYER LOCK: layer '%s' (%s) has not been marked seen; inspect it on the Enrich screen first", id, L$version_label %||% "not stored"), call. = FALSE)
     v <- L$content$text[match(pos$code, L$content$code)]; v[is.na(v)] <- ""; v })
@@ -295,10 +296,12 @@ layer_levels <- function(cfg, spec, layers = cfg$.layers) {
 # ---- stored versions: manifests (tracked) + content (gitignored) ------------------------------------------------
 # every stored class-side layer of a project at its latest version, with its stored inspection (the Classes tab reads
 # only this: no build at display time; Apply layers builds, inspects and stores). Document-side text layers are skipped.
-layers_load_project <- function(cfg, root) {
+# need: layers the caller cannot do without; when one is registered but its content is not on this machine: stop
+layers_load_project <- function(cfg, root, need = character()) {
+  layers_need(cfg, root, need)
   d <- list.dirs(layers_dir(cfg, root), recursive = FALSE); ids <- unique(sub("_v[0-9]+$", "", basename(d[grepl("_v[0-9]+$", basename(d))])))
   out <- list()
-  for (id in ids) { vs <- layer_versions(cfg, root, id); if (!length(vs)) next; m <- vs[[length(vs)]]
+  for (id in ids) { vs <- layer_versions(cfg, root, id); if (!length(vs)) next; m <- layer_version_in_use(cfg, vs)
     if (identical(m$kind, "text_enrichment")) next
     x <- tryCatch(layer_load_stored(cfg, root, id), error = function(e) NULL); if (is.null(x)) next
     x$version <- m$version; x$version_label <- sprintf("%s_v%s", id, m$version); x$inspection <- m$inspection; x$seen <- isTRUE(m$inspection$seen)
@@ -312,13 +315,47 @@ layer_versions <- function(cfg, root, id) {
   m <- Filter(Negate(is.null), m); m[order(vapply(m, function(x) as.integer(x$version), 0L))]
 }
 
+# the version of a layer the project uses: the latest one. For the LLM enrichment: the latest one made from the file the
+# project config names, so that going back to an earlier enrichment file shows that file's layers (task 17 part D)
+LAYER_FROM_ENRICHMENT <- c("llm_keywords", "llm_typical", "llm_neighbours", "llm_excluded")
+.same_enrichment <- function(m, file) m$id %in% LAYER_FROM_ENRICHMENT && nzchar(file %||% "") && identical(gsub("\\", "/", m$source$file %||% "", fixed = TRUE), gsub("\\", "/", file, fixed = TRUE))
+layer_version_in_use <- function(cfg, vs) {
+  own <- Filter(function(m) .same_enrichment(m, cfg$paths$class_enrich), vs)
+  if (length(own)) own[[length(own)]] else vs[[length(vs)]]
+}
+
+# the stored version with this content: the one in use when it has it, else the latest one that does (NULL: none)
+.layer_match <- function(cfg, vs, sha) { if (!length(vs)) return(NULL)
+  u <- layer_version_in_use(cfg, vs); if (identical(u$content_sha256, sha)) return(u)
+  hit <- Filter(function(m) identical(m$content_sha256, sha), vs); if (length(hit)) hit[[length(hit)]] }
+
+# Registered, not built here (task 17 part D): the manifests are in git, the content files are not. One row per class-side
+# layer whose version in use has no content on this machine; by_apply: Apply layers can write it (embeddings and synthetic
+# examples are built by an explicit step, an enrichment file the project no longer names is not read)
+layers_unbuilt <- function(cfg, root) {
+  d <- basename(list.dirs(layers_dir(cfg, root), recursive = FALSE)); ids <- unique(sub("_v[0-9]+$", "", d[grepl("_v[0-9]+$", d)]))
+  rbindlist(c(list(data.table(id = character(), kind = character(), version = integer(), by_apply = logical())), lapply(ids, function(id) {
+    vs <- layer_versions(cfg, root, id); if (!length(vs)) return(NULL); m <- layer_version_in_use(cfg, vs)
+    if (identical(m$kind, "text_enrichment") || file.exists(file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version), "content.parquet"))) return(NULL)
+    dropped <- id == "llm_excluded" && any(vapply(layer_versions(cfg, root, "llm_neighbours"), function(x) .same_enrichment(x, cfg$paths$class_enrich), NA))   # v0.3+: a neighbour map instead
+    data.table(id = id, kind = m$kind, version = as.integer(m$version), by_apply = !dropped && !m$kind %in% c("embeddings", "synthetic") && (!id %in% LAYER_FROM_ENRICHMENT || .same_enrichment(m, cfg$paths$class_enrich))) })))
+}
+layers_need <- function(cfg, root, ids) {
+  if (!length(ids) || is.null(root)) return(invisible(TRUE))
+  for (id in ids) { vs <- layer_versions(cfg, root, id); if (!length(vs)) next; m <- layer_version_in_use(cfg, vs)
+    if (!file.exists(file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version), "content.parquet")))
+      stop(sprintf("LAYER: '%s' v%s is registered but its content is not on this machine; build it first (%s)", id, m$version,
+                   if (identical(m$kind, "embeddings")) "scripts/11c_embeddings.R" else "Enrich, Classes, Apply layers; 0 LLM calls"), call. = FALSE) }
+  invisible(TRUE)
+}
+
 # attach version, inspection and the seen flag from the stored manifest with the same content hash. A layer whose
 # content matches no stored version gets seen = FALSE; when stored versions exist but none matches, the build differs
 # from what was inspected: in a harness run that is fatal (strict = TRUE).
 layers_attach <- function(cfg, root, layers, strict = FALSE, inherit = FALSE) {
   for (id in names(layers)) {
     vs <- layer_versions(cfg, root, id); hit <- Filter(function(m) identical(m$content_sha256, layers[[id]]$content_sha256), vs)
-    if (length(hit)) { m <- hit[[length(hit)]]
+    if (length(hit)) { m <- .layer_match(cfg, vs, layers[[id]]$content_sha256)
       layers[[id]]$version <- m$version; layers[[id]]$version_label <- sprintf("%s_v%s", id, m$version)
       layers[[id]]$inspection <- m$inspection; layers[[id]]$seen <- isTRUE(m$inspection$seen)
       if (!is.null(m$cost)) layers[[id]]$cost <- m$cost
@@ -335,20 +372,21 @@ layers_attach <- function(cfg, root, layers, strict = FALSE, inherit = FALSE) {
 }
 
 # write the layers of a project as stored versions (Apply layers): a content that equals the latest version is not
-# written again; a different content becomes the next version (never overwritten), unseen until inspected
+# written again; a different content becomes the next version (never overwritten), unseen until inspected. When that
+# version's content files are not on this machine (a fresh clone holds the manifests only) they are written into its folder:
+# no new version, the manifest and its seen flag stay (task 17 part D). An LLM layer belongs to its enrichment file: made
+# again from an earlier file it is that file's version, made from a new file it is a new version, also with equal content.
 # only: the ids to write (the others are built for the inspection context only; task 13 part B writes one new layer)
 layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) invisible(), data_terms = proj_labelled(cfg), extra = list(), only = NULL) {
   ct <- ct %||% build_class_text(cfg, train_path = proj_path(root, cfg$paths$train), out_path = tempfile(fileext = ".parquet"))
   train <- if (isTRUE(data_terms)) { progress("train core"); layer_train_core(cfg, root) } else NULL
   L <- c(layers_build(cfg, root, ct, train = train), extra); dir.create(layers_dir(cfg, root), recursive = TRUE, showWarnings = FALSE); out <- list()
   for (id in if (is.null(only)) names(L) else intersect(names(L), only)) { progress(id); x <- L[[id]]; vs <- layer_versions(cfg, root, id)
-    if (length(vs) && identical(vs[[length(vs)]]$content_sha256, x$content_sha256)) { out[[id]] <- vs[[length(vs)]]; next }
+    same <- Filter(function(m) identical(m$content_sha256, x$content_sha256) && (if (id %in% LAYER_FROM_ENRICHMENT) .same_enrichment(m, x$source$file) else m$version == vs[[length(vs)]]$version), vs)
+    if (length(same)) { m <- same[[length(same)]]; .layer_write_files(x, file.path(layers_dir(cfg, root), sprintf("%s_v%s", id, m$version))); out[[id]] <- m; next }
     v <- if (length(vs)) max(vapply(vs, function(m) as.integer(m$version), 0L)) + 1L else 1L
     d <- file.path(layers_dir(cfg, root), sprintf("%s_v%d", id, v)); dir.create(d)
-    arrow::write_parquet(x$content, file.path(d, "content.parquet"))
-    if (!is.null(x$terms)) arrow::write_parquet(x$terms, file.path(d, "terms.parquet"))           # data terms: scores of the kept terms
-    if (!is.null(x$vectors)) arrow::write_parquet(x$vectors, file.path(d, "vectors.parquet"))     # embeddings: class concept vectors
-    if (!is.null(x$selection)) arrow::write_parquet(x$selection, file.path(d, "selection.parquet"))
+    .layer_write_files(x, d)
     m <- list(id = id, kind = x$kind, key = x$key, version = v, created = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source = x$source,
               cost = x$cost, weight = x$weight, declares = x$declares, content_sha256 = x$content_sha256, n_codes = nrow(x$content),
               legacy = x$kind %in% LAYER_LEGACY, negative = x$kind %in% LAYER_NEGATIVE, review = x$review,
@@ -357,6 +395,13 @@ layers_write_project <- function(cfg, root, ct = NULL, progress = function(m) in
     out[[id]] <- m }
   out
 }
+
+# the content files of a layer version that are not there yet: content; terms (data terms: scores of the kept terms);
+# vectors and selection (embeddings: class concept vectors). An existing file is never touched; written beside and renamed,
+# so a job that is stopped leaves no half file
+.layer_write_files <- function(x, d) for (k in c("terms", "vectors", "selection", "content")) { f <- file.path(d, paste0(k, ".parquet"))
+  if (is.null(x[[k]]) || file.exists(f)) next
+  tmp <- paste0(f, ".", Sys.getpid(), ".tmp"); arrow::write_parquet(x[[k]], tmp); if (!file.rename(tmp, f)) stop("LAYER: could not write ", f, call. = FALSE) }
 
 # mark a stored version seen (who, when, on what basis) -- the only way through the seen lock
 layer_mark_seen <- function(cfg, root, id, version, by, basis = "inspected on the Enrich screen") {

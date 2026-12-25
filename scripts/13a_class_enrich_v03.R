@@ -5,7 +5,7 @@
 #   Rscript scripts/13a_class_enrich_v03.R --config config/esco_isco.yml --provider openai --model gpt-4o-mini
 #       estimate only (0 calls); writes an example prompt
 #   ... --run --max-calls 450      the calls (cache first; refuses when the estimate exceeds --max-calls); writes
-#       data/processed/<project>/class_enrich_v0.3.parquet and the run record runs/class_enrich_v03/<project>_<ts>/
+#       data/processed/<project>/class_enrich_v0.3.parquet (an existing file only with --overwrite) and the run record runs/class_enrich_v03/<project>_<ts>/
 #   ... --apply                    after the project config points paths.class_enrich at the v0.3 file: stores the new
 #       layer versions (unseen) and writes the 20 inspection examples per layer to docs/
 #   --prompt class_enrich_v0.4     the v0.4 prompt (task 13 part 0b: defined, NOT run; a run needs its own permission);
@@ -17,10 +17,8 @@ root <- normalizePath(".", mustWork = TRUE)
 suppressWarnings(suppressMessages({ source(file.path(root, "R", "load_engine.R")); load_engine(root) }))
 cfg_path <- opt("--config", "config/esco_isco.yml"); cfg <- load_config(path = cfg_path, root = root); validate_project(cfg)
 provider <- opt("--provider", "openai"); model <- opt("--model", "gpt-4o-mini"); max_calls <- as.integer(opt("--max-calls", 0L))
-# list prices in USD per million tokens as known when written (not read from the API); NA for any other model
-LIST_PRICE <- list(`gpt-4o-mini` = list(input = 0.15, output = 0.60))
-cfg$llm <- modifyList(cfg$llm, list(provider = provider, model = model, max_tokens = 800L, seed = 1L,
-                                    price_per_mtok = LIST_PRICE[[model]] %||% list(input = NA_real_, output = NA_real_)))
+cfg$llm <- modifyList(cfg$llm, list(provider = provider, model = model, max_tokens = CLASS_ENRICH_MAX_TOKENS, seed = 1L,
+                                    price_per_mtok = LLM_LIST_PRICE[[provider]][[model]] %||% list(input = NA_real_, output = NA_real_)))
 if (provider == "openai") cfg$llm[["openai"]] <- modifyList(cfg$llm[["openai"]] %||% list(), list(api_key_env = "OPENAI_API_KEY"))
 pc <- llm_resolve(cfg); proj <- project_name(cfg); prompt_id <- opt("--prompt", CLASS_ENRICH_V3)
 
@@ -48,7 +46,8 @@ if ("--apply" %in% args) {
   cat("examples:", out, "\n"); quit(save = "no")
 }
 
-pl <- class_enrich_v3_plan(cfg, root, pc, prompt = prompt_id); est <- class_enrich_v3_estimate(pl, pc)
+f <- file.path(root, "data", "processed", proj, paste0(prompt_id, ".parquet")); if ("--run" %in% args) class_enrich_no_overwrite(f, args)
+x <- class_enrich_prepare(cfg, root, prompt_id); cfg <- x$cfg; pc <- x$pcfg; pl <- x$plan; est <- class_enrich_v3_estimate(pl, pc)
 cat(sprintf("%s: %d codes | estimate: %d cached, %d fresh calls, ~%d input + %d output tokens with %s/%s, list price $%.3f | neighbours per code median %s, max %d\n",
             proj, est$codes, est$cached, est$calls, est$tokens_in, est$tokens_out, pc$provider, pc$model, est$cost_usd, est$neighbours_median, est$neighbours_max))
 ts <- format(Sys.time(), "%Y%m%d_%H%M%S"); od <- file.path(root, "runs", "class_enrich_v03", sprintf("%s_%s", proj, ts)); dir.create(od, recursive = TRUE)
@@ -59,7 +58,7 @@ if (est$calls > max_calls) stop(sprintf("estimate %d calls exceeds --max-calls %
 if (provider != "ollama" && !isTRUE(llm_key_status(pc)$found)) stop("no API key in the environment", call. = FALSE)
 
 r <- class_enrich_v3_run(cfg, root, pl, max_calls, pc, log_file = file.path(od, "calls.jsonl")); k <- r$cost   # written per call, also if stopped
-f <- file.path(root, "data", "processed", proj, paste0(prompt_id, ".parquet")); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
 arrow::write_parquet(r$result, f)
 k$output <- proj_rel(root, f); k$output_sha256 <- digest::digest(file = f, algo = "sha256")
 jsonlite::write_json(k, file.path(od, "cost.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
