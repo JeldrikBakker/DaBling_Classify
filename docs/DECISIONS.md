@@ -1975,4 +1975,5 @@ the project library explicitly and the lockfile was snapshotted with `type = "al
 - **Layer table:** it failed on a cost record that holds the number of fingerprints as a plain number, as `config/esco_isco.yml` does.
 - **`prep/manifest.json`** (Norway) is no longer tracked: a time and the hashes of ignored files, rewritten by every Apply cleaning. A fresh clone without it passes the quick gate (51 checks, 0 failed). `prep/reference_index.json` stays tracked.
 - **Not built, on request:** the other places that make LLM calls without looking at Settings (list and proposal in `docs/tasks/task_17_part_D_report.md`).
-- **Test hooks:** `job_test_hold_point` / `job_test_kill_point` in the enrichment job, without effect outside the tests.
+- **Test hooks:** `job_test_hold_point` (two places) in the enrichment job, without effect outside the tests.
+- **Gates part D:** full gate 177 checks, 0 failed; quick gate 51 / 0 (fresh clone, final code); ESCO parity as stored; Linux suite 66 files, 6,138 expectations, 0 failed. Windows run `51859605802`: 6,085 expectations, 28 failed, 5 errors, 5 skipped, all in the four files known from part C (`test-jobs` 14, `test-resume` 10 + 5, `test-reference-env` 2, `test-screens-e2e` 2). 0 LLM calls, no promotion, counter stays 3.

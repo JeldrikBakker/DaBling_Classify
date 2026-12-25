@@ -150,7 +150,29 @@ git status --short --untracked-files=all cache/llm
 
 ## Key numbers (sample size and split)
 
-@@NUMBERS@@
+No quality figure was measured, so there is no sample or split to report. The gates reproduced the stored references.
+
+| Check | Result |
+|---|---|
+| Full gate, Norway | 177 checks, 0 failed; 10 comparisons with a reference from another platform are reported, not judged, as before |
+| Quick gate, final code, fresh clone without `manifest.json` | 51 checks, 0 failed |
+| ESCO parity, 5 methods, accuracy on the full test set | 0.0918 / 0.3509 / 0.3887 / 0.4224 / 0.6100, as stored |
+| GUI parity | 53 expectations, 0 failed |
+| Linux suite with the browser tests | 66 files, 6,138 expectations, 0 failed, 0 errors, 0 skipped (19.3 min, next to the full gate) |
+| Windows suite, final code (run `51859605802`) | 66 files, 6,085 expectations, 28 failed, 5 errors, 5 skipped |
+| New tests on Windows | enrichment 123, LLM rater 28, real app in the browser 22, layers 67: 0 failed, none skipped |
+| Fixes undone on purpose | 14 of 14 make a test fail |
+| Real LLM calls / promotions / lockbox counter | 0 / 0 / 3 |
+
+The Windows failures are in the four files known from parts C and F, which wait for part E+G: `test-jobs` 14, `test-resume`
+10 and 5 errors, `test-reference-env` 2, `test-screens-e2e` 2. In the run before, `test-jobs` had 10; the number varies.
+
+After the Linux suite and the start of the full gate only a test, a test hook and a comment changed. The three test files
+concerned and the quick gate were run again on the final code.
+
+**Windows minutes:** 30.6 (`51855094661`) and 23.5 (`51859605802`), billed 0.
+
+`runs/lockbox_access.jsonl` has new lines from the full gate only (scope `regression`). They do not raise the counter.
 
 ## Deviations and why
 
@@ -183,4 +205,6 @@ The "New project" button is on the backlog (`HANDOVER.md`, section 6).
   tests did not look at where a dialog stands.
 - **The same small window applies to the LLM rater and RAG rows with Ollama.** A prompt that is too long stops the job
   with a message; it is not cut off silently. Not changed.
-@@SUSPICIOUS@@
+- **The first Windows run failed in one new test**, the one that stops an enrichment halfway. The tests' own kill switch does
+  nothing on Windows, as already known from `test-resume`. My test now stops the job from outside, and resuming works on
+  Windows. The switch itself is left for part E+G.
