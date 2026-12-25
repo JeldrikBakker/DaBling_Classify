@@ -162,3 +162,9 @@
 {"run_id":"20261224_232851_c97918","method":"M1_stem_maxcode","scope":"regression","date":"2026-12-24 23:30:03.811167","what":"full_valid"}
 {"run_id":"20261224_233057_ffbab0","method":"M2a_full_maxcode","scope":"regression","date":"2026-12-24 23:32:12.427493","what":"subsample"}
 {"run_id":"20261224_233057_ffbab0","method":"M2a_full_maxcode","scope":"regression","date":"2026-12-24 23:32:15.20681","what":"full_valid"}
+{"run_id":"20261225_092258_05452d","method":"M0a_majority","scope":"regression","date":"2026-12-25 09:23:34.398095","what":"subsample"}
+{"run_id":"20261225_092258_05452d","method":"M0a_majority","scope":"regression","date":"2026-12-25 09:23:34.709586","what":"full_valid"}
+{"run_id":"20261225_092359_2a36d0","method":"M1_stem_maxcode","scope":"regression","date":"2026-12-25 09:24:56.170612","what":"subsample"}
+{"run_id":"20261225_092359_2a36d0","method":"M1_stem_maxcode","scope":"regression","date":"2026-12-25 09:24:57.654424","what":"full_valid"}
+{"run_id":"20261225_092539_54467a","method":"M2a_full_maxcode","scope":"regression","date":"2026-12-25 09:26:36.682462","what":"subsample"}
+{"run_id":"20261225_092539_54467a","method":"M2a_full_maxcode","scope":"regression","date":"2026-12-25 09:26:38.740535","what":"full_valid"}

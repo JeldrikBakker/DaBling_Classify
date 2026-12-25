@@ -66,6 +66,7 @@ On 24 December 2026 the app ran on Windows for the first time (commit `5c0cc33c`
 15. **Chart legends cover the lines (F16).** Confirmed: `legend()` inside the plot in `R/results.R` lines 275 and 285. Place the legend outside the plot area, also in the report.
 16. **Design screen.**
     - Progress (F14): a row jumps from empty to full. The mockup fills it gradually. Show the running row clearly and, only where a real or measured estimate exists, a gradual fill. Do not invent progress.
+    - ETA (added by the reviewer, 25 December): it assumes that every row takes equally long. On the Norwegian run it showed 14 s for `logreg`, which took 1,853 s. Show no ETA when there is no basis for one. It is computed in two places: `design_run()` (`R/design_run.R`) and `job_status()` (`R/jobs.R`).
     - Time estimate (F15): it says "10,000 dev records" while the project has 233. Use the smaller of the requested and the available number.
     - Name (F20): the user ran under the default `my_design` without noticing. Make the name field stand out before Run.
 17. **Texts (F9, F18).** With 0% duplicates, do not name an example that "occurs 1 times". Next to the routing error, show how many records it is based on. Next to the paired difference, one sentence on how to read it (A minus B; positive means A is better; the interval matters).
