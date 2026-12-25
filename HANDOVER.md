@@ -17,7 +17,7 @@ public data) runs from file to report without a code change and is a regression 
 
 ## 2. State at handover
 
-- Branch `main` on GitHub (`JeldrikBakker/DaBling_Classification`); every task part was built on its own branch and
+- Branch `main` on GitHub (`JeldrikBakker/DaBling_Classify`); every task part was built on its own branch and
   fast-forwarded into `main` after green gates (the merge commits and `docs/DECISIONS.md` are the trace).
 - **Gates:** quick gate (M0a, M1_stem_maxcode, M2a_full_maxcode; strict) and full gate (`--gate full --runner design`:
   M0a, M0b, M3 and the label-free ladder, **177 checks** = 166 + 11 environment lines; M0b gated within one platform,
@@ -40,9 +40,10 @@ public data) runs from file to report without a code change and is a regression 
 
 ## 3. Resuming
 
-1. Clone; `Rscript -e "renv::restore()"`; put the two Norwegian parquet files in the root (`scripts/00_fetch_data.R`
+1. Clone; `Rscript -e "renv::restore(prompt = FALSE)"` in the project folder (Windows: README, "On Windows"); put the two Norwegian parquet files in the root (`scripts/00_fetch_data.R`
    checks the SHA-256 in `config/data_checksums.tsv`); ESCO data: `scripts/prepare_esco.R`.
-2. Offline suite: `Rscript -e 'testthat::test_dir("tests/testthat")'` (about 25 minutes; the parity umbrella, the
+2. Offline suite: `Rscript -e 'testthat::test_dir("tests/testthat")'` (about 25 minutes), or `Rscript scripts/17_suite.R
+   --jobs 3` (one process per file; about 11 minutes in the container; the parity umbrella, the
    resume tests and the ESCO end-to-end test run in temporary copies; `test-app-browser.R` drives the real app in
    Chromium and is skipped without Node.js + Playwright).
 3. Gates: `Rscript scripts/11_regression_gate.R --gate quick` (about 6 min) and `--gate full --runner design` (about 2 h),

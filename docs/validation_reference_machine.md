@@ -32,12 +32,13 @@ file of the old one (DECISIONS, "Environment rebuilt"). The rebuild is now a scr
 
 ## 1. Clone and restore
 
-1. `git clone https://github.com/JeldrikBakker/DaBling_Classification.git` into a fresh folder; check out `main`.
-2. `Rscript -e "renv::restore()"`.
-   - *Expected:* every package of `renv.lock` installs for R 4.5.3 (Windows binaries from CRAN / Posit Package Manager);
-     no package is upgraded or downgraded.
-   - *If it differs:* a package without a Windows binary of that exact version builds from source (Rtools needed);
-     note which. Never run `renv::snapshot()` to "fix" the lockfile (README of task 08: a partial snapshot once removed
+1. `git clone https://github.com/JeldrikBakker/DaBling_Classify.git` into a fresh folder; check out `main`.
+2. In the project folder: `Rscript -e "renv::restore(prompt = FALSE)"` (Rtools45 installed; README, "On Windows").
+   - *Expected:* every package of `renv.lock` installs for R 4.5.3, without excluding or pre-installing anything; no
+     package is upgraded or downgraded. On Windows `.Rprofile` takes the packages from a dated Posit Package Manager
+     snapshot that has a `duckdb` binary (task 17 part A; about 10 minutes on GitHub's Windows runner).
+   - *If it differs:* note the package and the message; if it is `duckdb`, check that
+     `getOption("renv.config.repos.override")` shows the snapshot (R started in the project folder?). Never run `renv::snapshot()` to "fix" the lockfile (README of task 08: a partial snapshot once removed
      most packages). A version that cannot be installed at all: stop, note it.
 3. `Rscript -e "sessionInfo()"` — R 4.5.3, the locale is UTF-8.
 4. Copy the raw data into the root (`train_norwaydata_2026-01-13.parquet`, `test_norwaydata_2026-01-13.parquet`) or run
@@ -59,6 +60,10 @@ file of the old one (DECISIONS, "Environment rebuilt"). The rebuild is now a scr
 - Tests that need the real data or ESCO skip when the data is absent (count the skips).
 - *If a test fails:* note the file and test. A failure in a test of text handling (normalisation, tokenisation,
   sorting) points at a platform difference: D-C3 / D-C4 promised locale independence; report it, do not patch around it.
+
+- One R process per test file, several at a time, with a summary per file (task 17):
+  `Rscript scripts/17_suite.R --jobs 3`.
+- **Windows, December 2026: not green yet** — the known failures and their causes are in the results below.
 
 ## 3. The quick gate and the full gate (R 4.5.3 on Windows against references made on two platforms)
 
