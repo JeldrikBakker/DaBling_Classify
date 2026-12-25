@@ -96,8 +96,8 @@ re-attaches, "running since"); a killed job is shown as interrupted and resumed 
 - **Background jobs on Windows (task 16 part C, validation item 11):** the detach, sleep / power settings and an app
   served as a service (no idle timeout; stopping the service must not end the job) are checked in the container
   (Linux, `setsid`) only.
-- **Windows is not green yet (task 17):** 4 of 59 test files fail there (`test-jobs`, `test-resume`, `test-reference-env`,
-  `test-screens-e2e`; part E+G); a job may stop when the app ends normally (DECISIONS, task 17 parts A and B).
+- **Windows is not green yet (task 17):** 4 of 61 test files fail there (`test-jobs`, `test-resume`, `test-reference-env`,
+  `test-screens-e2e`; part E+G); a job may stop when the app ends normally (DECISIONS, task 17 parts A, B and C).
 - **LiblineaR convergence tolerance (not blocking):** a dev experiment with a stricter `epsilon` for M0b, to see whether
   it becomes more platform-stable (`docs/rebuild_report.md` §5).
 - **German interface table:** complete, machine-assisted, marked "to be checked by a native speaker" in

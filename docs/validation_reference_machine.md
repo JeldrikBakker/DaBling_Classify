@@ -288,3 +288,6 @@ identical to an uninterrupted run). Not yet checked on Windows._
 - **The same runner after part B** (run `51762320273`): the report works in all three formats and the locked test set's
   refusal is confirmed; the suite has 28 failures and 5 errors in 4 of 59 files (DECISIONS, task 17 part B). **On the
   reference machine the report still has to be checked** (item 9; its short temp path is `GEBRUI~1`).
+- **The same runner after part C** (run `51821831455`): with no job running no screen is drawn again, and unsaved input
+  survives a report job that runs, fails and succeeds (real app in Chromium, all nine screens). The suite has 27 failures
+  and 5 errors in the same 4 files, now of 61. **Not yet seen on the reference machine.**
