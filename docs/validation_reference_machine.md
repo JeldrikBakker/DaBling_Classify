@@ -296,3 +296,6 @@ identical to an uninterrupted run). Not yet checked on Windows._
 - **The same runner after part C** (run `51821831455`): with no job running no screen is drawn again, and unsaved input
   survives a report job that runs, fails and succeeds (real app in Chromium, all nine screens). The suite has 27 failures
   and 5 errors in the same 4 files, now of 61. **Not yet seen on the reference machine.**
+- **The same runner after part F** (run `51838338400`): the project list, working copies and switching pass in the real
+  app (38 / 0, not skipped); the suite has 26 failures and 5 errors in 4 of 63 files. **On the reference machine:** still
+  to do, item 6.1 with the existing `config/config.yml`.

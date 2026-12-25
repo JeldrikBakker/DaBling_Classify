@@ -1959,3 +1959,6 @@ the project library explicitly and the lockfile was snapshotted with `type = "al
 - **Missing input files** (`project_missing_files()`): intake files, notes, classification file, enrichment. Read when they appear.
 - **Not possible, also not before:** starting a new project from "Add a file". `validate_project()` refuses a config with only a file. The text on the Data screen that promised it now points to the list. Open question.
 - **Test hook:** one line in `setup_apply_job()` (`job_test_hold_point`), without effect outside the tests.
+- **Read only means: in `config/` of this project folder.** A config elsewhere (a test, a file passed by path) is saved in place by the Settings switch, as before. The first version of this part made a working copy of those too, and an existing test left a stray `norway_nace.local.yml` in the real `config/`.
+- **`scripts/17_suite.R`** prints the end of the log of a file that hangs or crashes and writes `summary.csv` after every file: Windows run `51828031775` hung in six files and left no trace. Cause not known; the two full runs after it did not hang (part E+G).
+- **Results:** Linux suite 63 files, 5,867 expectations, 0 failed. Windows run `51838338400`: 5,814 expectations, 26 failed, 5 errors, 5 skipped, all in the four files known from part C. Full report: `docs/tasks/task_17_part_F_report.md`.
