@@ -38,10 +38,11 @@ isTRUE_v <- function(x) !is.na(x) & x
 
 data_ui <- function(id) shiny::tags$section(class = "wb-screen", id = "screen_data_data", shiny::uiOutput(shiny::NS(id)("page")))
 
-data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en") {
+# reload: starts a new session after another project was opened, so that no screen keeps anything of the old one
+data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en", reload = function() invisible()) {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns; L <- function() lang()
-    st <- shiny::reactiveValues(tick = 0L, scan = NULL, saved = NULL, modal = list())
+    st <- shiny::reactiveValues(tick = 0L, ptick = 0L, scan = NULL, saved = NULL, modal = list())
     cfg <- shiny::reactive({ st$tick; if (is.null(active_cfg)) NULL else active_cfg() })
     note <- function(key, ..., type = "message") shiny::showNotification(i18n(key, ..., lang = L()), type = type)
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 8)
@@ -61,14 +62,14 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     # validate + save + make it the active project config
     commit <- function(c2) {
       tryCatch({ validate_project(c2)
-        p <- intake_save_config(c2, .data_config_name(c2), root = root)
+        p <- project_save(c2, root)
         active_cfg(load_config(path = p, root = root)); st$saved <- p; TRUE }, error = function(e) { fail(e); FALSE })
     }
 
     output$page <- shiny::renderUI({
       c <- cfg(); l <- L(); sc <- st$scan
       head <- shiny::tagList(shiny::h1(i18n("title.data", lang = l)), shiny::p(class = "lead", i18n("data.lead", lang = l)),
-                             wb_subtabs_ui("data", "data", l))
+                             wb_subtabs_ui("data", "data", l), shiny::uiOutput(ns("projects")))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       fl <- intake_files(c)
       roles_lab <- setNames(vapply(SRC_ROLES, function(r) i18n(paste0("data.role.", r), lang = l), character(1)), SRC_ROLES)
@@ -88,7 +89,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
       lab <- sc$labelled
       lab_line <- if (!is.null(lab) && nrow(lab)) shiny::p(class = "small", id = ns("labelled"), i18n("data.labelled", paste(vapply(seq_len(nrow(lab)), function(k)
         i18n("data.labelled_one", lab$file[k], .data_fmt(lab$labelled[k]), .data_fmt(lab$records[k]), sprintf("%.0f%%", 100 * (lab$share[k] %||% 0)), lang = l), character(1)), collapse = " · "), lang = l))
-      cols_block <- if (!is.null(sc$error)) shiny::p(class = "flag", sc$error) else if (!is.null(sc$roles)) {
+      cols_block <- if (!is.null(sc$error)) { if (!nrow(project_missing_files(c, root))) shiny::p(class = "flag", sc$error) } else if (!is.null(sc$roles)) {
         r <- sc$roles; rl <- vapply(DATA_COL_ROLE_CHOICES, function(x) i18n(paste0("data.colrole.", x), lang = l), character(1))
         types <- c("numeric", "categorical", "date"); tl <- vapply(types, function(x) i18n(paste0("data.covtype.", x), lang = l), character(1))
         tbl <- shiny::tags$table(class = "wb-table",
@@ -107,7 +108,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
         shiny::tagList(shiny::div(class = "wb-two", tbl, panel),
           if (!is.null(miss) && nrow(miss)) shiny::p(class = "flag", i18n("data.columns_missing", paste(sprintf("%s: %s", miss$file, miss$missing), collapse = "; "), lang = l)))
       }
-      shiny::tagList(head,
+      shiny::tagList(head, shiny::uiOutput(ns("missing")),
         shiny::h2(i18n("data.files", lang = l), wb_help("data.files_help", l)), files_tbl, lab_line,
         shiny::div(class = "action", shiny::actionButton(ns("add"), i18n("data.add_file", lang = l)),
                    shiny::actionButton(ns("add_db"), i18n("data.connect_db", lang = l)),
@@ -115,6 +116,27 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
         shiny::h2(i18n("data.columns", lang = l), wb_help("data.columns_help", l)), cols_block,
         shiny::uiOutput(ns("cls")), shiny::uiOutput(ns("health")))
     })
+    # ---- the projects in config/ (R/projects.R), and input files that are not on this machine ----
+    plist <- wb_watch(function() { st$ptick; cfg(); project_list(root) }, every = 5000, screen = ns("page"))
+    pjobs <- wb_watch(function() { if (is.null(job)) return(character()); job$tick; q <- job_queue(root); busy <- job_busy(job)
+        a <- c(if (busy) job$action, q$action); pr <- c(if (busy) job$project %||% "", q$project); unique(paste0(a, ifelse(nzchar(pr), paste0(" (", pr, ")"), ""))) }, job = job, every = 2000, screen = ns("page"))
+    output$projects <- shiny::renderUI(project_list_ui(plist(), basename(cfg()$.path %||% ""), pjobs(), ns, L()))
+    shiny::observeEvent(input$project_open, tryCatch({ project_open(root, input$project_open$f); reload() }, error = fail))
+    shiny::observeEvent(input$project_refresh, { f <- input$project_refresh$f; st$modal$refresh <- f; l <- L()
+      shiny::showModal(shiny::modalDialog(title = i18n("projects.refresh", lang = l), i18n("projects.refresh_body", paste0("config/", f), lang = l), easyClose = TRUE,
+        footer = shiny::tagList(shiny::modalButton(i18n("data.cancel", lang = l)), shiny::actionButton(ns("project_refresh_go"), i18n("projects.refresh", lang = l), class = "primary")))) })
+    shiny::observeEvent(input$project_refresh_go, { shiny::removeModal(); f <- st$modal$refresh
+      # a job reads the working copy when it starts: not while one of this project runs or waits
+      if (!is.null(job) && ((job_busy(job) && identical(job$config, f)) || f %in% job_queue(root)$config)) return(note("projects.refresh_busy", type = "warning"))
+      tryCatch({ old <- project_refresh(root, f); note("projects.refreshed", paste0("config/", old)); st$ptick <- st$ptick + 1L
+        if (identical(f, basename(cfg()$.path %||% ""))) reload() }, error = fail) })
+    missing <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else project_missing_files(c, root) }, every = 5000, screen = ns("page"))
+    output$missing <- shiny::renderUI({ m <- missing(); l <- L(); if (is.null(m) || !nrow(m)) return(NULL)
+      shiny::div(class = "wb-panel", role = "alert", shiny::tags$b(class = "flag", i18n("projects.missing", nrow(m), lang = l)),
+        shiny::tags$ul(lapply(seq_len(nrow(m)), function(k) shiny::tags$li(shiny::tags$b(m$file[k]), " ", i18n("projects.missing_in", lang = l), " ", shiny::tags$code(m$folder[k])))),
+        shiny::p(class = "small muted", style = "margin:0", i18n("projects.missing_then", lang = l))) })
+    # the files are there after all: read them
+    shiny::observeEvent(missing(), if (!is.null(st$scan$error) && !nrow(missing())) rescan(cfg()), ignoreInit = TRUE)
     output$cls <- shiny::renderUI({ c <- cfg(); if (is.null(c)) NULL else .data_cls_ui(c, st$scan$cls, ns, L(), isTRUE(st$show_all)) })
     # the health check's result follows its job in an output of its own (task 17 part C)
     health <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else health_read(c, root) }, job = job, every = 5000, screen = ns("page"))

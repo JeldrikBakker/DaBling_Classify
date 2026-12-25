@@ -233,5 +233,8 @@ setup_apply_job <- function(root, cfg_path, fixes, params, engine_root = root) {
   r <- setup_apply(cfg, root, fixes, params, base_version = if (identical(cfg$setup$splits_version %||% "v1", "v1")) NULL else cfg$setup$splits_version,
                    progress = function(m) job_progress(stage = m))
   cat(sprintf("version %s: train %d, dev %d, test %d\n", r$name, r$manifest$counts$train, r$manifest$counts$dev, r$manifest$counts$test))
+  job_test_hold_point("setup_job")
+  # the job sets the new version in the config of ITS project (task 17 part F): another project may be open when it ends
+  cfg <- load_config(path = cfg_path, root = root); cfg$setup$splits_version <- r$name; project_save(cfg, root)
   r$name
 }

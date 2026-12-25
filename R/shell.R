@@ -109,8 +109,11 @@ wb_status_card_ui <- function(ps, lang = NULL) {
 wb_job_clock_ui <- function(js, lang = NULL) shiny::tagList(
   shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
   shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)))
-wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang)) {
+# config: the file of the open project; a job of another project says whose it is (task 17 part F)
+wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang), config = NULL) {
   if (is.null(js)) return(NULL)
+  whose <- function(action, project, cf) if (is.null(config) || !nzchar(cf %||% "") || identical(cf, config)) action else i18n("job.of_project", action, project %||% cf, lang = lang)
+  js$action <- whose(js$action, js$project, js$config)
   setv <- function(name, value) sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'})", name, value)
   # task 16: what waits in the queue, a paused queue, interrupted jobs (shown at once; resumed only on request)
   q <- js$queue; it <- js$interrupted %||% list()
@@ -120,13 +123,13 @@ wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang)) {
       shiny::tags$button(id = "wb_queue_start_btn", onclick = setv("wb_queue_start", "go"), i18n("job.queue_start", lang = lang))),
     if (!is.null(q) && nrow(q)) shiny::tags$div(class = "wb-job-queue", id = "jobqueue",
       shiny::tags$b(i18n("job.queue_n", nrow(q), lang = lang)),
-      lapply(seq_len(nrow(q)), function(k) shiny::tags$span(class = "wb-job-queued", `data-id` = q$id[k], i18n("job.queue_item", k, q$action[k], lang = lang), " ",
+      lapply(seq_len(nrow(q)), function(k) shiny::tags$span(class = "wb-job-queued", `data-id` = q$id[k], i18n("job.queue_item", k, whose(q$action[k], q$project[k], q$config[k]), lang = lang), " ",
         shiny::tags$button(class = "wb-job-remove", onclick = setv("wb_queue_remove", q$id[k]), i18n("job.queue_remove", lang = lang))))),
     lapply(it, function(x) { done <- paste(c(if (nzchar(x$stage %||% "")) x$stage,
         if (!is.na(x$progress %||% NA)) i18n("job.interrupted_done", round(100 * x$progress), lang = lang)), collapse = ", ")
       if (!nzchar(done)) done <- i18n("job.interrupted_unknown", lang = lang)
       shiny::tags$div(class = "wb-job-interrupted", `data-id` = x$id,
-      shiny::tags$span(i18n("job.interrupted", x$action, x$started %||% "", done, lang = lang)), " ",
+      shiny::tags$span(i18n("job.interrupted", whose(x$action, x$project, x$config), x$started %||% "", done, lang = lang)), " ",
       shiny::tags$button(class = "wb-job-resume", onclick = setv("wb_job_resume", x$id), i18n("job.resume", lang = lang)), " ",
       shiny::tags$button(class = "wb-job-discard", onclick = setv("wb_job_discard", x$id), i18n("job.discard", lang = lang))) }))
   has_extra <- (!is.null(q) && nrow(q) > 0) || length(it) > 0

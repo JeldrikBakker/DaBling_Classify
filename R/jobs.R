@@ -46,7 +46,7 @@ job_new <- function() {
   e$state <- "idle"            # idle | running | finished | failed | cancelled | interrupted
   e$logs <- list()             # output lines per owner (a module shows its own log)
   e$message <- NULL            # why the job failed (done.json), for the screen that started it
-  e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L
+  e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L; e$project <- NULL; e$config <- NULL   # the project it was started for
   e$polls <- 0L; e$ended_poll <- NA_integer_; e$signal <- NULL      # polls counted; tick is raised only when something changed
   e
 }
@@ -123,13 +123,18 @@ job_note_run <- function(run_dir) {
 }
 
 # ---- queue ------------------------------------------------------------------------------------------------------------
+# the project a job was started for (task 17 part F): noted in its status, so that every screen can tell whose job it is
+.job_project <- function(args, root) tryCatch({ c <- if (is.null(args$cfg_path)) args$cfg else load_config(path = args$cfg_path, root = root)
+  if (is.null(c)) NULL else Filter(Negate(is.null), list(project = project_name(c), config = if (!is.null(args$cfg_path)) basename(args$cfg_path))) }, error = function(e) NULL)
+# is the job object's job one of this project? (a job without a project, or from before part F: yes)
+job_is_for <- function(job, cfg) is.null(job$config) || is.null(cfg$.path) || identical(job$config, basename(cfg$.path))
 # Write the job folder (spec + status "queued") and, unless `queue = FALSE`, its queue entry. Returns the id.
 job_enqueue <- function(root, action, fn, args = list(), owner = action, resume_of = NULL, queue = TRUE) {
   id <- paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_", substr(digest::digest(list(stats::runif(1), Sys.getpid(), Sys.time())), 1, 6))
   jd <- file.path(.jobs_dir(root), id); dir.create(jd, recursive = TRUE, showWarnings = FALSE)
   saveRDS(list(id = id, action = action, owner = owner, fn = fn, args = args, resume_of = resume_of, queued = .job_now()), file.path(jd, "spec.rds"))
-  .status_write(file.path(jd, "status.json"), list(action = action, owner = owner, stage = "queued", progress = NA, queued = .job_now(),
-                                                   resume_of = resume_of))
+  .status_write(file.path(jd, "status.json"), c(list(action = action, owner = owner, stage = "queued", progress = NA, queued = .job_now(),
+                                                     resume_of = resume_of), .job_project(args, root)))
   if (isTRUE(queue)) { dir.create(.queue_dir(root), recursive = TRUE, showWarnings = FALSE)
     seq <- sprintf("%s_%09d", format(Sys.time(), "%Y%m%d%H%M%OS3"), sample.int(1e9 - 1, 1))
     tmp <- file.path(.queue_dir(root), paste0(".", id)); writeLines(id, tmp); file.rename(tmp, file.path(.queue_dir(root), paste0(gsub("[^0-9_]", "", seq), "_", id))) }
@@ -138,11 +143,12 @@ job_enqueue <- function(root, action, fn, args = list(), owner = action, resume_
 # the waiting jobs, in order: data.frame(id, action, owner, queued)
 job_queue <- function(root) {
   f <- sort(list.files(.queue_dir(root), pattern = "^[0-9]"))
-  if (!length(f)) return(data.frame(id = character(), action = character(), owner = character(), queued = character(), stringsAsFactors = FALSE))
+  if (!length(f)) return(data.frame(id = character(), action = character(), owner = character(), queued = character(), project = character(), config = character(), stringsAsFactors = FALSE))
   id <- sub("^.*_([0-9]{8}_[0-9]{6}_[0-9a-f]{6})$", "\\1", f)
   st <- lapply(id, function(i) .status_read(file.path(.jobs_dir(root), i, "status.json")))
   data.frame(id = id, action = vapply(st, function(s) s$action %||% "?", ""), owner = vapply(st, function(s) s$owner %||% "", ""),
-             queued = vapply(st, function(s) s$queued %||% "", ""), file = f, stringsAsFactors = FALSE)
+             queued = vapply(st, function(s) s$queued %||% "", ""), project = vapply(st, function(s) s$project %||% "", ""),
+             config = vapply(st, function(s) s$config %||% "", ""), file = f, stringsAsFactors = FALSE)
 }
 job_queue_remove <- function(root, id) {
   q <- job_queue(root); f <- q$file[q$id == id]; if (!length(f)) return(invisible(FALSE))
@@ -291,7 +297,7 @@ job_run <- function(job, root, action, fn, args = list(), owner = action, env = 
 .job_bind <- function(job, root, id) {
   jd <- file.path(.jobs_dir(root), id); s <- .status_read(file.path(jd, "status.json"))
   job$id <- id; job$root <- root; job$job_dir <- jd; job$status_file <- file.path(jd, "status.json")
-  job$action <- s$action %||% "job"; job$owner <- s$owner %||% job$action
+  job$action <- s$action %||% "job"; job$owner <- s$owner %||% job$action; job$project <- s$project; job$config <- s$config
   job$since <- tryCatch(as.POSIXct(s$started %||% s$queued %||% .job_now()), error = function(e) Sys.time())
   pp <- .job_pid_read(jd); job$pid <- pp$pid; job$ctime <- pp$ctime
   job$state <- "running"; job$result <- NULL; job$message <- NULL; job$exit_status <- NA_integer_; job$log_n <- 0L; job$ended_poll <- NA_integer_
@@ -368,11 +374,11 @@ job_status <- function(job, root = NULL) {
   elapsed <- if (!is.null(job$since)) as.numeric(difftime(Sys.time(), job$since, units = "secs")) else NA_real_
   prog <- suppressWarnings(as.numeric(s$progress %||% NA)); if (length(prog) != 1L) prog <- NA_real_
   eta <- if (busy && !is.na(prog) && prog > 0.02 && prog < 1) elapsed * (1 - prog) / prog else NA_real_
-  q <- if (!is.null(root)) job_queue(root) else data.frame(id = character(), action = character(), owner = character(), queued = character())
-  list(state = job$state, busy = busy, action = job$action, owner = job$owner, stage = s$stage %||% "",
+  q <- if (!is.null(root)) job_queue(root) else data.frame(id = character(), action = character(), owner = character(), queued = character(), project = character(), config = character())
+  list(state = job$state, busy = busy, action = job$action, owner = job$owner, project = job$project, config = job$config, stage = s$stage %||% "",
        progress = prog, elapsed_s = elapsed, eta_s = eta, note = s$note %||% "", since = if (!is.null(job$since)) format(job$since, "%Y-%m-%d %H:%M") else "",
        run_dir = s$run_dir %||% character(), log = job$logs[[job$owner %||% ""]] %||% character(),
-       queue = q[, c("id", "action", "owner", "queued")], paused = !is.null(root) && job_queue_paused(root),
+       queue = q[, c("id", "action", "owner", "queued", "project", "config")], paused = !is.null(root) && job_queue_paused(root),
        interrupted = if (!is.null(root)) job_interrupted(root) else list())
 }
 
@@ -430,7 +436,7 @@ job_interrupted <- function(root) {
     if (file.exists(file.path(d, "done.json")) || !file.exists(file.path(d, "pid")) || !file.exists(file.path(d, "spec.rds"))) next
     pp <- .job_pid_read(d); if (!is.na(pp$pid) && .proc_alive(pp$pid, pp$ctime)) next
     s <- .status_read(file.path(d, "status.json"))
-    out[[length(out) + 1L]] <- list(id = basename(d), action = s$action %||% "job", owner = s$owner %||% "", started = s$started %||% "",
+    out[[length(out) + 1L]] <- list(id = basename(d), action = s$action %||% "job", owner = s$owner %||% "", project = s$project %||% "", config = s$config %||% "", started = s$started %||% "",
                                     stage = s$stage %||% "", progress = suppressWarnings(as.numeric(s$progress %||% NA)), note = s$note %||% "",
                                     run_dir = as.character(s$run_dir %||% character()))
   }

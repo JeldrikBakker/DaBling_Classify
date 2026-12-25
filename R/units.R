@@ -122,7 +122,7 @@ units_content_hash <- function(b) {
   list(units = .content_hash(u), members = .content_hash(m), labels = .content_hash(l))
 }
 units_project_dir <- function(cfg, root = cfg$.root) {
-  key <- cfg$project$name %||% tools::file_path_sans_ext(basename(cfg$.path %||% "project"))
+  key <- cfg$project$name %||% sub("\\.local$", "", tools::file_path_sans_ext(basename(cfg$.path %||% "project")))
   file.path(root, cfg$paths$processed %||% "data/processed", key, "units")
 }
 .units_mapping_hash <- function(cfg) digest::digest(list(units_role_cols(cfg, key = TRUE), proj_id_col(cfg), proj_label_col(cfg),

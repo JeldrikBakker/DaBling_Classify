@@ -28,7 +28,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
     cfg <- shiny::reactive(if (is.null(active_cfg)) NULL else active_cfg())
     fail <- function(e) shiny::showNotification(conditionMessage(e), type = "error", duration = 10)
     commit <- function(c2) tryCatch({ validate_project(c2)
-      p <- intake_save_config(c2, .data_config_name(c2), root = root); active_cfg(load_config(path = p, root = root)); TRUE },
+      p <- project_save(c2, root); active_cfg(load_config(path = p, root = root)); TRUE },
       error = function(e) { fail(e); FALSE })
 
     # the page is built from everything in the config except the rules set on it (a rule's own field already shows its
@@ -130,7 +130,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     seen_job <- shiny::reactiveVal("")
     shiny::observe({ if (is.null(job)) return(); job$tick
-      if (identical(job$owner, "setup") && identical(job$state, "finished") && !identical(seen_job(), job$job_dir %||% "")) {
+      if (identical(job$owner, "setup") && identical(job$state, "finished") && job_is_for(job, shiny::isolate(cfg())) && !identical(seen_job(), job$job_dir %||% "")) {
         seen_job(job$job_dir %||% ""); v <- job$result; c <- cfg()
         d <- tryCatch(jsonlite::read_json(file.path(.setup_splits_base(c, root), "versions", v, "diff.json")), error = function(e) NULL)
         st$last <- d; st$sel <- character()

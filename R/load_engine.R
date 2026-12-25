@@ -23,7 +23,7 @@ load_engine <- function(root = NULL) {
     # --- the design grammar (task 13; resolves rows to the registered methods at call time) ---
     "design", "design_exec", "design_exec_comb", "design_exec_tiebreak", "design_exec_prior", "rag", "design_run", "design_search", "design_promote", "production", "population", "results", "aggregate", "report_design", "export", "export_production", "plugins", "screens_cli",
     # --- intake + GUI modules (last) ---
-    "intake", "live", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "mod_results", "shell")
+    "intake", "live", "projects", "mod_settings", "mod_data", "mod_setup", "mod_classes", "mod_texts", "mod_batches", "mod_coding", "mod_design", "mod_results", "shell")
   for (f in order) {
     p <- file.path(root, "R", paste0(f, ".R"))
     if (file.exists(p)) source(p, local = FALSE)   # into the global environment

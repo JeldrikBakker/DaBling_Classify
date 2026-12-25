@@ -65,7 +65,8 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
       if (is.null(input$chat_model) || is.null(input$emb_model)) return()      # the model lists are not on the page yet: the stored choice stays
       all <- user_setting_get("llm_choice", list()); pn <- project_name(c) %||% "-"
       p <- pick(); m <- st$models; have <- if (is.data.frame(m)) m$id else character()
-      if (!(p$model %in% have)) p$model <- NULL; if (!(p$embedding_model %in% have)) p$embedding_model <- NULL   # never persist the "(none)" placeholder
+      old <- if (identical(all[[pn]]$provider, p$provider)) all[[pn]]      # the list is empty (no server, no key): keep the stored model, never the "(none)" placeholder
+      for (k in c("model", "embedding_model")) if (!(p[[k]] %in% have)) p[[k]] <- old[[k]]
       all[[pn]] <- Filter(function(x) !is.null(x) && nzchar(x), p); user_setting_set("llm_choice", all) }
     shiny::observeEvent(list(input$provider, input$chat_model, input$emb_model), save_pick(), ignoreInit = TRUE)
 
@@ -146,7 +147,7 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
     shiny::observeEvent(input$ext_save, { c <- cfg0(); l <- L(); if (is.null(c) || is.null(c$.path)) return()
       allowed <- isTRUE(input$external); reason <- input$ext_reason %||% ""
       if (allowed && !nzchar(trimws(reason))) { shiny::showNotification(i18n("settings.external_need_reason", lang = l), type = "warning"); return() }
-      tryCatch({ proj_set_external(c$.path, allowed, reason); active_cfg(load_config(path = c$.path, root = root))
+      tryCatch({ if (!project_file_own(c$.path)) c$.path <- project_save(c, root); proj_set_external(c$.path, allowed, reason); active_cfg(load_config(path = c$.path, root = root))
                  shiny::showNotification(i18n("settings.external_saved", basename(c$.path), lang = l), type = "message") },
                error = function(e) shiny::showNotification(conditionMessage(e), type = "error")) })
 
@@ -173,7 +174,7 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     done <- shiny::reactiveVal("")
     shiny::observe({ if (is.null(job)) return(); job$tick
-      if (job$owner %in% c("settings_test", "settings_tp") && job$state %in% c("finished", "failed", "cancelled") && !identical(done(), job$job_dir %||% "")) {
+      if (job$owner %in% c("settings_test", "settings_tp") && job_is_for(job, shiny::isolate(cfg0())) && job$state %in% c("finished", "failed", "cancelled") && !identical(done(), job$job_dir %||% "")) {
         done(job$job_dir %||% ""); l <- L(); res <- job$result
         if (identical(job$owner, "settings_test")) st$test <- if (is.list(res)) res else list(reachable = FALSE, message = paste(utils::tail(job$logs[["settings_test"]], 1), collapse = ""))
         else shiny::showNotification(if (is.list(res)) i18n("settings.throughput_done", lang = l) else i18n("settings.throughput_failed", paste(utils::tail(job$logs[["settings_tp"]], 1), collapse = ""), lang = l),

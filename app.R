@@ -39,7 +39,7 @@ server <- function(input, output, session) {
   lang <- shiny::reactiveVal(interface_language())      # a user setting, persisted
   nav  <- shiny::reactiveValues(screen = "data", sub = list(data = "data", enrich = "classes", label = "batches"))
   job  <- do.call(shiny::reactiveValues, as.list(job_new()))     # the single app-wide job (same object shape as in the tests)
-  active_cfg <- shiny::reactiveVal(tryCatch(load_config(root = root), error = function(e) NULL))
+  active_cfg <- shiny::reactiveVal(project_start(root))      # the remembered project, else config/config.yml, else none (task 17 part F)
 
   # ---- start-up (task 16): a job that still runs (detached from any earlier app process) is re-attached at once; jobs
   # that wait in the queue without a running supervisor wait for Start; interrupted jobs are shown, never resumed by
@@ -82,7 +82,8 @@ server <- function(input, output, session) {
   output$wb_status <- shiny::renderUI(wb_status_card_ui(pstatus(), lang()))
   # the bar: drawn again when the job, its stage, its progress or the queue changes; the time runs in a small output of its own
   jstat <- wb_watch(function() { job$tick; x <- job_status(job, root); x[setdiff(names(x), c("elapsed_s", "eta_s", "log"))] }, every = 1000)
-  output$wb_jobbar <- shiny::renderUI(wb_job_bar_ui(jstat(), lang(), clock = shiny::uiOutput("wb_job_clock", inline = TRUE, style = "display:contents")))
+  output$wb_jobbar <- shiny::renderUI(wb_job_bar_ui(jstat(), lang(), clock = shiny::uiOutput("wb_job_clock", inline = TRUE, style = "display:contents"),
+                                                       config = basename(active_cfg()$.path %||% "")))
   output$wb_job_clock <- shiny::renderUI({ if (!isTRUE(jstat()$busy)) return(NULL)
     shiny::invalidateLater(1000, session); wb_job_clock_ui(shiny::isolate(job_status(job)), lang()) })
   output$wb_navbar <- shiny::renderUI({
@@ -111,7 +112,7 @@ server <- function(input, output, session) {
     else NULL    # settings: static container above
   })
 
-  data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang)
+  data_server("data", root = root, job = job, active_cfg = active_cfg, lang = lang, reload = function() session$reload())
   classes_server("classes", root = root, job = job, active_cfg = active_cfg, lang = lang)
   texts_server("texts", root = root, job = job, active_cfg = active_cfg, lang = lang)
   batches_server("batches", root = root, job = job, active_cfg = active_cfg, lang = lang)

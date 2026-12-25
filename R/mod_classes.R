@@ -181,7 +181,7 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$toggle, { c <- cfg(); e <- input$toggle
       a <- c$enrich$active_layers %||% character(); a <- if (isTRUE(e$v)) union(a, e$i) else setdiff(a, e$i)
       c$enrich$active_layers <- as.list(a)
-      tryCatch({ validate_project(c); p <- intake_save_config(c, .data_config_name(c), root = root); active_cfg(load_config(path = p, root = root)) }, error = fail) })
+      tryCatch({ validate_project(c); p <- project_save(c, root); active_cfg(load_config(path = p, root = root)) }, error = fail) })
     shiny::observeEvent(input$apply, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
       tryCatch(job_run(job, root, action = i18n("enrich.apply_job", lang = L()), owner = "layers", fn = layers_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })

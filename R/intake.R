@@ -105,6 +105,7 @@ intake_build_config <- function(m, root = getwd()) {
   cfg
 }
 
+CONFIG_APP_HEADER <- "project configuration written by the Classification Workbench"      # marks a file as the app's own (R/projects.R)
 # validate + write config/<name>.yml (dot-prefixed transient fields dropped). Returns the path.
 intake_save_config <- function(cfg, name, root = getwd()) {
   validate_project(cfg)
@@ -114,7 +115,7 @@ intake_save_config <- function(cfg, name, root = getwd()) {
   p <- file.path(root, "config", paste0(name, ".yml"))
   # written by the dashboard: comments of a hand-written config are not kept (field meanings: config/schema.yml)
   body <- yaml::as.yaml(cfg[!grepl("^\\.", names(cfg))])
-  writeLines(c(sprintf("# config/%s.yml -- project configuration written by the Classification Workbench (%s).", name, format(Sys.Date())),
+  writeLines(c(sprintf("# config/%s.yml -- %s (%s).", name, CONFIG_APP_HEADER, format(Sys.Date())),
                "# Field meanings: config/schema.yml. Runnable without the dashboard (scripts/02_harness.R --config ...).", "", body),
              p, useBytes = TRUE)
   p

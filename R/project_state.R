@@ -14,7 +14,7 @@ project_name <- function(cfg) {
   nm <- cfg$project$name
   if (is.character(nm) && length(nm) == 1L && nzchar(trimws(nm))) return(trimws(nm))
   p <- cfg$.path %||% ""
-  if (nzchar(p)) tools::file_path_sans_ext(basename(p)) else NA_character_
+  if (nzchar(p)) sub("\\.local$", "", tools::file_path_sans_ext(basename(p))) else NA_character_     # a working copy has its source's name
 }
 
 .ps_splits_dir <- function(cfg, root) file.path(root, cfg$paths$splits %||% "splits")

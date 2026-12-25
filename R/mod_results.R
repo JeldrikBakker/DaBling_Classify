@@ -275,7 +275,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$exp_openml, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_openml", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "openml")) })
     shiny::observeEvent(input$exp_bundle, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_bundle", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "bundle")) })
     # why this screen's last job failed (for a report: Quarto's own message), and where its whole log is (task 17 part B)
-    output$job_failed <- shiny::renderUI({ if (is.null(job) || !identical(job$state, "failed") || !identical(job$owner, "results")) return(NULL)
+    output$job_failed <- shiny::renderUI({ if (is.null(job) || !identical(job$state, "failed") || !identical(job$owner, "results") || !job_is_for(job, cfg())) return(NULL)
       shiny::div(class = "wb-panel", role = "alert", style = "margin-top:12px", shiny::tags$b(class = "flag", i18n("job.failed", job$action, lang = L())),
         shiny::tags$pre(class = "small", style = "white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0", job$message),
         shiny::p(class = "small muted", style = "margin:0", i18n("job.log_at", proj_rel(root, file.path(job$job_dir, "log.txt")), lang = L()))) })
@@ -286,7 +286,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       c(rep, ex, if (dir.exists(bd)) bd) }, job = job, every = 5000, screen = scr)
     output$outputs <- shiny::renderUI({ f <- made(); if (length(f)) shiny::tags$ul(class = "small", lapply(f, function(x) shiny::tags$li(proj_rel(root, x)))) })
     multi <- shiny::reactive({ s <- sel(); c <- cfg(); if (is.null(s) || is.null(c)) return(NULL)
-      cf <- setdiff(list.files(file.path(root, "config"), pattern = "\\.yml$", full.names = TRUE), file.path(root, "config", c("schema.yml", "example.yml")))
+      cf <- file.path(root, "config", project_files(root))
       cfgs <- Filter(Negate(is.null), lapply(cf, function(p) tryCatch(suppressWarnings(load_config(path = p, root = root)), error = function(e) NULL)))
       cfgs <- cfgs[!duplicated(vapply(cfgs, function(x) x$project$name %||% "", ""))]
       tryCatch(results_multiproject(cfgs, root, s$design), error = function(e) NULL) })
