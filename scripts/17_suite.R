@@ -29,7 +29,9 @@ while (length(f) || length(run)) {
     state <- "done"; if (x$p$is_alive()) { x$p$kill_tree(); state <- "timeout" }
     v <- if (state == "done") tryCatch(x$p$get_result(), error = function(e) NULL); if (is.null(v)) { if (state == "done") state <- "crashed"; v <- c(expectations = NA, failed = NA, errors = NA, skipped = NA, warnings = NA) }
     res[[n]] <- data.frame(file = n, state = state, as.list(v), seconds = round(el(x$t))); run[[n]] <- NULL
-    cat(sprintf("%-32s %-8s %5s expectations, %s failed, %s errors, %s skipped, %ds\n", n, state, v[["expectations"]], v[["failed"]], v[["errors"]], v[["skipped"]], res[[n]]$seconds)) }
+    cat(sprintf("%-32s %-8s %5s expectations, %s failed, %s errors, %s skipped, %ds\n", n, state, v[["expectations"]], v[["failed"]], v[["errors"]], v[["skipped"]], res[[n]]$seconds))
+    if (state != "done") cat(paste0("  ", n, " (", state, "), end of its log: ", c("", utils::tail(readLines(file.path(out, paste0(n, ".log")), warn = FALSE), 6L))[-1]), sep = "\n")
+    utils::write.csv(do.call(rbind, res), file.path(out, "summary.csv"), row.names = FALSE) }      # after every file: also there when the step is stopped
 }
 d <- do.call(rbind, res); utils::write.csv(d, file.path(out, "summary.csv"), row.names = FALSE); s <- function(k) sum(d[[k]], na.rm = TRUE); broken <- d$file[d$state != "done"]
 cat(sprintf("SUITE: %d files, %d expectations, %d failed, %d errors, %d skipped, %.1f min%s\n", nrow(d), s("expectations"), s("failed"), s("errors"), s("skipped"), el(t0) / 60,
