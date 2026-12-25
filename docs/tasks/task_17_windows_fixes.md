@@ -77,6 +77,11 @@ All new or changed strings in en, nl and de.
 
 18. **There is no way to choose a project (F1).** The app reads `config/config.yml`, which is not in git, and otherwise `config/example.yml`. The validation list says "load `config/norway_nace.yml`", which no screen offers. Propose the smallest solution in your plan. Suggested: a list on the Data screen of the project files in `config/`, with the choice remembered locally. The app writes to the active config (Setup locks it, for example), so say how the tracked project files stay unchanged. Correct the validation list.
 
+## Part E+G: the rest of the Windows test suite (added by the reviewer, 25 December)
+
+- `test-jobs` and `test-resume`: find the **cause** of the varying number of failures. Do not just raise timeouts or skip tests.
+- `test-reference-env` (R reports no BLAS / LAPACK path on Windows) and `test-screens-e2e` (the temporary project copy is not deleted).
+
 ## Part G: one result to explain
 
 19. **`tf-idf` and `BM25` give identical top-1 (0.150), top-10 (0.279) and intervals on ESCO (F17)**, while macro-F1 differs (0.175 and 0.171). Compare the two rows record by record on dev and explain it. Change nothing; if it is a bug, report it and stop.

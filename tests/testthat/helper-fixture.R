@@ -58,8 +58,8 @@ run_rscript <- function(args, wd = NULL, env = character(), stderr = TRUE) {
 }
 
 # the html of a screen: its page and the outputs in it (the parts that follow a job, a file or a choice are outputs of their
-# own since task 17 part C); an output that shows nothing counts as empty
-screen_html <- function(output, ids) paste(unlist(lapply(ids, function(i) as.character(tryCatch(output[[i]]$html, error = function(e) "")))), collapse = "")
+# own since task 17 part C)
+screen_html <- function(output, ids) paste(unlist(lapply(ids, function(i) as.character(output[[i]]$html))), collapse = "")
 SCREEN_PARTS <- list(data = c("page", "cls", "health"), setup = c("page", "fixes", "apply_btn", "diff_line", "advice", "lockbox_line"),
   classes = c("page", "classes", "class_panel", "layers", "inspection"), texts = c("page", "compound", "preview_table", "agnostic", "layers", "inspection"),
   batches = c("page", "batches"), coding = c("page", "login", "card", "sugg", "hits", "drill", "chosen"),

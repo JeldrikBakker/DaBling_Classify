@@ -67,3 +67,10 @@ test_that("parquet files are read without mapping them into memory: Windows cann
   hit <- unlist(lapply(src, function(p) grep("(^|[^\"])\\bread_parquet\\(", sub("#.*$", "", readLines(p, warn = FALSE)), value = TRUE)))
   expect_length(grep("mmap = FALSE", hit, fixed = TRUE, invert = TRUE, value = TRUE), 0L)
 })
+
+test_that("17_suite.R started outside UTF-8 says so and runs the tests in UTF-8 (task 17 part C)", {
+  skip_on_os("windows")                                          # R on Windows is always in UTF-8 here (R >= 4.2)
+  r <- run_rscript(c(file.path("scripts", "17_suite.R"), "--only", "text-locale", "--jobs", "1", "--timeout", "3", "--out", tempfile("suite")), wd = root, env = c(LC_ALL = "C"))
+  expect_true(any(grepl("the locale 'C' is not UTF-8; the tests run in .*UTF-?8", r$out, ignore.case = TRUE)), info = paste(r$out, collapse = "\n")); expect_identical(r$status, 0L)
+  expect_true(any(grepl("^SUITE: 1 files, .* 0 failed, 0 errors", r$out)))
+})
