@@ -147,7 +147,7 @@ settings_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, l
     shiny::observeEvent(input$ext_save, { c <- cfg0(); l <- L(); if (is.null(c) || is.null(c$.path)) return()
       allowed <- isTRUE(input$external); reason <- input$ext_reason %||% ""
       if (allowed && !nzchar(trimws(reason))) { shiny::showNotification(i18n("settings.external_need_reason", lang = l), type = "warning"); return() }
-      tryCatch({ if (!project_file_own(c$.path)) c$.path <- project_save(c, root); proj_set_external(c$.path, allowed, reason); active_cfg(load_config(path = c$.path, root = root))
+      tryCatch({ if (project_file_read_only(c$.path, root)) c$.path <- project_save(c, root); proj_set_external(c$.path, allowed, reason); active_cfg(load_config(path = c$.path, root = root))
                  shiny::showNotification(i18n("settings.external_saved", basename(c$.path), lang = l), type = "message") },
                error = function(e) shiny::showNotification(conditionMessage(e), type = "error")) })
 

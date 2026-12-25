@@ -117,6 +117,14 @@ test_that("Settings: each project keeps its own provider and model, also when th
       session$setInputs(chat_model = "(none)"); session$setInputs(emb_model = "(none)"); session$flushReact(); expect_identical(user_setting_get("llm_choice", list()), ch); expect_identical(llm_effective_cfg(act())$llm$model, w$model) })) }
 })
 
+test_that("Settings: the external-data switch goes to a working copy for a read-only file in config/, and stays in a file elsewhere", {
+  withr::local_envvar(WB_USER_SETTINGS = tempfile(fileext = ".json")); r <- .two()$root; f <- file.path(r, "config", "ship.yml"); h <- .sha(r, "ship.yml"); e <- tempfile(fileext = ".yml"); file.copy(f, e)
+  for (p in c(f, e)) { n <- list.files(.cfgdir(r)); shiny::testServer(settings_server, args = list(root = r, job = NULL, active_cfg = shiny::reactiveVal(load_config(path = p, root = r)), lang = function() "en"), {
+      session$flushReact(); session$setInputs(external = TRUE, ext_reason = "a reason of this test", ext_save = 1) })
+    expect_identical(setdiff(list.files(.cfgdir(r)), n), if (p == f) "ship.local.yml" else character()) }
+  expect_identical(.sha(r, "ship.yml"), h); expect_match(paste(readLines(e), collapse = "\n"), "a reason of this test"); expect_match(paste(readLines(file.path(r, "config", "ship.local.yml")), collapse = "\n"), "a reason of this test")
+})
+
 test_that("scripts are unchanged: load_config() ignores the choice made in the app", {
   withr::local_envvar(WB_USER_SETTINGS = tempfile(fileext = ".json")); r <- .two()$root; project_open(r, "ship.yml")
   expect_identical(basename(load_config(root = r)$.path), "config.yml"); expect_identical(basename(load_config(path = file.path(r, "config", "ship.yml"), root = r)$.path), "ship.yml")

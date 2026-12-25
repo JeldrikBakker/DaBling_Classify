@@ -11,12 +11,14 @@ PROJECT_FILES_NOT <- c("schema.yml", "example.yml")          # the field meaning
 
 .project_path <- function(root, file) file.path(root, "config", file)
 .project_same <- function(a, b) identical(normalizePath(a, "/", mustWork = FALSE), normalizePath(b, "/", mustWork = FALSE))
-# is this a file the app may write?
+# is this a file the app may write? (asked for files in config/)
 project_file_own <- function(path) {
   b <- basename(path); if (b %in% PROJECT_FILES_NOT) return(FALSE)
   if (identical(b, "config.yml") || grepl("\\.local\\.yml$", b)) return(TRUE)
   file.exists(path) && isTRUE(grepl(CONFIG_APP_HEADER, readLines(path, 1L, encoding = "UTF-8", warn = FALSE)[1], fixed = TRUE))
 }
+# the read-only files: those in the config/ of this root that are not the app's own
+project_file_read_only <- function(path, root) .project_same(dirname(path), file.path(root, "config")) && !project_file_own(path)
 project_files <- function(root) { f <- list.files(file.path(root, "config"), pattern = "\\.yml$"); f[!f %in% PROJECT_FILES_NOT & !grepl(.PROJECT_BACKUP, f)] }
 
 # save the project the app works on; never into a file that is not the app's own, nor into another project's file
