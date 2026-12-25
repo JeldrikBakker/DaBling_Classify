@@ -17,6 +17,10 @@ on:
         description: "Run the offline suite"
         type: boolean
         default: true
+      probe:
+        description: "Measure what Windows does with short temp paths, mapped parquet files and system2(env)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -75,6 +79,19 @@ jobs:
           Rscript scripts/01b_units.R --config config/esco_isco.yml 2>&1 | Tee-Object logs/units.log
           Rscript scripts/13c_design_run.R --config config/esco_isco.yml --design experiments/esco_isco/multi_check_v1.yml 2>&1 | Tee-Object logs/design.log
           exit $LASTEXITCODE
+      - name: Probe
+        if: ${{ !cancelled() && inputs.probe && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        run: |
+          Rscript tests/windows/probe.R 2>&1 | Tee-Object logs/probe.log
+          # the same code, the same run, only the form of the temp path differs
+          $short = $env:TEMP; $long = (Get-Item -LiteralPath $env:USERPROFILE).FullName + "\AppData\Local\Temp"
+          foreach ($t in $short, $long, $short) {
+            $env:TMP = $t; $env:TEMP = $t
+            Rscript scripts/14c_report.R --config config/esco_isco.yml --design multi_check_v1 --formats html --verbose 2>&1 | Out-File logs/probe_report.log
+            "report html, temp path ${t}: exit $LASTEXITCODE" | Tee-Object logs/probe.log -Append
+            Get-Content logs/probe_report.log | Select-String "Refusing|^report:" | ForEach-Object { "    $($_.Line)" } | Tee-Object logs/probe.log -Append
+          }
+          exit 0
       - name: The report in three formats, one by one
         if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
         run: |
@@ -113,6 +130,7 @@ jobs:
           Note "restore: built from source or failed" (Lines logs/restore.log | Select-String "from source|failed|cannot|Traceback" | ForEach-Object { ($_.Line -replace "\s+", " ") } | Select-Object -Unique)
           if (Test-Path logs/restore.log) { Note "restore: last lines" (Lines logs/restore.log | Select-Object -Last 45) }
           Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
+          Note "probe" (Lines logs/probe.log)
           Note "design" (Lines logs/design.log | Select-Object -Last 14)
           foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
           Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })
