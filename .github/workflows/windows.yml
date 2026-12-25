@@ -115,7 +115,7 @@ jobs:
           Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
           Note "design" (Lines logs/design.log | Select-Object -Last 14)
           foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
-          Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })
+          Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|app-still|test-live|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })
       - name: Failing tests and git status as annotations
         if: ${{ !cancelled() }}
         run: |
