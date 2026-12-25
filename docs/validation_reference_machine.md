@@ -272,7 +272,7 @@ identical to an uninterrupted run). Not yet checked on Windows._
 | 6 GUI, screen 1 to report | 2026-12-24 | ESCO instead of Norway: screens 1, 2, 4, 5 work, 7 design rows on dev (233 records); **no report** (F21); further findings F1–F27. Screen 3 and a promotion not tested | findings of 24 Dec | task 17 parts B–F |
 | 7 restore from an export | | | | |
 | 8 Docker build | | | | |
-| 9 Typst PDF | 2026-12-24 | **Failed**, as every format (F21); cause found on the runner (8.3 temp path), fix in part B | findings of 24 Dec | task 17 part A |
+| 9 Typst PDF | 2026-12-24 | **Failed**, as every format (F21); failed again on 25 December; cause proven and fixed on the runner (8.3 temp path, part B), **not yet on this machine** | findings of 24 Dec | task 17 part B |
 | 10 Ollama, cache, one call | | | | |
 | 11 Background jobs on Windows (browser test, by hand, sleep, service) | | | | |
 
@@ -282,6 +282,9 @@ identical to an uninterrupted run). Not yet checked on Windows._
   Items not in the table's result column were not done.
 - **GitHub's Windows runner, 25 December** (run `51707175969`; not the reference machine, so it fills no row above):
   restore, the ESCO design run, the browser test of item 11.1 (22 / 0, not skipped) and the production-export tests pass.
-  The report fails, and the offline suite has 31 failures and 21 errors in 15 of 59 files; the causes are in
+  The report failed, and the offline suite had 31 failures and 21 errors in 15 of 59 files; the causes are in
   DECISIONS, task 17 part A. Items 11.2–11.4 (closing the console window, sleep, a service) are still open, and one
   test there says a job may stop when the app *ends normally*: do 11.2 also by closing the app with Ctrl-C.
+- **The same runner after part B** (run `51762320273`): the report works in all three formats and the locked test set's
+  refusal is confirmed; the suite has 28 failures and 5 errors in 4 of 59 files (DECISIONS, task 17 part B). **On the
+  reference machine the report still has to be checked** (item 9; its short temp path is `GEBRUI~1`).
