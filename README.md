@@ -55,6 +55,23 @@ Rscript scripts/prepare_esco.R                   # the ESCO -> ISCO-08 project d
 Rscript -e 'shiny::runApp()'                     # the workbench
 ```
 
+### Choosing a project
+
+The **Data** screen lists the projects: the files in `config/` (not `schema.yml` and `example.yml`). **Open** one to work
+on it; the choice is remembered per project folder (in the user settings, not in the repository).
+
+- **Files that come with the repository are never written.** Opening `config/norway_nace.yml` makes a working copy,
+  `config/norway_nace.local.yml` (not in git), and the workbench saves there. If the original changes later, the list says
+  so and offers a fresh copy; the old copy stays under a backup name.
+- **An existing `config/config.yml` is yours:** it is open first and is saved in place. If it is the same project as a
+  file of the repository (the same `project: name:`), it counts as that project's working copy.
+- **Every project keeps its own** setup (with its lock), runs, labels and choice of provider and model.
+- **Jobs belong to the project they were started for.** You may open another project while a job runs or waits; it goes on,
+  and its results appear in its own project. A job started in the other project waits its turn.
+- **Missing data files** are named on the Data screen with the folder they belong in (the Norwegian files are not in git).
+- **Scripts do not follow this choice:** they use `--config`, as before.
+- **A project of your own:** put its file in `config/` (field meanings: `config/schema.yml`); it then appears in the list.
+
 ### On Windows (PowerShell)
 
 Needed: R 4.5.3, [Rtools45](https://cran.r-project.org/bin/windows/Rtools/), Git and, for the reports, the

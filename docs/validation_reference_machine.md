@@ -136,8 +136,13 @@ Items 2–4 are the comparison; in addition:
 
 Start `Rscript -e "shiny::runApp()"` and open it in a browser.
 
-1. **Data:** load `config/norway_nace.yml`; the status card shows train 440,746 · dev 44,080 · test 110,182 (locked),
+1. **Data:** the list **Project** shows the files in `config/`; press **Open** at `norway_nace`. The page reloads, the
+   header says `norway_nace` and the file is now `config/norway_nace.local.yml`, a working copy (a `config/config.yml` that
+   was already there stays as it is and is in the list too). If the data are not there yet, the page names the two
+   `.parquet` files and the folder they belong in. `git status` stays clean. Then the status card shows train 440,746 · dev 44,080 · test 110,182 (locked),
    283,490 unique texts of 440,729, test texts seen in train 40 %, "Test set used: 3×" (or the current count).
+   - *Switching:* open the first project again and come back: each keeps its own lock, runs, labels and model. Also do it
+     while a job runs: the note above the files names the job and its project, and the bar at the top does the same.
 2. **Setup:** the health check runs as the background job (status bar with stage and elapsed time); the sealed setup
    stays; **Next** locks.
 3. **Enrich › Classes:** the layers listed with version, cost and seen flag; the class table shows records and unique
