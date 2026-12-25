@@ -82,9 +82,11 @@ test_that("a new batch, a class edit and an adjudication being filled in survive
     h <- html(output$form); expect_match(h, "value=\"77\""); session$setInputs(cancel = 1); session$setInputs(new = 2); session$setInputs(purpose = list(p = "audit", n = 2)); expect_match(html(output$form), "value=\"1200\"") })
 })
 
-test_that("Settings: the stored model choice stays when the provider arrives before the model lists are on the page", {
-  withr::local_envvar(WB_USER_SETTINGS = tempfile(fileext = ".json")); cfg <- load_config(path = P$pth, root = P$root)
-  ch <- list(); ch[[project_name(cfg)]] <- list(provider = "ollama", model = "mine"); user_setting_set("llm_choice", ch)
-  httr2::with_mocked_responses(function(req) httr2::response(status_code = 404), shiny::testServer(settings_server, args = list(root = P$root, job = NULL, active_cfg = shiny::reactiveVal(cfg), lang = function() "en"), {
-    session$flushReact(); session$setInputs(provider = "ollama"); session$flushReact(); expect_identical(user_setting_get("llm_choice", list())[[project_name(cfg)]]$model, "mine") }))
+test_that("Settings: the stored model choice stays, and the session too, when the provider arrives before the model lists are on the page", {
+  withr::local_envvar(WB_USER_SETTINGS = tempfile(fileext = ".json")); cfg <- load_config(path = P$pth, root = P$root); pn <- project_name(cfg)
+  for (stored in list(list(provider = "ollama", model = "mine", embedding_model = "emb"), list(provider = "ollama", model = "mine"))) {  # without the check in save_pick() the session ends
+    ch <- list(); ch[[pn]] <- stored; user_setting_set("llm_choice", ch)
+    httr2::with_mocked_responses(function(req) httr2::response(status_code = 404), shiny::testServer(settings_server, args = list(root = P$root, job = NULL, active_cfg = shiny::reactiveVal(cfg), lang = function() "en"), {
+      session$flushReact(); expect_no_warning(session$setInputs(provider = "ollama")); expect_false(session$isClosed())
+      expect_identical(user_setting_get("llm_choice", list())[[pn]][names(stored)], stored) })) }
 })

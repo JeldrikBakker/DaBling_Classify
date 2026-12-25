@@ -1,5 +1,7 @@
 # helper (auto-sourced by testthat): the REAL app in a temporary copy of the workbench, for the browser tests
-# (test-app-browser.R, test-app-still.R). `root` is the workbench under test, set at the top of each test file.
+# (test-app-browser.R, test-app-still.R). APP_ROOT is the workbench under test.
+APP_ROOT <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)                      # a helper does not see the test file's root
+if (!file.exists(file.path(APP_ROOT, "renv.lock"))) APP_ROOT <- getwd()
 .node_ok <- function() nzchar(Sys.which("node")) && identical(suppressWarnings(system2("node", c("-e", shQuote("require('playwright')")), stdout = FALSE, stderr = FALSE)), 0L)
 
 # a project copy for the app: the fixture project with the workbench code next to it (the app's root is the code root)
@@ -8,7 +10,7 @@ app_tree <- function() {
   p <- intake_save_config(cfg, "config", root = P$root)
   list(root = P$root, cfg = load_config(path = p, root = P$root), cfg_path = p)
 }
-add_code <- function(r, from = root) {
+add_code <- function(r, from = APP_ROOT) {
   for (d in c("R", "inst", "prompts")) file.copy(file.path(from, d), r, recursive = TRUE)
   for (f in c("app.R", "renv.lock")) file.copy(file.path(from, f), r)
   file.copy(file.path(from, "config", "schema.yml"), file.path(r, "config"))
@@ -24,7 +26,7 @@ app_start <- function(r, port, env) {
   p
 }
 browser <- function(u, ...) {
-  out <- suppressWarnings(system2("node", c(file.path(root, "tests", "browser", "app_job.js"), u, ...), stdout = TRUE, stderr = TRUE))
+  out <- suppressWarnings(system2("node", c(file.path(APP_ROOT, "tests", "browser", "app_job.js"), u, ...), stdout = TRUE, stderr = TRUE))
   ln <- utils::tail(grep("^(OK|FAIL) ", out, value = TRUE), 1L); if (!length(ln)) ln <- paste("FAIL (no answer):", paste(utils::tail(out, 5), collapse = " | "))
   ln
 }
