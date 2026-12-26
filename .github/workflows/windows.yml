@@ -74,7 +74,8 @@ jobs:
         timeout-minutes: 45
         run: |
           New-Item -ItemType Directory -Force logs | Out-Null
-          pwsh -File tests/windows/console.ps1 $PWD "$PWD\logs\probe_cmd.log" 2>&1 | Out-File logs/probe_jobs.log
+          git fetch -q --unshallow; git fetch -q origin main
+          cmd /c "tests\windows\cmds.cmd > logs\probe_cmd.log 2>&1"
           exit 0
       - name: The machine as the workbench sees it
         run: |
