@@ -50,10 +50,10 @@ language (English, Nederlands, Deutsch).
 ## Getting started
 
 ```sh
-Rscript -e 'renv::restore()'                     # R 4.5.3, packages pinned in renv.lock
+Rscript -e "renv::restore()"                     # R 4.5.3, packages pinned in renv.lock
 Rscript scripts/00_fetch_data.R                  # the Norwegian register (read-only, SHA-256 checked)
 Rscript scripts/prepare_esco.R                   # the ESCO -> ISCO-08 project data
-Rscript -e 'shiny::runApp()'                     # the workbench
+Rscript -e "shiny::runApp()"                     # the workbench
 ```
 
 ### Choosing a project
@@ -73,24 +73,26 @@ on it; the choice is remembered per project folder (in the user settings, not in
 - **Scripts do not follow this choice:** they use `--config`, as before.
 - **A project of your own:** put its file in `config/` (field meanings: `config/schema.yml`); it then appears in the list.
 
-### On Windows (PowerShell)
+### On Windows (cmd or PowerShell)
+
+The commands below are the same in cmd and in PowerShell.
 
 Needed: R 4.5.3, [Rtools45](https://cran.r-project.org/bin/windows/Rtools/), Git and, for the reports, the
 [Quarto CLI](https://quarto.org/docs/download/). `Rscript` must be on the PATH (`C:\Program Files\R\R-4.5.3\bin`).
 
-```powershell
+```bat
 git clone https://github.com/JeldrikBakker/DaBling_Classify.git
 ```
 
-```powershell
+```bat
 cd DaBling_Classify
 ```
 
-```powershell
+```bat
 Rscript -e "renv::restore(prompt = FALSE)"
 ```
 
-```powershell
+```bat
 Rscript -e "shiny::runApp(launch.browser = TRUE)"
 ```
 
@@ -131,7 +133,21 @@ not counted in the lockbox) and compares them with `tests/reference/`:
 ```sh
 LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R                               # quick gate (~6 min)
 LC_ALL=C.UTF-8 Rscript scripts/11_regression_gate.R --gate full --runner design   # full gate, 166 checks (~2 h)
-Rscript -e 'testthat::test_dir("tests/testthat")'                                 # offline suite (fixture, no network)
+Rscript -e "testthat::test_dir('tests/testthat')"                                 # offline suite (fixture, no network)
+```
+
+On Windows, in cmd or PowerShell (no `LC_ALL`, and double quotes: with single quotes cmd passes the text on and R does nothing with it):
+
+```bat
+Rscript scripts/11_regression_gate.R
+```
+
+```bat
+Rscript scripts/11_regression_gate.R --gate full --runner design
+```
+
+```bat
+Rscript scripts/17_suite.R --jobs 3
 ```
 
 Tolerances (D-C1 / D-C2): metrics 1e-8; codes, rank orderings, split ids and hashes identical; curves 1e-3; M0b and

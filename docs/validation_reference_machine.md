@@ -63,7 +63,7 @@ file of the old one (DECISIONS, "Environment rebuilt"). The rebuild is now a scr
 
 - One R process per test file, several at a time, with a summary per file (task 17):
   `Rscript scripts/17_suite.R --jobs 3`.
-- **Windows, December 2026: not green yet** — the known failures and their causes are in the results below.
+- **Windows, December 2026:** see the results below for the last run on GitHub's Windows runner.
 
 ## 3. The quick gate and the full gate (R 4.5.3 on Windows against references made on two platforms)
 
@@ -112,6 +112,12 @@ Rscript scripts/11_regression_gate.R --gate full --runner design
 for m in M0a_majority M1_stem_maxcode M2a_kw_maxcode M2a_full_maxcode M0b_tfidf_logreg; do
   Rscript scripts/02_harness.R --config config/esco_isco.yml --method $m --full --regression
 done
+```
+
+The loop above is for a Linux shell. In cmd, typed at the prompt (in a `.bat` file: `%%m`):
+
+```bat
+for %m in (M0a_majority M1_stem_maxcode M2a_kw_maxcode M2a_full_maxcode M0b_tfidf_logreg) do Rscript scripts/02_harness.R --config config/esco_isco.yml --method %m --full --regression
 ```
 
 - *Expected* weighted accuracy: M0a **0.0918** (and its HARD CHECK "OK"), M1_stem_maxcode **0.3509**, M2a_kw_maxcode
@@ -242,7 +248,9 @@ identical to an uninterrupted run). Not yet checked on Windows._
    process ends). Start the app again. *Expected:* the status bar shows the job running "since <start time>", with its
    stage; it finishes and the result is in the Results table. Then start another design run and end its R processes in
    Task Manager (the supervisor `Rscript` and its child `R`). *Expected:* the status bar shows "Interrupted: ... At the
-   interruption: ..." with **Resume** / **Discard**; Resume finishes the run in the same run folder. *If the job dies with
+   interruption: ..." with **Resume** / **Discard**; Resume finishes the run in the same run folder. _GitHub's Windows runner, task 17 part E+G: the job went on
+   and finished after the console ended by itself, after Ctrl+C and after its window was closed; the Task Manager case is covered by
+   `test-resume.R` there. On this machine: not checked._ *If the job dies with
    the console window:* Windows ended the whole process tree — note it (item number, how the app was started) and stop
    for the reviewer; the supervisor's start (`.job_start_supervisor()` in `R/jobs.R`) then needs a Windows detach.
 3. **Sleep and power settings.** A machine that sleeps freezes the job (it continues on waking); one that hibernates with
@@ -302,3 +310,6 @@ identical to an uninterrupted run). Not yet checked on Windows._
 - **The same runner after part F** (run `51838338400`): the project list, working copies and switching pass in the real
   app (38 / 0, not skipped); the suite has 26 failures and 5 errors in 4 of 63 files. **On the reference machine:** still
   to do, item 6.1 with the existing `config/config.yml`.
+- **The same runner after part E+G** (run `51902797783`): @@WIN@@ A background job survives the end of the app, Ctrl+C and a closed
+  cmd window (runs `51899791108`, `51900565240`). **On the reference machine:** nothing of parts C, D, E and F has been seen yet;
+  the full list is in `docs/tasks/task_17_part_EG_report.md`.

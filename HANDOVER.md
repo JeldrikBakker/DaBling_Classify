@@ -42,13 +42,13 @@ public data) runs from file to report without a code change and is a regression 
 
 1. Clone; `Rscript -e "renv::restore(prompt = FALSE)"` in the project folder (Windows: README, "On Windows"); put the two Norwegian parquet files in the root (`scripts/00_fetch_data.R`
    checks the SHA-256 in `config/data_checksums.tsv`); ESCO data: `scripts/prepare_esco.R`.
-2. Offline suite: `Rscript -e 'testthat::test_dir("tests/testthat")'` (about 25 minutes), or `Rscript scripts/17_suite.R
+2. Offline suite: `Rscript -e "testthat::test_dir('tests/testthat')"` (about 25 minutes), or `Rscript scripts/17_suite.R
    --jobs 3` (one process per file; about 11 minutes in the container; the parity umbrella, the
    resume tests and the ESCO end-to-end test run in temporary copies; `test-app-browser.R` drives the real app in
    Chromium and is skipped without Node.js + Playwright).
 3. Gates: `Rscript scripts/11_regression_gate.R --gate quick` (about 6 min) and `--gate full --runner design` (about 2 h),
    plus the ESCO runs `Rscript scripts/02_harness.R --config config/esco_isco.yml --method <m> --full --regression`.
-4. GUI: `Rscript -e 'shiny::runApp()'`. The project is chosen on the Data screen; the interface language (en / nl / de)
+4. GUI: `Rscript -e "shiny::runApp()"`. The project is chosen on the Data screen; the interface language (en / nl / de)
    is a user setting in the header.
 5. A project through all screens by script: `Rscript scripts/15_screens.R --config <cfg> [--through 5] [--sample n]`
    (stops with "STOPPED at screen n: reason" where a project cannot go on, e.g. `esco_none.yml` without classification).
@@ -86,22 +86,21 @@ re-attaches, "running since"); a killed job is shown as interrupted and resumed 
 | 14 / 14b | screen 5: table, promotion, drill-down, routing, aggregate block, curves, the report, research bundle, OpenML-style export, multi-project block; production export with clean-session validation (Norway fastText: identical codes / ranks / scores / routes on 10,000 records; ESCO logreg likewise) |
 | 15 | GUI = script parity per screen (byte-identical after one documented volatile list); fixture v2 (unseen test texts, a label distribution, a class without words, a text without known words, an unlabelled population); ESCO through all screens by script; the unlabelled population path; clean-up (Legacy removed, scripts archived, screens under 3 s, NL/DE complete, executor split per block family); the validation list and documentation (part C) |
 | 16 | detached jobs: a supervisor outside the app, a queue on disk, re-attach after an app restart, interrupted jobs with Resume / Discard (part A); resume from checkpoints per job type — design run, promotion (one counted use, no duplicate lockbox lines), search, chunked population scoring — identical to an uninterrupted run (part B); the real app in Chromium: app killed / job tree killed, then the same result (part C); `environment.json` per run and per reference, M0b re-referenced on Linux and gated within one platform (D-C1); the lockbox log tracked in git after the container loss |
-| 17 (running) | Windows fixes after the first test on Windows (24 December). Part A: a plain `renv::restore()` works on Linux and Windows, one hardware function, plug-in Python and paths on Windows, the manual Windows workflow, `scripts/17_suite.R`. Part B: the report on Windows (long temp path, per format, Quarto's message on the screen), `pq_read()` (no memory mapping), the lockbox CLI test on Windows. Part C: screens hold still (`R/live.R`; signals only on a change, pages are frames, unsaved input survives a job; `test-app-still.R`). Part F: a project list on the Data screen (`R/projects.R`; working copies `config/<name>.local.yml`, files in git are never written; jobs know their project; missing input files are named; `test-projects.R`, `test-app-projects.R`; report `docs/tasks/task_17_part_F_report.md`). Part D: missing layer content is written back or named, class enrichment from the Enrich screen (estimate, trial, full run with a maximum), the LLM rater uses the confirmed choice, dialogs work (`test-class-enrich-app.R`, `test-llm-rater-job.R`, `test-app-enrich.R`; report `docs/tasks/task_17_part_D_report.md`). Next: E+G |
+| 17 | Windows fixes after the first test on Windows (24 December). Part A: a plain `renv::restore()` works on Linux and Windows, one hardware function, plug-in Python and paths on Windows, the manual Windows workflow, `scripts/17_suite.R`. Part B: the report on Windows (long temp path, per format, Quarto's message on the screen), `pq_read()` (no memory mapping), the lockbox CLI test on Windows. Part C: screens hold still (`R/live.R`; signals only on a change, pages are frames, unsaved input survives a job; `test-app-still.R`). Part F: a project list on the Data screen (`R/projects.R`; working copies `config/<name>.local.yml`, files in git are never written; jobs know their project; missing input files are named; `test-projects.R`, `test-app-projects.R`; report `docs/tasks/task_17_part_F_report.md`). Part D: missing layer content is written back or named, class enrichment from the Enrich screen (estimate, trial, full run with a maximum), the LLM rater uses the confirmed choice, dialogs work (`test-class-enrich-app.R`, `test-llm-rater-job.R`, `test-app-enrich.R`; report `docs/tasks/task_17_part_D_report.md`). Part E+G: background jobs on Windows (causes found, tests green there), the outcome of a job stays under its button, class titles, Setup fields, legends below the plot, remaining time only with a basis (`test-readability.R`; report `docs/tasks/task_17_part_EG_report.md`, with the list of what is still open) |
 
 ## 6. Open items and known limits
 
 - **Reference machine (task 15 part C list):** the full gate on Windows / R 4.5.3, a real `renv::restore()` from an
   export's lockfile, a Docker build of an export (the container could pull the base image but had no route to CRAN), PDF
   via Typst on Windows, Ollama as provider with the class-enrichment cache (0 calls) and one real call.
-- **Background jobs on Windows (task 16 part C, validation item 11):** the detach, sleep / power settings and an app
-  served as a service (no idle timeout; stopping the service must not end the job) are checked in the container
-  (Linux, `setsid`) only.
-- **Windows is not green yet (task 17):** 4 of 61 test files fail there (`test-jobs`, `test-resume`, `test-reference-env`,
-  `test-screens-e2e`; part E+G); a job may stop when the app ends normally (DECISIONS, task 17 parts A, B and C).
+- **Background jobs on Windows (validation item 11):** on GitHub's Windows runner a job survives the end of the app, Ctrl+C
+  and a closed cmd window, and the resume tests pass (task 17 part E+G). Not checked: the user's own machine, sleep, and an app
+  served as a service.
+- **Task 17, still open:** the list at the end of `docs/tasks/task_17_part_EG_report.md`.
 - **Backlog, not built: a "New project" button** on the Data screen. Today a new project is a config file placed in
   `config/`; `validate_project()` refuses a config that has only a file (task 17 part F).
-- **LLM places that ignore the choice in Settings:** RAG rows in design runs and searches, synthetic texts, embeddings;
-  list and proposal in `docs/tasks/task_17_part_D_report.md`, waiting for approval.
+- **LLM places that ignore the choice in Settings:** RAG rows, running them again, the projection on the Texts tab. Planned as
+  part H, not built: `docs/tasks/task_17_part_H_llm_places_plan.md`. Synthetic texts and embeddings stay scripts.
 - **LiblineaR convergence tolerance (not blocking):** a dev experiment with a stricter `epsilon` for M0b, to see whether
   it becomes more platform-stable (`docs/rebuild_report.md` §5).
 - **German interface table:** complete, machine-assisted, marked "to be checked by a native speaker" in

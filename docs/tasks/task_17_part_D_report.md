@@ -52,6 +52,9 @@ external, and the other way round.
 | Class enrichment by script (`03`, `13a`) and the design scripts (`13b`–`13d`) | no | no, on purpose: a script follows its config and flags | by flag or design |
 | Connection test, speed test, LLM rater, class enrichment | yes | yes, the choice shown | yes |
 
+_Correction (part E+G): a promotion and a population refuse rows with an LLM step. "Run again" is only the same design again on
+dev, or Resume. The plan is in `docs/tasks/task_17_part_H_llm_places_plan.md`._
+
 **Proposal:**
 
 1. **RAG rows:** show provider, model and the number of new calls on the Design screen before a run, pass exactly that
@@ -65,42 +68,47 @@ external, and the other way round.
 
 The pull removes `data/processed/norway_nace/prep/manifest.json` from the working folder when it is unchanged. That is
 harmless: the next Apply cleaning writes it again. When the file has changed, a plain `git pull` refuses and changes
-nothing. These commands work in both cases, and keep a changed file. Run them in PowerShell, in the project folder, with
-the app closed.
+nothing. These commands work in both cases, and keep a changed file. Run them in **cmd**, in the project folder, with
+the app closed (PowerShell: see the note at the end of this section).
 
 See which files have changed:
 
-```powershell
+```bat
 git status --short
 ```
 
 Keep a copy, outside the project folder:
 
-```powershell
-Copy-Item data/processed/norway_nace/prep/manifest.json $HOME/norway_prep_manifest.json -ErrorAction SilentlyContinue
+```bat
+copy /y data\processed\norway_nace\prep\manifest.json "%USERPROFILE%\norway_prep_manifest.json"
 ```
 
 Put the tracked version back (this changes only this one file):
 
-```powershell
+```bat
 git restore --staged --worktree -- data/processed/norway_nace/prep/manifest.json
 ```
 
 Pull:
 
-```powershell
+```bat
 git pull --ff-only origin main
 ```
 
 Put your own copy back, only if `git status` listed the file:
 
-```powershell
-Copy-Item $HOME/norway_prep_manifest.json data/processed/norway_nace/prep/manifest.json
+```bat
+copy /y "%USERPROFILE%\norway_prep_manifest.json" data\processed\norway_nace\prep\manifest.json
 ```
 
 After that `git status` no longer lists the file. If the pull still refuses, it names another changed file: stop there and
-do not use `--force` or `git reset --hard`. The git steps were tested on Linux with the file unchanged, changed and staged;
-the `Copy-Item` lines were **not** run on Windows.
+do not use `--force` or `git reset --hard`. The git steps were tested on Linux with the file unchanged, changed and staged.
+
+_Changed in part E+G: these were PowerShell commands. The cmd commands ran on GitHub's Windows runner with a changed file: the
+plain pull refused, the copy, the restore, the pull and putting the copy back worked. In PowerShell only the two `copy` lines
+differ: use `Copy-Item`, and `$HOME` instead of `%USERPROFILE%`._
+
+"The system cannot find the file specified" at the first `copy` means that there is no such file: nothing to keep.
 
 ### Test on your own machine: a trial of 10 Norwegian codes
 
@@ -129,20 +137,21 @@ asked again. Please send the "Last trial" line, how long it took, and the table.
 **Undo.** The trial changes no config, layer or result. It leaves a run folder and at most 10 stored answers. First look
 at what is there:
 
-```powershell
-Get-ChildItem runs/class_enrich
+```bat
+dir /b runs\class_enrich
 ```
 
-Then delete the folder of the trial, with its name filled in:
+Then delete the folder of the trial. Replace `FOLDER_OF_THE_TRIAL` by its name, which ends in `_trial`; there is no
+recycle bin (PowerShell: `Remove-Item -Recurse` instead of `rmdir /s /q`):
 
-```powershell
-Remove-Item -Recurse runs/class_enrich/<time>_norway_nace_trial
+```bat
+rmdir /s /q runs\class_enrich\FOLDER_OF_THE_TRIAL
 ```
 
 The stored answers are new files in `cache/llm`. They do no harm and save 10 calls in a later full run, so leaving them is
 simplest. This lists them, without deleting anything:
 
-```powershell
+```bat
 git status --short --untracked-files=all cache/llm
 ```
 
