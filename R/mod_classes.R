@@ -73,12 +73,12 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (identical(f$state, "error")) return(shiny::tagList(head, shiny::p(class = "flag", f$message)))
       if (f$state %in% c("no_stored", "unbuilt")) return(shiny::tagList(head,
         shiny::div(class = "wb-placeholder", id = ns(f$state), if (identical(f$state, "unbuilt")) i18n("enrich.unbuilt", sum(f$unbuilt$by_apply), lang = l) else i18n("enrich.no_stored", lang = l)),
-        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary", i18n("enrich.apply_layers", lang = l))), llm_frame(l)))
+        shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary", i18n("enrich.apply_layers", lang = l))), shiny::uiOutput(ns("job_outcome")), llm_frame(l)))
       ub <- f$unbuilt; note <- function(key, x) if (length(x)) shiny::p(class = "small muted", i18n(key, paste(x, collapse = ", "), lang = l))
       shiny::tagList(head, shiny::h2(i18n("enrich.classes", lang = l), wb_help("enrich.classes_help", l)), shiny::uiOutput(ns("classes")), shiny::uiOutput(ns("class_panel")),
         shiny::h2(i18n("enrich.layers", lang = l), wb_help("enrich.layers_help", l)), shiny::uiOutput(ns("layers")),
         shiny::div(class = "action", shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
-          i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))),
+          i18n("enrich.apply_layers", lang = l)), shiny::span(class = "note", i18n("enrich.apply_note", lang = l))), shiny::uiOutput(ns("job_outcome")),
         note("enrich.unbuilt_some", ub$id[ub$by_apply]), note("enrich.unbuilt_other", ub$id[!ub$by_apply]),
         shiny::uiOutput(ns("inspection")), llm_frame(l))
     })
@@ -94,7 +94,7 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::selectInput(ns("llm_prompt"), i18n("enrich.llm_prompt", lang = l), CLASS_ENRICH_PROMPTS)),
         shiny::p(class = "small muted", i18n("enrich.llm_model_note", lang = l)),
         shiny::div(class = "action", shiny::actionButton(ns("llm_estimate"), i18n("enrich.llm_estimate", lang = l)), shiny::span(class = "note", i18n("enrich.llm_estimate_note", lang = l))),
-        shiny::uiOutput(ns("llm_est")), shiny::uiOutput(ns("llm_last"))) }
+        shiny::uiOutput(ns("llm_est")), shiny::uiOutput(ns("llm_outcome")), shiny::uiOutput(ns("llm_last"))) }
     # another provider: its model is not known here (Settings remembers one choice per project), so it is filled in again
     shiny::observeEvent(input$llm_provider, { e <- tryCatch(llm_effective_cfg(cfg()), error = function(x) cfg())
       shiny::updateTextInput(session, "llm_model", value = if (identical(input$llm_provider, e$llm$provider %||% "ollama")) e$llm$model %||% "" else "") }, ignoreInit = TRUE)
@@ -147,6 +147,8 @@ classes_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (identical(job$state, "failed")) shiny::showNotification(i18n("enrich.llm_failed", paste(utils::tail(job$logs[["enrich"]], 2), collapse = " "), lang = L()), type = "error", duration = NULL)
       if (!is.null(p)) shiny::isolate(tryCatch(active_cfg(load_config(path = p, root = root)), error = fail)) })
 
+    output$job_outcome <- wb_job_outcome(job, "layers", root, cfg, L)
+    output$llm_outcome <- wb_job_outcome(job, "enrich", root, cfg, L)
     output$classes <- shiny::renderUI({ c <- cfg(); l <- L(); b <- layers(); if (is.null(b)) return(NULL); st$tick; ov <- classes_overview(c, root, b)
       show <- if (isTRUE(st$show_all) || is.null(ov)) ov else utils::head(ov, 6L)
       if (!is.null(show)) shiny::tags$table(class = "wb-table",

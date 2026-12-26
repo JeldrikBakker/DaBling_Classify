@@ -38,7 +38,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
                  shiny::uiOutput(ns("compound"), inline = TRUE)),
         shiny::div(class = "action", shiny::actionButton(ns("preview"), i18n("texts.preview", lang = l)),
           shiny::tags$button(id = ns("apply_clean"), class = "btn btn-default action-button primary",
-                             i18n("texts.apply_cleaning", lang = l))), shiny::uiOutput(ns("preview_table")))
+                             i18n("texts.apply_cleaning", lang = l))), shiny::uiOutput(ns("job_outcome")), shiny::uiOutput(ns("preview_table")))
       # enrichment
       pvs <- prompts()
       pv_sel <- shiny::isolate(input$prompt) %||% utils::tail(pvs, 1L)
@@ -53,9 +53,11 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
                    shiny::span(class = "note", i18n("texts.no_calls_note", lang = l))),
         shiny::uiOutput(ns("layers")),
         shiny::div(class = "action", shiny::tags$button(id = ns("apply_text"), class = "btn btn-default action-button",
-                                                        i18n("texts.apply_text_layers", lang = l))))
+                                                        i18n("texts.apply_text_layers", lang = l))), shiny::uiOutput(ns("job_outcome_text")))
       shiny::tagList(head, clean, enrich, shiny::uiOutput(ns("inspection")))
     })
+    output$job_outcome <- wb_job_outcome(job, "texts", root, cfg, L)
+    output$job_outcome_text <- wb_job_outcome(job, "text_layers", root, cfg, L)
     output$compound <- shiny::renderUI({ m <- prep(); if (!is.null(m$compound)) i18n("texts.compound_stored", .data_fmt(m$compound$words), .data_fmt(m$compound$docs), lang = L()) })
     output$preview_table <- shiny::renderUI({ pv <- st$preview; l <- L()
       if (!is.null(pv)) shiny::tags$table(class = "wb-table", shiny::tags$tr(shiny::tags$th(i18n("enrich.before", lang = l)), shiny::tags$th(i18n("enrich.after", lang = l))),
@@ -95,7 +97,7 @@ texts_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
       tryCatch(job_run(job, root, action = i18n("texts.apply_job", lang = L()), owner = "texts", fn = prep_job, args = list(root = root, cfg_path = c$.path, steps = st$steps, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     shiny::observeEvent(input$apply_text, { c <- cfg(); if (is.null(c$.path) || is.null(job)) return()
-      tryCatch(job_run(job, root, action = i18n("texts.apply_text_job", lang = L()), owner = "texts", fn = text_layers_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
+      tryCatch(job_run(job, root, action = i18n("texts.apply_text_job", lang = L()), owner = "text_layers", fn = text_layers_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
     shiny::observeEvent(input$open, st$open <- input$open$i)
     shiny::observeEvent(input$mark_seen, { c <- cfg(); o <- st$open; m <- stored()[[o]]; if (is.null(m)) return()

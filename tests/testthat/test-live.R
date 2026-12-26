@@ -63,7 +63,7 @@ test_that("Results: the ticked formats, 'show ids' and ticked rows stay when a r
     tb <- html(output$table); expect_match(tb, "value=\"2\" checked", fixed = TRUE)
     for (s in c("running", "failed", "running", "finished")) { job$owner <- "results"; job$action <- "report"; job$job_dir <- P$root; job$message <- if (s == "failed") "no such figure"; job$state <- s; job$tick <- job$tick + 1L; session$flushReact()
       expect_identical(html(output$page), h0, info = s); expect_identical(html(output$table), tb, info = s); expect_identical(input$rep_formats, "html")
-      if (s == "failed") expect_match(html(output$job_failed), "no such figure") }
+      if (s == "failed") expect_match(html(output$job_outcome), "no such figure") }
     session$setInputs(design = "live_b_v1"); expect_no_match(html(output$table), "\" checked", fixed = TRUE); expect_no_match(html(output$promote_btn), "Promote 1 row")   # row 2 of the other design is not promoted by accident
     session$setInputs(reason = "x", promote_go = 1); expect_identical(job$state, "finished")
     session$setInputs(promote_rows_n = 2); expect_match(html(output$promote_btn), "Promote 1 row") })

@@ -46,6 +46,7 @@ job_new <- function() {
   e$state <- "idle"            # idle | running | finished | failed | cancelled | interrupted
   e$logs <- list()             # output lines per owner (a module shows its own log)
   e$waiting <- character()     # the ids this session queued behind its own job
+  e$ended <- list()            # how the last job of every owner ended, per project (task 17 part E): see .job_note_end
   e$message <- NULL            # why the job failed (done.json), for the screen that started it
   e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L; e$project <- NULL; e$config <- NULL   # the project it was started for
   e$polls <- 0L; e$ended_poll <- NA_integer_; e$signal <- NULL      # polls counted; tick is raised only when something changed
@@ -372,8 +373,31 @@ job_poll <- function(job, root = NULL) {
     job$logs[[job$owner]] <- c(job$logs[[job$owner]], paste("*** job failed:", d$message %||% ""))
   if (identical(job$state, "finished")) { rf <- file.path(job$job_dir, "result.rds"); job$result <- if (file.exists(rf)) readRDS(rf) else NULL; job$exit_status <- 0L }
   if (job$state %in% c("failed", "interrupted")) .job_mark_aborted(job, if (identical(job$state, "failed")) "job failed" else "job interrupted")
-  .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L
+  .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L; .job_note_end(job)
   invisible(job)
+}
+# how a job ended, kept per owner (the screen's button) and project until that button is used again: it outlives the job bar,
+# which shows the last job only, and a restart of the app (job_ended_init reads it back from the job folders)
+.job_end_key <- function(owner, config) paste0(owner, "|", config %||% "")
+.job_note_end <- function(job) { k <- .job_end_key(job$owner, job$config); e <- job$ended %||% list()
+  e[[k]] <- if (job$state %in% c("finished", "failed", "cancelled")) list(state = job$state, action = job$action, owner = job$owner, config = job$config, job_dir = job$job_dir,
+    message = job$message, at = .job_done_read(job$job_dir)$ended %||% .job_now())
+  job$ended <- e; invisible(job) }
+job_ended_init <- function(job, root, n = 60L) {
+  jd <- list.dirs(.jobs_dir(root), recursive = FALSE); jd <- utils::head(sort(jd[grepl("/[0-9]{8}_[0-9]{6}_[0-9a-f]{6}$", jd)], decreasing = TRUE), n); e <- job$ended %||% list()
+  for (d in jd) { x <- .job_done_read(d); s <- .status_read(file.path(d, "status.json")); k <- .job_end_key(s$owner %||% "", s$config)
+    if (is.null(e[[k]]) && isTRUE(x$state %in% c("finished", "failed", "cancelled")))
+      e[[k]] <- list(state = x$state, action = s$action %||% "job", owner = s$owner, config = s$config, job_dir = d, message = if (identical(x$state, "failed")) x$message, at = x$ended) }
+  job$ended <- e; invisible(job)
+}
+# the last end among these owners for the open project; NULL while one of their jobs runs or waits
+job_outcome <- function(job, owners, cfg) {
+  if (isTRUE(job$owner %in% owners) && job_is_for(job, cfg)) {
+    if (identical(job$state, "running")) return(NULL)
+    if (job$state %in% c("finished", "failed", "cancelled")) return(list(state = job$state, action = job$action, owner = job$owner, job_dir = job$job_dir, message = job$message,
+                                                                         at = job$ended[[.job_end_key(job$owner, job$config)]]$at)) }
+  x <- Filter(function(z) isTRUE(z$owner %in% owners) && job_is_for(z, cfg), job$ended %||% list()); if (!length(x)) return(NULL)
+  x <- unname(x); x[[order(vapply(x, function(z) z$at %||% "", ""), decreasing = TRUE)[1]]]
 }
 # attach the job object to the job the supervisor runs now (after a restart, or the next job of the queue). A job that this
 # session queued and that ended between two polls is attached too, so that its end is shown and its result reaches the screen
@@ -405,7 +429,7 @@ job_status <- function(job, root = NULL) {
   eta <- if (busy) .job_eta(s) else NA_real_
   q <- if (!is.null(root)) job_queue(root) else data.frame(id = character(), action = character(), owner = character(), queued = character(), project = character(), config = character())
   list(state = job$state, busy = busy, action = job$action, owner = job$owner, project = job$project, config = job$config, stage = s$stage %||% "",
-       progress = prog, elapsed_s = elapsed, eta_s = eta, item = if (busy) s$item, note = s$note %||% "", since = if (!is.null(job$since)) format(job$since, "%Y-%m-%d %H:%M") else "",
+       progress = prog, elapsed_s = elapsed, eta_s = eta, message = job$message, job_dir = job$job_dir, item = if (busy) s$item, note = s$note %||% "", since = if (!is.null(job$since)) format(job$since, "%Y-%m-%d %H:%M") else "",
        run_dir = s$run_dir %||% character(), log = job$logs[[job$owner %||% ""]] %||% character(),
        queue = q[, c("id", "action", "owner", "queued", "project", "config")], paused = !is.null(root) && job_queue_paused(root),
        interrupted = if (!is.null(root)) job_interrupted(root) else list())
@@ -428,6 +452,7 @@ job_cancel <- function(job, root = NULL) {
   job$logs[[job$owner]] <- c(job$logs[[job$owner]] %||% character(), "*** cancelled ***")
   .job_mark_aborted(job, "cancelled by user")
   job$state <- "cancelled"; job$exit_status <- NA_integer_
+  .job_note_end(job)
   .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L; job$polls <- (job$polls %||% 0L) + 1L; job$tick <- (job$tick %||% 0L) + 1L
   invisible(TRUE)
 }

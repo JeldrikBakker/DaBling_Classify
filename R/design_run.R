@@ -187,6 +187,10 @@ design_time_index <- function(cfg, root) {
                                   docs = numeric(), fit_s = numeric(), predict_s = numeric(), run = character()))
   x[order(run)]
 }
+# the dev records of the splits the project uses now (their manifest); NULL when there are none yet
+design_dev_available <- function(cfg, root) { f <- file.path(root, cfg$paths$splits %||% "splits"); v <- cfg$setup$splits_version
+  f <- file.path(if (!is.null(v) && !identical(v, "v1")) file.path(f, "versions", v) else f, "manifest.json")
+  n <- if (file.exists(f)) tryCatch(jsonlite::read_json(f)$counts$dev, error = function(e) NULL); if (is.null(n)) NULL else as.numeric(n) }
 # seconds per parsed row as an earlier dev run of this project measured the same row; NA when none did (nothing is estimated)
 design_measured_seconds <- function(cfg, root, rows, n) tryCatch({ k <- design_cost(rows, n, design_time_index(cfg, root), cfg)
   x <- k$seconds[match(seq_along(rows), k$row)]; x[!k$source[match(seq_along(rows), k$row)] %in% "row"] <- NA_real_; x }, error = function(e) rep(NA_real_, length(rows)))

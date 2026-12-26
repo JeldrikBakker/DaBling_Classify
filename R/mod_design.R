@@ -57,13 +57,14 @@ design_ui <- function(id) {
         shiny::uiOutput(ns("parsed")),
         shiny::tags$div(class = "wb-panel", style = "margin-top:14px", id = ns("statusbox"), shiny::uiOutput(ns("cost"))),
         shiny::tags$div(class = "wb-form wb-inline wb-design-meta",
-          shiny::textInput(ns("name"), i18n("design.name"), value = "my_design"),
           shiny::selectInput(ns("objective"), i18n("design.objective"), choices = DESIGN_OBJECTIVES, selected = "top1", selectize = FALSE),
           shiny::numericInput(ns("sample"), i18n("design.sample"), value = 10000, min = 100, step = 1000),
           shiny::numericInput(ns("llm_calls"), i18n("design.llm_calls"), value = 0, min = 0, step = 100),
           shiny::numericInput(ns("llm_tokens"), i18n("design.llm_tokens"), value = 0, min = 0, step = 10000)),
+        shiny::tags$div(class = "wb-form wb-design-name", shiny::textInput(ns("name"), i18n("design.name"), value = "my_design"), shiny::tags$p(class = "small muted", i18n("design.name_hint"))),
         shiny::tags$div(class = "action", shiny::actionButton(ns("run"), i18n("design.run"), class = "primary"),
-          shiny::tags$span(class = "note", shiny::uiOutput(ns("lockbox"), inline = TRUE))))))
+          shiny::tags$span(class = "note", shiny::uiOutput(ns("lockbox"), inline = TRUE))),
+        shiny::uiOutput(ns("job_outcome")))))
 }
 
 design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en", goto = NULL) {
@@ -100,7 +101,10 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
     # only when they did (task 17 part C)
     scr <- ns("parsed")
     index <- wb_watch(function() { c <- cfg(); st$tick; if (is.null(c)) return(NULL); tryCatch(design_time_index(c, root), error = function(e) NULL) }, job = job, screen = scr)
-    n_dev <- shiny::reactive({ n <- suppressWarnings(as.numeric(input$sample)); if (length(n) != 1L || is.na(n) || n <= 0) 10000 else n })
+    n_asked <- shiny::reactive({ n <- suppressWarnings(as.numeric(input$sample)); if (length(n) != 1L || is.na(n) || n <= 0) 10000 else n })
+    # times and counts are stated for the records a run really uses: never more than the project has (task 17 part E, F15)
+    n_have <- wb_watch(function() { c <- cfg(); st$tick; if (is.null(c)) NULL else design_dev_available(c, root) }, job = job, screen = scr)
+    n_dev <- shiny::reactive(min(n_asked(), n_have() %||% Inf, na.rm = TRUE))
     harness <- wb_watch(function() { c <- cfg(); st$tick; p <- parsed(); if (is.null(c) || !p$n) return(NULL)
       res <- vapply(p$rows, function(r) design_resolve_row(r, c), ""); tryCatch(design_harness_times(c, root, res), error = function(e) NULL) }, job = job, screen = scr)
     cost <- shiny::reactive({ p <- parsed(); ix <- index(); if (!p$n || is.null(ix)) return(NULL); design_cost(p$rows, n_dev(), ix, cfg()) })
@@ -111,8 +115,14 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
     run_rows <- wb_watch(function() { if (!is.null(job)) { job$tick; if (busy()) shiny::invalidateLater(1000, session) }; d <- st$run_dir; if (is.null(d)) return(NULL)
       f <- file.path(d, "status.json"); if (!file.exists(f)) return(NULL); tryCatch(jsonlite::read_json(f, simplifyVector = TRUE)$rows, error = function(e) NULL) }, screen = scr)
 
+    # what the running design says about its row: its number, since when, and the measured seconds of an earlier run (or none)
+    running <- wb_watch(function() { if (is.null(job)) return(NULL); job$tick; if (!identical(job$owner, "design") || !busy()) return(NULL)
+      shiny::invalidateLater(1000, session); .status_read(job$status_file)$item }, job = job, screen = scr)
+    output$job_outcome <- wb_job_outcome(job, c("design", "design_search"), root, cfg, L,
+      link = function(rec, l) shiny::tags$a(href = "#", onclick = paste0(.wb_go_js("results"), "; return false;"), i18n("job.see_results", lang = l)))
+
     output$parsed <- shiny::renderUI({
-      p <- parsed(); l <- L(); c <- cfg(); k <- cost(); rr <- run_rows()
+      p <- parsed(); l <- L(); c <- cfg(); k <- cost(); rr <- run_rows(); ru <- running()
       if (!p$n) return(shiny::tags$p(class = "muted", i18n("design.empty", lang = l)))
       ab <- design_ablation(p, policy())
       rows <- lapply(seq_len(p$n), function(i) { r <- p$rows[[i]]
@@ -136,13 +146,15 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
             if (!is.null(hz) && nrow(hz)) i18n("design.measured_harness", .design_fmt_secs(hz$seconds), hz$mode, lang = l) else i18n("design.not_measured", lang = l) },
           if (isTRUE(dc$llm_calls_per_record_max > 0)) i18n("design.llm_row", dc$llm_calls_per_record_max, lang = l))
         state <- if (!is.null(rr) && i <= nrow(rr) && identical(rr$text[i], r$text)) rr$state[i] else NA_character_
+        est <- if (identical(state, "running") && identical(as.integer(ru$n), i) && is.numeric(ru$estimate_s) && ru$estimate_s > 0) ru$estimate_s else NULL
         shiny::tags$div(class = paste("prow", if (!is.na(state)) paste0("st-", state)), style = if (identical(state, "done") || identical(state, "failed")) "--p:100%" else NULL,
+          if (!is.null(est)) shiny::tags$span(class = "fill", style = sprintf("animation-duration:%.1fs;animation-delay:-%.1fs", est, max(0, as.numeric(Sys.time()) - ru$t0))),
           shiny::tags$div(class = "chips", shiny::tags$span(class = "rown", i), chips),
           if (length(info)) shiny::tags$div(class = "small muted", paste(info, collapse = " \u00b7 ")),
           if (!is.null(ki) && !is.na(ki$steps_seconds)) shiny::tags$div(class = "small muted steps-sum", i18n("design.steps_sum", .design_fmt_secs(ki$steps_seconds), .data_fmt(n_dev()), lang = l)),
           if (!isTRUE(r$ok) || length(dc$errors)) shiny::tags$div(class = "small flag", paste(c(r$errors, dc$errors), collapse = "; ")),
           if (length(r$warnings)) shiny::tags$div(class = "small muted", paste(r$warnings, collapse = "; ")),
-          if (!is.na(state)) shiny::tags$div(class = "small muted", i18n(paste0("design.row_", state), lang = l))) })
+          if (!is.na(state)) shiny::tags$div(class = "small muted state", if (is.null(est)) i18n(paste0("design.row_", state), lang = l) else i18n("design.row_running_est", .design_fmt_secs(est), lang = l))) })
       shiny::tagList(rows,
         if (length(ab)) shiny::tags$div(class = "small flag", lapply(ab, function(a) shiny::tags$p(i18n("design.ablation", a$rows[1], a$rows[2], a$differ, lang = l),
           if (length(a$intermediate)) paste0(" ", i18n("design.ablation_add", paste(a$intermediate, collapse = " | "), lang = l))))),
@@ -152,12 +164,12 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
     # ---- the cost box / the status box ----------------------------------------------------------------------------------
     # the job in this box: only a job started here, with its clock; NULL (and so nothing to redraw) for any other job
     js_mine <- wb_watch(function() { if (is.null(job) || is.null(st$run_owner)) return(NULL); job$tick; if (!identical(job$owner, st$run_owner)) return(NULL)
-      js <- job_status(job); if (isTRUE(js$busy)) shiny::invalidateLater(1000, session) else js$elapsed_s <- js$eta_s <- NA_real_; js[c("state", "busy", "stage", "progress", "elapsed_s", "eta_s", "log")] }, screen = scr)
+      js <- job_status(job); if (isTRUE(js$busy)) shiny::invalidateLater(1000, session) else js$elapsed_s <- js$eta_s <- NA_real_; js[c("state", "busy", "stage", "progress", "elapsed_s", "eta_s", "log", "item")] }, screen = scr)
     output$cost <- shiny::renderUI({
       l <- L(); js <- js_mine(); mine <- !is.null(js)
       if (mine && isTRUE(js$busy))
         return(shiny::tags$span(class = "big", .design_fmt_clock(js$elapsed_s),
-          shiny::tags$small(paste(c(js$stage, if (!is.na(js$progress)) sprintf("%.0f%%", 100 * js$progress), if (!is.na(js$eta_s)) i18n("design.eta", .design_fmt_clock(js$eta_s), lang = l)), collapse = " \u00b7 "))))
+          shiny::tags$small(paste(c(js$stage, if (!is.na(js$progress)) sprintf("%.0f%%", 100 * js$progress), if (!is.na(js$eta_s)) i18n("design.eta", .design_fmt_clock(js$eta_s), lang = l) else if (!is.null(js$item)) i18n("design.no_eta", lang = l)), collapse = " \u00b7 "))))
       if (mine && js$state %in% c("finished", "failed", "cancelled")) {
         if (identical(js$state, "finished")) { s <- tryCatch(jsonlite::read_json(file.path(st$run_dir %||% "", "summary.json")), error = function(e) NULL)
           msg <- if (identical(st$run_owner, "design_search")) i18n("design.search_done", lang = l)
@@ -182,7 +194,7 @@ design_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lan
       if (is.null(job)) return(invisible())
       b <- design_load(f); st$run_dir <- NULL
       job_run(job, root, action = i18n("design.job_run", d$name, lang = L()), owner = "design", fn = design_run_job,
-              args = c(list(root = root, design_path = f, sample_n = n_dev(), engine_root = eng()), cfg_args(c)))
+              args = c(list(root = root, design_path = f, sample_n = n_asked(), engine_root = eng()), cfg_args(c)))
       st$run_owner <- "design"
       st$run_dir_base <- design_run_dir(c, root, b) }, wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail))
     # the run folder of the running design (design_run writes status.json there; job_note_run records it)

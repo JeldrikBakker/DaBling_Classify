@@ -64,7 +64,8 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 .wb-flags li small{display:block;color:var(--muted);margin-left:20px}
 .wb-flags .f{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
 .wb-flags .f.red{background:var(--bad)} .wb-flags .f.amber{background:var(--warn)} .wb-flags .f.green{background:var(--ok)} .wb-flags .f.grey{background:var(--line)}
-.wb-screen .primary.action-button{background:var(--accent);color:#fff;border:0}
+.wb-screen .primary.action-button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 16px;cursor:pointer}
+.wb-screen .primary.action-button:disabled{opacity:.5;cursor:default}
 .wb-pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#e6f4ef;color:var(--ok)}
 .wb-form label{display:block;margin:6px 0}
 .wb-form input[type=text],.wb-form input[type=number],.wb-form select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--card)}
@@ -84,10 +85,23 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 #screen_design .arrow{color:var(--muted)} #screen_design .plus{color:var(--muted);font-weight:600}
 #screen_design .cond{font-size:12px;color:var(--muted);margin-left:4px}
 #screen_design .rown{font-size:12px;color:var(--muted);min-width:1.5em}
-.prow{padding:6px 8px;border-radius:6px;margin:6px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 18%,transparent) var(--p,0%),transparent var(--p,0%))}
-.prow.st-running{outline:2px solid color-mix(in srgb,var(--ok) 50%,transparent)} .prow.st-failed{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.wb-fields{display:grid;grid-template-columns:max-content 110px;gap:6px 10px;align-items:center;margin-top:6px}
+.wb-fields .shiny-input-container{display:contents} .wb-fields label{margin:0;white-space:nowrap} .wb-fields input{width:110px;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.wb-locked{border-left:4px solid var(--ok)} .wb-lock{margin-left:6px;font-weight:400}
+.wb-outcome{margin-top:12px;padding:10px 14px;border-radius:8px;border-left:4px solid var(--line);background:#eef2f7;overflow-wrap:anywhere}
+.wb-outcome.finished{border-left-color:var(--ok);background:#e6f4ef} .wb-outcome.failed{border-left-color:var(--bad);background:#fdecea} .wb-outcome.failed b{color:var(--bad)}
+.wb-outcome pre{white-space:pre-wrap;margin:6px 0} .wb-job-why{overflow-wrap:anywhere}
+.wb-job[data-state=failed]{background:#fdecea;border-bottom-color:#f5c2bd} .wb-job[data-state=failed] b{color:var(--bad)} .wb-job[data-state=finished]{background:#e6f4ef;border-bottom-color:#bfe3d6}
+.prow{position:relative;padding:6px 8px;border-radius:6px;margin:6px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 18%,transparent) var(--p,0%),transparent var(--p,0%))}
+.prow>*{position:relative}
+.prow.st-running{outline:2px solid var(--accent);box-shadow:inset 5px 0 0 var(--accent);padding-left:14px} .prow.st-running .state{color:var(--accent);font-weight:600}
+/* the filling of the running row: only with the measured time of an earlier run, and never full before the row is done */
+.prow .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:color-mix(in srgb,var(--ok) 18%,transparent);width:95%;animation:wb-fill linear both}
+@keyframes wb-fill{from{width:0}to{width:95%}} .prow.st-failed{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 #screen_design .big{font-size:26px;font-weight:600} #screen_design .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}
 .wb-design-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
+.wb-design-name{margin-top:14px;padding:10px 14px;border:2px solid var(--accent);border-radius:8px;background:var(--card)}
+.wb-design-name label{font-weight:600} .wb-design-name input{width:100%;max-width:26em;box-sizing:border-box} .wb-design-name p{margin:4px 0 0} .wb-design-name .shiny-input-container{width:auto}
 #screen_design .steps-sum{color:#98a2b3;font-style:italic}
 /* screen 5, Results & report (task 14) */
 #screen_results .big{font-size:26px;font-weight:600;display:block} #screen_results .big small{font-size:13px;color:var(--muted);font-weight:400;display:block}

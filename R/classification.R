@@ -152,6 +152,10 @@ classification_class_table <- function(cfg, skel, counts) {
   d[, title := unname(ti[code])]
   nc <- skel$codes[!is.na(parent), .N, by = parent]
   d[, n_codes := nc$N[match(code, nc$parent)]][is.na(n_codes), n_codes := 0L]
+  # and the titles of a few of the codes below it, those with the most records first (task 17 part E): what such a class is about
+  below <- tr[, .(n = sum(n)), by = .(target = proj_target(cfg, code), code)][, title := unname(ti[code])][!is.na(title) & nzchar(title) & code != target]
+  setorder(below, target, -n, code)
+  d[, examples := Map(function(k, t) if (is.na(t) || !nzchar(t)) utils::head(unique(below[target == k]$title), 3L) else character(), code, title)]
   d[order(-records, code, method = "radix")][]
 }
 

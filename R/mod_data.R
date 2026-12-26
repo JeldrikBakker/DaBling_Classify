@@ -69,7 +69,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     output$page <- shiny::renderUI({
       c <- cfg(); l <- L(); sc <- st$scan
       head <- shiny::tagList(shiny::h1(i18n("title.data", lang = l)), shiny::p(class = "lead", i18n("data.lead", lang = l)),
-                             wb_subtabs_ui("data", "data", l), shiny::uiOutput(ns("projects")))
+                             wb_subtabs_ui("data", "data", l, .setup_mark(c, l)), shiny::uiOutput(ns("projects")))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       fl <- intake_files(c)
       roles_lab <- setNames(vapply(SRC_ROLES, function(r) i18n(paste0("data.role.", r), lang = l), character(1)), SRC_ROLES)
@@ -140,6 +140,7 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     output$cls <- shiny::renderUI({ c <- cfg(); if (is.null(c)) NULL else .data_cls_ui(c, st$scan$cls, ns, L(), isTRUE(st$show_all)) })
     # the health check's result follows its job in an output of its own (task 17 part C)
     health <- wb_watch(function() { c <- cfg(); if (is.null(c)) NULL else health_read(c, root) }, job = job, every = 5000, screen = ns("page"))
+    output$job_outcome <- wb_job_outcome(job, "health", root, cfg, L)
     output$health <- shiny::renderUI({ c <- cfg(); health(); if (is.null(c)) NULL else wb_health_ui(c, root, ns, L()) })
 
     # ---- file rows: role, reference period/version, replace, remove ----
@@ -305,6 +306,12 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
   cn <- tryCatch(classification_label_counts(c, root), error = function(e) data.table::data.table(code = character(), n = numeric(), role = character()))
   list(skel = sk, validation = classification_validate(c, sk, cn), table = classification_class_table(c, sk, cn))
 }
+# a class without a title of its own: how many codes it holds, and the titles of a few of them (task 17 part E, item 13)
+.data_no_title <- function(n, ex, l) {
+  t <- if (identical(as.integer(n), 1L)) i18n("data.cls_codes_under_one", lang = l) else i18n("data.cls_codes_under", n, lang = l)
+  if (!length(ex)) return(t)
+  shiny::tagList(paste(.data_short(ex, 45L), collapse = " \u00b7 "), if (n > length(ex)) " \u00b7 \u2026", " ", shiny::span(class = "small muted", sub("^\u2014 ", "", t)))
+}
 .data_cls_ui <- function(c, cs, ns, l, show_all) {
   src <- proj_classification_source(c)
   opt <- function(v, ...) shiny::tags$label(class = "wb-radio", shiny::tags$input(type = "radio", name = ns("cls_src"), value = v,
@@ -351,8 +358,8 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
     shiny::tags$table(class = "wb-table",
       shiny::tags$tr(shiny::tags$th(i18n("data.th_code", lang = l)), shiny::tags$th(i18n("data.th_title", lang = l)), shiny::tags$th(class = "num", i18n("data.th_records", lang = l))),
       lapply(seq_len(nrow(show)), function(k) shiny::tags$tr(shiny::tags$td(show$code[k]),
-        shiny::tags$td({ t <- show$title[k]; t <- if (is.na(t) || !nzchar(t)) (if (identical(as.integer(show$n_codes[k]), 1L)) i18n("data.cls_codes_under_one", lang = l) else i18n("data.cls_codes_under", show$n_codes[k], lang = l)) else t
-          if (show$code[k] %in% excl) shiny::span(class = "muted", i18n("data.cls_not_a_class_tag", t, lang = l)) else t }),
+        shiny::tags$td({ t <- show$title[k]; t <- if (is.na(t) || !nzchar(t)) .data_no_title(show$n_codes[k], show$examples[[k]], l) else t
+          if (show$code[k] %in% excl) shiny::span(class = "muted", if (is.character(t)) i18n("data.cls_not_a_class_tag", t, lang = l) else shiny::tagList(t, i18n("data.cls_not_a_class_tag", "", lang = l))) else t }),
         shiny::tags$td(class = "num", .data_fmt(show$records[k])))),
       shiny::tags$tr(shiny::tags$td(colspan = 3, class = "muted", i18n("data.cls_count", .data_fmt(nrow(tb)), lvname, lang = l), " \u00b7 ",
         shiny::tags$a(href = "#", onclick = paste0(.data_js(ns("cls_showall"), 0, "1"), "; return false;"), i18n(if (show_all) "data.cls_show_less" else "data.cls_show_all", lang = l)))))
@@ -368,6 +375,8 @@ data_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang 
 # ---- the data-health block (task 10 part D): button + the flag list of the stored result ----------------------------
 .health_fmt <- function(x) if (is.numeric(x)) format(x, big.mark = ",", scientific = FALSE, trim = TRUE) else as.character(x)
 wb_health_flag_ui <- function(f, l) {
+  # an example that occurs once is no example of a duplicate (task 17 part E, item 17)
+  if (identical(f$key, "health.duplicates") && isTRUE(suppressWarnings(as.numeric(f$params[[3]])) <= 1)) f$key <- "health.duplicates_none"
   pr <- lapply(f$params, .health_fmt)               # a text may use only some of the parameters (positional %n$s)
   tx <- function(key) suppressWarnings(do.call(i18n, c(list(key), pr, list(lang = l))))
   shiny::tags$li(shiny::tags$span(class = paste("f", f$level)), tx(f$key), shiny::tags$small(tx(paste0(f$key, "_why"))))
@@ -378,5 +387,6 @@ wb_health_ui <- function(c, root, ns, l, busy = FALSE) {
     shiny::div(class = "action", shiny::tags$button(id = ns("health_run"), class = "btn btn-default action-button primary", disabled = if (busy) NA else NULL,
                                                     i18n("health.run", lang = l)),
                shiny::span(class = "note", if (is.null(h)) i18n("health.note", lang = l) else i18n("health.done", h$created, lang = l))),
+    shiny::uiOutput(ns("job_outcome")),
     if (!is.null(h)) shiny::tags$ul(class = "wb-flags", id = ns("flags"), lapply(h$flags, wb_health_flag_ui, l = l)))
 }

@@ -104,7 +104,7 @@ test_that("the Results screen: the table with CIs, Promote n rows, the confirmat
     expect_match(h, "class=\"wb-promote\" value=\"4\""); expect_false(grepl("class=\"wb-promote\" value=\"3\"", h))   # row 3 is promoted already
     session$setInputs(promote_rows = c(4L, 5L)); expect_match(paste(as.character(output$promote_btn$html), collapse = ""), "Promote 2 rows to the test set")
     session$setInputs(reason = "", promote_go = 1); expect_identical(job$state, "idle")                                    # no reason: nothing runs
-    session$setInputs(reason = "GUI acceptance", promote_go = 2); expect_identical(job$owner, "results")
+    session$setInputs(reason = "GUI acceptance", promote_go = 2); expect_identical(job$owner, "results_promote")
     t0 <- Sys.time(); while (job_busy(job) && difftime(Sys.time(), t0, units = "secs") < 300) { job_poll(job, P$root); Sys.sleep(0.5) }
     job_poll(job, P$root); expect_identical(job$state, "finished", info = paste(utils::tail(job$logs$results, 10), collapse = "\n"))
     tb <- results_table(P$cfg, P$root, RUN$dir, B = 100); expect_identical(tb$split[4:5], c("dev → test", "dev → test"))

@@ -104,8 +104,8 @@ test_that("a job notes its project; screens of another project ignore its end; t
     expect_null(act()$setup$splits_version) })
   expect_identical(.sha(r, c("config.yml", "ship.yml")), h); expect_false(file.exists(file.path(r, "config", "ship.local.yml")))
   shiny::testServer(results_server, args = list(root = r, job = job, active_cfg = act, lang = function() "en"), {
-    session$flushReact(); job$owner <- "results"; job$message <- "secret of mine"; job$state <- "failed"; job$job_dir <- r; job$tick <- 2L; session$flushReact(); expect_no_match(.html(output$job_failed), "secret of mine")
-    act(a); session$flushReact(); expect_match(.html(output$job_failed), "secret of mine") })
+    session$flushReact(); job$owner <- "results"; job$message <- "secret of mine"; job$state <- "failed"; job$job_dir <- r; job$tick <- 2L; session$flushReact(); expect_no_match(.html(output$job_outcome), "secret of mine")
+    act(a); session$flushReact(); expect_match(.html(output$job_outcome), "secret of mine") })
 })
 
 test_that("Settings: each project keeps its own provider and model, also when the provider cannot be reached", {

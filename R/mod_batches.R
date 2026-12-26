@@ -28,11 +28,13 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       head <- shiny::tagList(shiny::h1(i18n("title.label", lang = l)), shiny::p(class = "lead", i18n("batches.lead", lang = l)), wb_subtabs_ui("label", "batches", l))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       shiny::tagList(head, shiny::uiOutput(ns("batches")),
-        shiny::div(class = "action", shiny::actionButton(ns("new"), i18n("batches.new", lang = l), class = "primary")),
+        shiny::div(class = "action", shiny::actionButton(ns("new"), i18n("batches.new", lang = l), class = "primary")), shiny::uiOutput(ns("job_outcome")),
         shiny::uiOutput(ns("form")),
-        shiny::uiOutput(ns("quality")),
+        shiny::uiOutput(ns("quality")), shiny::uiOutput(ns("job_outcome_q")),
         shiny::h2(i18n("batches.iteration", lang = l)), shiny::uiOutput(ns("iteration")))
     })
+    output$job_outcome <- wb_job_outcome(job, "batches", root, cfg, L)
+    output$job_outcome_q <- wb_job_outcome(job, c("batches_llm", "batches_ref"), root, cfg, L)
     output$batches <- shiny::renderUI({ c <- cfg(); l <- L(); b <- blist(); if (is.null(c)) return(NULL)
       shiny::tags$table(class = "wb-table",
         shiny::tags$tr(lapply(c("th_batch", "th_purpose", "th_design", "th_size", "th_coders", "th_agreement", "th_progress"), function(k) shiny::tags$th(i18n(paste0("batches.", k), lang = l)))),
@@ -145,11 +147,11 @@ batches_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$llm_run, { c <- cfg(); e <- st$estimate; if (is.null(e) || !identical(e$cfg_path, c$.path %||% "")) return(); st$estimate <- NULL
       if (is.null(job)) return(tryCatch({ c2 <- llm_confirmed_cfg(c, e$choice); llm_rater_run(c2, root, batch_read(c, root, e$batch_id), e$calls, by = user(), cache_dir = file.path(root, "cache", "llm")); st$tick <- st$tick + 1L }, error = fail))
       tryCatch({ pc <- llm_resolve(llm_confirmed_cfg(c, e$choice)); llm_assert_allowed(c, pc)
-        job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches", fn = llm_rater_job, env = llm_job_env(pc),
+        job_run(job, root, action = i18n("batches.q_llm", lang = L()), owner = "batches_llm", fn = llm_rater_job, env = llm_job_env(pc),
                 args = list(root = root, cfg_path = c$.path, batch_id = e$batch_id, max_calls = e$calls, choice = e$choice, engine_root = .engine_root(root))) },
                wb_job_busy = function(x) { st$estimate <- e; shiny::showNotification(conditionMessage(x), type = "warning") }, error = fail) })
     shiny::observeEvent(input$build_ref, { c <- cfg(); if (is.null(job)) return(tryCatch({ reference_index_build(c, root); st$tick <- st$tick + 1L }, error = fail))
-      tryCatch(job_run(job, root, action = i18n("batches.q_build_ref", lang = L()), owner = "batches", fn = reference_index_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
+      tryCatch(job_run(job, root, action = i18n("batches.q_build_ref", lang = L()), owner = "batches_ref", fn = reference_index_job, args = list(root = root, cfg_path = c$.path, engine_root = .engine_root(root))),
                wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning")) })
 
     output$form <- shiny::renderUI({

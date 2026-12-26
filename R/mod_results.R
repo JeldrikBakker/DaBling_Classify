@@ -43,9 +43,9 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::uiOutput(ns("design_choice")),
           shiny::checkboxInput(ns("show_ids"), i18n("results.show_ids", lang = l), value = isTRUE(shiny::isolate(input$show_ids)))),
         shiny::uiOutput(ns("table")),
-        shiny::div(class = "action", shiny::uiOutput(ns("promote_btn"), inline = TRUE), shiny::tags$span(class = "note", shiny::uiOutput(ns("lockbox_line"), inline = TRUE))),
+        shiny::div(class = "action", shiny::uiOutput(ns("promote_btn"), inline = TRUE), shiny::tags$span(class = "note", shiny::uiOutput(ns("lockbox_line"), inline = TRUE))), shiny::uiOutput(ns("promote_outcome")),
         shiny::div(class = "wb-two", style = "margin-top:22px",
-          shiny::div(class = "wb-panel", shiny::h2(style = "margin-top:0", i18n("results.h_routing", lang = l)), shiny::uiOutput(ns("routing"))),
+          shiny::div(class = "wb-panel", shiny::h2(style = "margin-top:0", i18n("results.h_routing", lang = l)), shiny::uiOutput(ns("routing")), shiny::uiOutput(ns("audit_outcome"))),
           shiny::div(class = "wb-panel", shiny::h2(style = "margin-top:0", i18n("results.h_aggregate", lang = l)), shiny::uiOutput(ns("aggregate")))),
         shiny::h2(i18n("results.h_curves", lang = l)), shiny::uiOutput(ns("curves")),
         shiny::h2(i18n("results.h_detail", lang = l)), shiny::uiOutput(ns("detail")),
@@ -56,7 +56,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
           shiny::checkboxGroupInput(ns("rep_formats"), NULL, inline = TRUE, choices = stats::setNames(c("html", "pdf", "docx"), c(i18n("results.fmt_html", lang = l), i18n("results.fmt_pdf", lang = l), i18n("results.fmt_docx", lang = l))), selected = keep("rep_formats", c("html", "pdf", "docx"), group = TRUE)),
           shiny::actionButton(ns("rep_go"), i18n("results.make_report", lang = l), class = "primary"),
           shiny::actionButton(ns("exp_openml"), i18n("results.export_openml", lang = l)), shiny::actionButton(ns("exp_bundle"), i18n("results.export_bundle", lang = l))),
-        shiny::uiOutput(ns("job_failed")),
+        shiny::uiOutput(ns("job_outcome")),
         shiny::uiOutput(ns("prod_export")), shiny::uiOutput(ns("pop_score")),
         shiny::div(class = "wb-panel", style = "margin-top:12px", shiny::tags$b(i18n("results.report_contains_h", lang = l)), shiny::p(class = "small", style = "margin:6px 0 0", i18n("results.report_contains", lang = l))),
         shiny::uiOutput(ns("outputs")),
@@ -115,7 +115,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (!nzchar(trimws(input$reason %||% ""))) stop(i18n("results.reason_required", lang = l), call. = FALSE)
       if (is.na(s$file)) stop(i18n("results.no_design_file", lang = l), call. = FALSE)
       shiny::removeModal(); if (is.null(job)) return(invisible())
-      job_run(job, root, action = i18n("results.job_promote", length(rows), s$design_key, lang = l), owner = "results", fn = results_promote_job,
+      job_run(job, root, action = i18n("results.job_promote", length(rows), s$design_key, lang = l), owner = "results_promote", fn = results_promote_job,
               args = c(list(root = root, design_path = s$file, rows = rows, reason = trimws(input$reason), engine_root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)),
                        if (!is.null(c$.path)) list(cfg_path = c$.path) else list(cfg = c)))
       st$owner <- "results" }, wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail))
@@ -172,7 +172,9 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       graphics::par(mar = c(4, 4, 1, 1)); graphics::plot(cv[[xc]], cv[[yc]], type = "s", lwd = 2, col = "#1d4ed8", xlab = xc, ylab = yc) }, width = 480, height = 200)
 
     # ---- paired comparison ---------------------------------------------------------------------------------------------------
-    output$paired <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || nrow(t) < 2L) return(shiny::p(class = "muted", i18n("results.paired_need_two", lang = l)))
+    # its choices follow the rows only: a job that ends fills in intervals in the table, and the computed difference stays (part E)
+    pair_rows <- wb_watch(function() { t <- tab(); if (is.null(t)) NULL else data.frame(row = t$row, text = t$text) }, screen = scr)
+    output$paired <- shiny::renderUI({ t <- pair_rows(); l <- L(); if (is.null(t) || nrow(t) < 2L) return(shiny::p(class = "muted", i18n("results.paired_need_two", lang = l)))
       ch <- stats::setNames(t$row, sprintf(.RES_FMT_ROW, t$row, t$text))
       shiny::tagList(shiny::div(class = "action wb-inline", style = "margin:0",
         shiny::selectInput(ns("pa"), i18n("results.pair_a", lang = l), ch, selected = shiny::isolate(input$pa) %||% t$row[1], selectize = FALSE), shiny::selectInput(ns("pb"), i18n("results.pair_b", lang = l), ch, selected = shiny::isolate(input$pb) %||% t$row[2], selectize = FALSE),
@@ -188,7 +190,8 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       if (is.null(ea) || is.null(eb)) return(shiny::p(class = "muted", i18n("results.paired_missing", lang = l)))
       x <- tryCatch(results_paired(ea, eb, pm, sm$valid), error = function(e) e)
       if (inherits(x, "error")) return(shiny::p(class = "flag", conditionMessage(x)))
-      shiny::p(shiny::tags$b(sprintf(.RES_FMT_DIFF, x$estimate)), sprintf(.RES_FMT_DIFF_CI, x$ci_lo, x$ci_hi), " · ", i18n("results.paired_line", sprintf("%.0f%%", 100 * x$share_same_sign), x$B, nrow(ea), lang = l)) })
+      shiny::p(shiny::tags$b(sprintf(.RES_FMT_DIFF, x$estimate)), sprintf(.RES_FMT_DIFF_CI, x$ci_lo, x$ci_hi), " · ", i18n("results.paired_line", sprintf("%.0f%%", 100 * x$share_same_sign), x$B, nrow(ea), lang = l),
+        shiny::tags$br(), shiny::tags$span(class = "small muted", i18n("results.paired_read", lang = l))) })
 
     # ---- experiment log --------------------------------------------------------------------------------------------------------
     runs_log <- wb_watch(function() { c <- cfg(); st$tick; if (is.null(c)) NULL else tryCatch(results_log(c, root), error = function(e) NULL) }, job = job, screen = scr)
@@ -217,7 +220,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
         if (d$has_th) shiny::checkboxInput(ns("rt_per_class"), i18n("results.rt_per_class", lang = l), value = isTRUE(shiny::isolate(input$rt_per_class))),
         shiny::div(class = "wb-two", style = "gap:10px;margin-top:6px",
           shiny::tags$span(class = "big", .results_pct(x$coverage), shiny::tags$small(i18n("results.rt_auto", lang = l))),
-          shiny::tags$span(class = "big", sprintf(.RES_FMT_PCT1, 100 * x$expected_error), shiny::tags$small(i18n("results.rt_err", sprintf(.RES_FMT_PCT1, 100 * x$measured_error), lang = l))),
+          shiny::tags$span(class = "big", sprintf(.RES_FMT_PCT1, 100 * x$expected_error), shiny::tags$small(i18n("results.rt_err", sprintf(.RES_FMT_PCT1, 100 * x$measured_error), .data_fmt(x$auto_n), lang = l))),
           shiny::tags$span(class = "big", format(round(x$manual_records), big.mark = ","), shiny::tags$small(i18n(if (d$test) "results.rt_manual_test" else "results.rt_manual_dev", lang = l)))),
         shiny::p(class = "small muted", i18n(if (d$test) "results.rt_source_test" else "results.rt_source_dev", format(round(x$population), big.mark = ","), lang = l)),
         if (d$test) shiny::div(class = "action wb-inline", shiny::numericInput(ns("rt_size"), i18n("results.rt_size", lang = l), value = keep("rt_size", 1200, d$r$promoted_run), min = 10, step = 100),
@@ -226,7 +229,7 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     shiny::observeEvent(input$rt_audit, tryCatch({ d <- routing_data(); c <- cfg(); l <- L(); if (is.null(d) || !d$test) return(invisible())
       if (is.null(job)) return(invisible())
       spec <- list(purpose = "audit", frame = "subsample", source = d$r$promoted_run, threshold = as.numeric(input$rt_t), size = as.integer(input$rt_size %||% 1200), min_per_class = 5L, seed = 1L)
-      job_run(job, root, action = i18n("results.job_audit", as.integer(input$rt_size %||% 1200), format(input$rt_t), lang = l), owner = "results", fn = results_audit_job,
+      job_run(job, root, action = i18n("results.job_audit", as.integer(input$rt_size %||% 1200), format(input$rt_t), lang = l), owner = "results_audit", fn = results_audit_job,
               args = c(list(root = root, spec = spec, engine_root = get0("ENGINE_ROOT", envir = globalenv(), ifnotfound = root)), if (!is.null(c$.path)) list(cfg_path = c$.path) else list(cfg = c))) },
       wb_job_busy = function(e) shiny::showNotification(conditionMessage(e), type = "warning"), error = fail))
 
@@ -257,13 +260,13 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
     output$curves <- shiny::renderUI({ t <- tab(); l <- L(); if (is.null(t) || !nrow(t)) return(NULL); ok <- t[failed == FALSE]
       shiny::tagList(shiny::checkboxGroupInput(ns("cv_rows"), NULL, inline = TRUE, choices = stats::setNames(ok$row, sprintf(.RES_FMT_ROW, ok$row, ok$text)),
                                                selected = shiny::isolate(input$cv_rows) %||% utils::head(ok$row, 5L)),
-        shiny::div(class = "wb-two", shiny::plotOutput(ns("plot_topk"), height = "260px"), shiny::plotOutput(ns("plot_covacc"), height = "260px")),
+        shiny::div(class = "wb-two", shiny::plotOutput(ns("plot_topk"), height = "320px"), shiny::plotOutput(ns("plot_covacc"), height = "320px")),
         shiny::p(class = "small muted", i18n("results.cv_note", lang = l))) })
     curve_evs <- shiny::reactive({ t <- tab(); s <- sel(); rr <- as.integer(input$cv_rows %||% integer()); if (is.null(t) || !length(rr)) return(list())
       x <- lapply(rr, function(i) results_row_eval(s$latest_run, i)); names(x) <- sprintf(.RES_FMT_ROW, rr, t$text[match(rr, t$row)]); Filter(Negate(is.null), x) })
-    output$plot_topk <- shiny::renderPlot(results_plot_topk(curve_evs(), lang = L()), width = 520, height = 260)
+    output$plot_topk <- shiny::renderPlot(results_plot_topk(curve_evs(), lang = L()), width = 520, height = 320)
     output$plot_covacc <- shiny::renderPlot({ d <- routing_data(); mk <- if (!is.null(d$x) && !d$test && as.integer(input$rt_row %||% -1) %in% as.integer(input$cv_rows %||% integer())) d$x else NULL
-      results_plot_coverage(curve_evs(), lang = L(), marker = mk) }, width = 520, height = 260)
+      results_plot_coverage(curve_evs(), lang = L(), marker = mk) }, width = 520, height = 320)
 
     # ---- part C: the report, the exports (one background job each) and the multi-project block --------------------------------
     run_job <- function(action, fn, args) tryCatch({ c <- cfg(); if (is.null(job)) return(invisible())
@@ -274,17 +277,15 @@ results_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, la
       run_job(i18n("results.job_report", s$design_key, lang = L()), report_job, list(run_dir = s$latest_run, formats = f)) })
     shiny::observeEvent(input$exp_openml, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_openml", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "openml")) })
     shiny::observeEvent(input$exp_bundle, { s <- sel(); if (is.null(s)) return(); run_job(i18n("results.job_bundle", s$design_key, lang = L()), export_job, list(run_dir = s$latest_run, what = "bundle")) })
-    # why this screen's last job failed (for a report: Quarto's own message), and where its whole log is (task 17 part B)
-    output$job_failed <- shiny::renderUI({ if (is.null(job) || !identical(job$state, "failed") || !identical(job$owner, "results") || !job_is_for(job, cfg())) return(NULL)
-      shiny::div(class = "wb-panel", role = "alert", style = "margin-top:12px", shiny::tags$b(class = "flag", i18n("job.failed", job$action, lang = L())),
-        shiny::tags$pre(class = "small", style = "white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0", job$message),
-        shiny::p(class = "small muted", style = "margin:0", i18n("job.log_at", proj_rel(root, file.path(job$job_dir, "log.txt")), lang = L()))) })
+    # how the last job of each button ended: the reason and the log, or the files (task 17 parts B and E)
+    output$job_outcome <- wb_job_outcome(job, "results", root, cfg, L, link = wb_job_files(root))
+    output$promote_outcome <- wb_job_outcome(job, "results_promote", root, cfg, L); output$audit_outcome <- wb_job_outcome(job, "results_audit", root, cfg, L)
     made <- wb_watch(function() { s <- sel(); if (is.null(s)) return(NULL); c <- cfg()
       base <- sprintf("%s_%s_%s", c$project$name %||% "project", s$design_key, basename(s$latest_run))
       rep <- Sys.glob(file.path(root, "reports", "out", paste0(base, ".*"))); ex <- Sys.glob(file.path(root, "reports", "out", "openml", paste0(base, "_row*.json")))
       bd <- file.path(root, "reports", "out", "bundles", base); if (!length(rep) && !length(ex) && !dir.exists(bd)) return(NULL)
       c(rep, ex, if (dir.exists(bd)) bd) }, job = job, every = 5000, screen = scr)
-    output$outputs <- shiny::renderUI({ f <- made(); if (length(f)) shiny::tags$ul(class = "small", lapply(f, function(x) shiny::tags$li(proj_rel(root, x)))) })
+    output$outputs <- shiny::renderUI({ f <- made(); if (length(f)) shiny::tags$ul(class = "small", lapply(f, function(x) shiny::tags$li(wb_out_link(root, x)))) })
     multi <- shiny::reactive({ s <- sel(); c <- cfg(); if (is.null(s) || is.null(c)) return(NULL)
       cf <- file.path(root, "config", project_files(root))
       cfgs <- Filter(Negate(is.null), lapply(cf, function(p) tryCatch(suppressWarnings(load_config(path = p, root = root)), error = function(e) NULL)))

@@ -109,6 +109,34 @@ wb_status_card_ui <- function(ps, lang = NULL) {
 wb_job_clock_ui <- function(js, lang = NULL) shiny::tagList(
   shiny::tags$span(i18n("job.elapsed", wb_format_duration(js$elapsed_s), lang = lang)),
   shiny::tags$span(if (is.na(js$eta_s)) i18n("job.eta_unknown", lang = lang) else i18n("job.eta", wb_format_duration(js$eta_s), lang = lang)))
+# ---- how the last job of a button ended (task 17 part E, item 11): next to that button, until the button is used again ----
+# rec: job_outcome(); link: tags with the output (NULL when there is none)
+wb_job_outcome_ui <- function(rec, root, lang = NULL, link = NULL) {
+  if (is.null(rec)) return(NULL)
+  bad <- identical(rec$state, "failed"); at <- if (nzchar(rec$at %||% "")) substr(rec$at, 1, 16) else ""
+  shiny::tags$div(class = paste("wb-outcome", rec$state), role = if (bad) "alert" else "status",
+    shiny::tags$b(trimws(sub(" +: ", ": ", i18n(paste0("job.", rec$state, "_at"), at, rec$action, lang = lang)))),
+    if (identical(rec$state, "finished") && !is.null(link)) shiny::tags$div(link),
+    if (bad) shiny::tags$pre(class = "small", if (nzchar(trimws(rec$message %||% ""))) rec$message else i18n("job.no_reason", lang = lang)),
+    if (bad && length(rec$job_dir)) shiny::tags$div(class = "small muted", i18n("job.log_at", proj_rel(root, file.path(rec$job_dir, "log.txt")), lang = lang)))
+}
+# the output of a module that shows it; it is drawn again only when it differs
+wb_job_outcome <- function(job, owners, root, cfg, lang, link = function(rec, l) NULL) {
+  if (is.null(job)) return(shiny::renderUI(NULL))
+  rec <- wb_watch(function() job_outcome(job, owners, cfg()), job = job)
+  shiny::renderUI({ r <- rec(); if (is.null(r)) NULL else wb_job_outcome_ui(r, root, lang(), if (identical(r$state, "finished")) tryCatch(link(r, lang()), error = function(e) NULL)) })
+}
+# files the job returned: a link for a file under reports/out (the only folder that is served), the path for anything else
+wb_out_link <- function(root, f) {
+  n <- function(x) normalizePath(x, winslash = "/", mustWork = FALSE); base <- file.path(n(root), "reports", "out"); f <- n(f)
+  if (!file.exists(f)) return(NULL)
+  if (dir.exists(f) || !startsWith(f, paste0(base, "/"))) return(shiny::tags$span(class = "wb-path", proj_rel(n(root), f)))
+  shiny::addResourcePath("wb_out", base); rel <- substring(f, nchar(base) + 2L)
+  shiny::tags$a(href = paste0("wb_out/", paste(vapply(strsplit(rel, "/", fixed = TRUE)[[1]], utils::URLencode, "", reserved = TRUE), collapse = "/")), target = "_blank", rel = "noopener", basename(f))
+}
+wb_job_files <- function(root) function(rec, l) { r <- readRDS(file.path(rec$job_dir, "result.rds")); f <- if (is.character(r)) r[file.exists(r)] else character()
+  if (!length(f)) return(NULL); if (length(f) > 6L) f <- unique(dirname(f))
+  shiny::tagList(i18n("job.output", lang = l), lapply(f, function(x) shiny::tagList(" ", wb_out_link(root, x)))) }
 # config: the file of the open project; a job of another project says whose it is (task 17 part F)
 wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang), config = NULL) {
   if (is.null(js)) return(NULL)
@@ -138,7 +166,8 @@ wb_job_bar_ui <- function(js, lang = NULL, clock = wb_job_clock_ui(js, lang), co
     msg <- switch(js$state, finished = i18n("job.finished", js$action, lang = lang), failed = i18n("job.failed", js$action, lang = lang),
                   cancelled = i18n("job.cancelled", js$action, lang = lang), NULL)
     if (is.null(msg) && !has_extra) return(NULL)
-    return(shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = js$state, msg, extra))
+    why <- if (identical(js$state, "failed") && nzchar(trimws(js$message %||% ""))) shiny::tags$span(class = "wb-job-why", strsplit(trimws(js$message), "\n", fixed = TRUE)[[1]][1])
+    return(shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = js$state, shiny::tags$b(msg), why, extra))
   }
   bar <- if (!is.na(js$progress)) shiny::tags$div(class = "bar", shiny::tags$span(style = sprintf("width:%d%%", round(100 * js$progress))))
   shiny::tags$div(class = "wb-job", id = "jobbar", `data-state` = "running",
@@ -164,12 +193,13 @@ wb_nav_bar_ui <- function(screen, sub = "", lang = NULL, note = "", next_js = NU
       i18n("nav.next_to", wb_nav_title(nx, lang), lang = lang)) else shiny::tags$span())
 }
 
-wb_subtabs_ui <- function(screen, sub, lang = NULL) {
+# marks: a named list, sub-tab -> what is shown next to its label (the locked state of Setup)
+wb_subtabs_ui <- function(screen, sub, lang = NULL, marks = list()) {
   subs <- WB_SUBS[[screen]]
   if (is.null(subs)) return(NULL)
   shiny::tags$div(class = "wb-subtabs", lapply(subs, function(s)
     shiny::tags$a(class = if (identical(s, sub)) "on", `data-sub` = s, onclick = .wb_go_js(screen, s),
-                  i18n(paste0("sub.", screen, ".", s), lang = lang))))
+                  i18n(paste0("sub.", screen, ".", s), lang = lang), marks[[s]])))
 }
 
 # a screen of the five-step flow: title, sub-tabs and a placeholder body until its task builds it

@@ -84,7 +84,7 @@ kable(x, caption = sprintf("Weighted; %s dev records; policy %s; 95 %% bootstrap
 
 ## Curves
 
-```{r curves, fig.width = 11, fig.height = 4.2}
+```{r curves, fig.width = 11, fig.height = 4.8}
 evs <- lapply(tab[failed == FALSE]$row, function(i) results_row_eval(run_dir, i)); names(evs) <- sprintf("%d. %s", tab[failed == FALSE]$row, tab[failed == FALSE]$text); evs <- Filter(Negate(is.null), evs)
 op <- par(mfrow = c(1, 2)); results_plot_topk(evs, lang = "en"); results_plot_coverage(evs, lang = "en"); par(op)
 ```

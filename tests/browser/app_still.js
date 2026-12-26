@@ -96,8 +96,8 @@ const bar = (p, st, ms = 120000) => p.waitForFunction((s) => { const b = documen
     const R = P.results, tpl = path.join(root, 'reports', 'design_report.qmd'), good = fs.readFileSync(tpl);
     fs.writeFileSync(hold, 'hold'); fs.writeFileSync(tpl, '---\ntitle: x\n---\n\n```{r}\nstop("no such figure in the test")\n```\n');
     await R.click('#results-rep_go'); await all((n, p) => bar(p, 'running')); await new Promise((r) => setTimeout(r, 3000)); await check('running');
-    fs.unlinkSync(hold); await all((n, p) => bar(p, 'failed', 180000)); await R.waitForSelector('#results-job_failed [role=alert]', { timeout: 20000 }); await quiet(R, 2500); await check('failed');
-    await R.evaluate(() => { window.__log = []; window.__e = document.querySelector('#results-job_failed pre'); });
+    fs.unlinkSync(hold); await all((n, p) => bar(p, 'failed', 180000)); await R.waitForSelector('#results-job_outcome [role=alert]', { timeout: 20000 }); await quiet(R, 2500); await check('failed');
+    await R.evaluate(() => { window.__log = []; window.__e = document.querySelector('#results-job_outcome pre'); });
     await new Promise((r) => setTimeout(r, 11000));
     const e = await R.evaluate(() => ({ same: window.__e.isConnected, text: window.__e.innerText, log: [...new Set(window.__log)].join(', ') }));
     say(e.same && /no such figure in the test/.test(e.text) && e.log === '', 'failed message stays', `${e.text} | drawn in 11 s: ${e.log || 'nothing'}`);
@@ -107,7 +107,7 @@ const bar = (p, st, ms = 120000) => p.waitForFunction((s) => { const b = documen
     const seen = await P.classes.waitForFunction(() => window.__log.includes('classes-class_panel'), null, { timeout: 30000 }).then(() => true, () => false); await quiet(P.classes, 2500);
     const lk = await kept(P.classes, 'classes'); say(seen && !lk.length, 'data change classes input', `drawn again: ${seen}; ${lk.join('; ') || 'kept'}`);
     fs.writeFileSync(tpl, good); await R.click('#results-rep_go'); await bar(R, 'running');
-    await R.waitForFunction(() => !document.querySelector('#results-job_failed [role=alert]'), null, { timeout: 20000 });
+    await R.waitForFunction(() => !document.querySelector('#results-job_outcome [role=alert]'), null, { timeout: 20000 });
     await R.waitForFunction(() => { const b = document.querySelector('#jobbar'); return b && b.dataset.state !== 'running'; }, null, { timeout: 240000 });
     const s = await R.locator('#jobbar').innerText(), st = await R.locator('#jobbar').getAttribute('data-state'); say(st === 'finished', 'report made', s);
     await all((n, p) => bar(p, 'finished')); await quiet(R, 2500); await check('finished');

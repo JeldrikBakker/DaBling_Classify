@@ -253,7 +253,7 @@ results_routing <- function(ev, t, thresholds = NULL) {
   d <- ev[!is.na(p)]; if (!nrow(d)) return(NULL); W <- sum(d$weight)
   th <- if (!is.null(thresholds) && nrow(thresholds)) { x <- thresholds$threshold[match(d$pred1, thresholds$class)]; x[is.na(x)] <- t; x } else rep(t, nrow(d))
   a <- !is.na(d$pred1) & d$p >= th; wa <- sum(d$weight[a])
-  list(threshold = t, per_class = !is.null(thresholds), coverage = wa / W, auto_records = wa, manual_records = W - wa, population = W,
+  list(threshold = t, per_class = !is.null(thresholds), coverage = wa / W, auto_records = wa, auto_n = sum(a), manual_records = W - wa, population = W,
        expected_error = if (wa > 0) 1 - sum(d$weight[a] * d$p[a]) / wa else NA_real_, measured_error = if (wa > 0) 1 - sum(d$weight[a] * d$hit1[a]) / wa else NA_real_)
 }
 # a dev row's per-class thresholds (fitted on all of dev by design_routing; NULL when the row has none)
@@ -266,23 +266,38 @@ results_row_thresholds <- function(run_dir, row) {
 
 # ---- the two curves (bouwplan §7: every headline figure that summarises a curve is also shown as a curve) -----------------
 # curves: a named list (row label -> evaluation table); the GUI draws them interactively, the report statically
+# the legend stands below the axis title, never over the lines (task 17 part E): as many columns as fit, a long row text is cut
+.legend_plan <- function(labels, cex = 0.8) {
+  if (!length(labels)) return(list(lines = 0, labels = labels, ncol = 1L, cex = cex))
+  w <- graphics::par("fin")[1]; ch <- 0.6 * graphics::par("cin")[1] * cex; k <- max(12L, as.integer((w - 0.6) / ch))
+  labels <- ifelse(nchar(labels) > k, paste0(substr(labels, 1L, k - 1L), "\u2026"), labels)
+  nc <- min(length(labels), max(1L, as.integer((w - 0.1) / (max(nchar(labels)) * ch + 0.5))))
+  list(lines = ceiling(length(labels) / nc) * cex * 1.15 + 0.6, labels = labels, ncol = nc, cex = cex)
+}
+# returns where it stands, as shares of the figure (from below): its top and bottom, and the bottom of the plot area
+.legend_below <- function(p, cols) {
+  mai <- graphics::par("mai")[1]; fin <- graphics::par("fin")[2]; top <- (mai - 3.9 * graphics::par("csi")) / fin
+  r <- graphics::legend(graphics::grconvertX(0.02, "nfc"), graphics::grconvertY(top, "nfc"), legend = p$labels, col = cols[seq_along(p$labels)], lwd = 2, bty = "n", cex = p$cex,
+                        ncol = p$ncol, xpd = NA, xjust = 0, yjust = 1, seg.len = 1.4, x.intersp = 0.6, y.intersp = 1)$rect
+  list(top = top, bottom = graphics::grconvertY(r$top - r$h, "user", "nfc"), right = graphics::grconvertX(r$left + r$w, "user", "nfc"), plot_bottom = mai / fin)
+}
 results_plot_topk <- function(curves, lang = NULL, kmax = 10L) {
   cv <- lapply(curves, results_topk_curve, kmax = kmax); cv <- cv[vapply(cv, nrow, 0L) > 0L]
-  graphics::par(mar = c(4, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
+  lg <- .legend_plan(names(cv)); graphics::par(mar = c(4 + lg$lines, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
   graphics::plot(NA, xlim = c(1, kmax), ylim = c(0, 1), xlab = i18n("results.ax_k", lang = lang), ylab = i18n("results.ax_topk", lang = lang), xaxt = "n")
   graphics::axis(1, at = seq_len(kmax)); graphics::grid(col = "grey90")
   for (i in seq_along(cv)) graphics::lines(cv[[i]]$k, cv[[i]]$accuracy, type = "b", pch = 19, cex = 0.6, lwd = 2, col = cols[i])
-  if (length(cv)) graphics::legend("bottomright", legend = names(cv), col = cols[seq_along(cv)], lwd = 2, bty = "n", cex = 0.8)
+  if (length(cv)) attr(cv, "legend") <- .legend_below(lg, cols)
   invisible(cv)
 }
 results_plot_coverage <- function(curves, lang = NULL, marker = NULL) {
   cv <- lapply(curves, function(ev) { d <- ev[!is.na(p)]; if (!nrow(d)) NULL else coverage_curve(d$p, d$hit1, d$weight)$curve }); cv <- Filter(Negate(is.null), cv)
-  graphics::par(mar = c(4, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
+  lg <- .legend_plan(names(cv)); graphics::par(mar = c(4 + lg$lines, 4, 1, 1)); cols <- grDevices::hcl.colors(max(3L, length(cv)), "Dark 3")
   graphics::plot(NA, xlim = c(0, 1), ylim = c(0.3, 1), xlab = i18n("results.ax_coverage", lang = lang), ylab = i18n("results.ax_accuracy", lang = lang))
   graphics::grid(col = "grey90"); graphics::abline(h = c(0.95, 0.90), lty = c(2, 3), col = "grey40")
   for (i in seq_along(cv)) graphics::lines(cv[[i]]$coverage, cv[[i]]$accuracy, lwd = 2, col = cols[i])
   if (!is.null(marker) && !is.na(marker$coverage)) graphics::points(marker$coverage, 1 - marker$measured_error, pch = 21, bg = "white", cex = 1.6, lwd = 2)
-  if (length(cv)) graphics::legend("bottomleft", legend = names(cv), col = cols[seq_along(cv)], lwd = 2, bty = "n", cex = 0.8)
+  if (length(cv)) attr(cv, "legend") <- .legend_below(lg, cols)
   invisible(cv)
 }
 

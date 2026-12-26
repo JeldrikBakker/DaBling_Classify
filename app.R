@@ -44,7 +44,7 @@ server <- function(input, output, session) {
   # ---- start-up (task 16): a job that still runs (detached from any earlier app process) is re-attached at once; jobs
   # that wait in the queue without a running supervisor wait for Start; interrupted jobs are shown, never resumed by
   # themselves (Resume / Discard in the status bar)
-  shiny::isolate({ job_queue_init(root); job_attach(job, root) })
+  shiny::isolate({ job_queue_init(root); job_ended_init(job, root); job_attach(job, root) })
   shiny::observeEvent(input$wb_queue_start, job_queue_start(root))
   shiny::observeEvent(input$wb_queue_remove, job_queue_remove(root, input$wb_queue_remove))
   shiny::observeEvent(input$wb_job_resume, tryCatch(job_resume(job, root, input$wb_job_resume),

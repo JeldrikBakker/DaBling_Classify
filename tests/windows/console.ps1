@@ -32,6 +32,7 @@ foreach ($how in "ends normally", "Ctrl+C", "window closed") {
   Start-Sleep 3; Say "cmd window gone: $($p.HasExited)"
   $id = [regex]::Match(($starter -join " "), "starter (\d+) supervisor (\d+) child (\d+)").Groups
   foreach ($k in 1, 2, 3) { $q = Get-Process -Id $id[$k].Value -ErrorAction SilentlyContinue; Say "  $(('', 'starter', 'supervisor', 'child')[$k]) $($id[$k].Value) alive: $($null -ne $q)" }
-  Rscript tests/windows/probe.R look $r 2>&1 | Add-Content $out
+  Start-Process -FilePath $env:ComSpec -ArgumentList "/c", "Rscript tests\windows\probe.R look $($r -replace '\\','/') > $r\look.log 2>&1" -Wait -WindowStyle Hidden
+  Get-Content "$r\look.log" | Add-Content $out
   if (-not $p.HasExited) { taskkill /T /F /PID $p.Id 2>&1 | Out-Null }
 }

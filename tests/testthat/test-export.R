@@ -109,9 +109,9 @@ test_that("one failing format does not discard the others: they are delivered, t
 test_that("the screen shows why its job failed, and where the whole log is", {
   ac <- shiny::reactiveVal(P$cfg); job <- do.call(shiny::reactiveValues, as.list(job_new()))
   shiny::testServer(results_server, args = list(root = P$root, job = job, active_cfg = ac, lang = function() "en"), {
-    session$setInputs(design = "exp_v1"); session$flushReact(); expect_null(output$job_failed)
+    session$setInputs(design = "exp_v1"); session$flushReact(); expect_null(output$job_outcome)
     job_run(job, P$root, action = "Report: exp_v1", owner = "results", fn = function() stop("REPORT: html failed\nhtml: ERROR: Refusing to remove directory", call. = FALSE))
     t0 <- Sys.time(); while (job_busy(job) && difftime(Sys.time(), t0, units = "secs") < 60) { job_poll(job, P$root); Sys.sleep(0.2) }; job_poll(job, P$root); session$flushReact()
-    expect_identical(job$state, "failed"); h <- paste(as.character(output$job_failed$html), collapse = "")
-    expect_match(h, "Failed: Report: exp_v1"); expect_match(h, "ERROR: Refusing to remove directory"); expect_match(h, "runs/jobs/[^/]+/log\\.txt") })
+    expect_identical(job$state, "failed"); h <- paste(as.character(output$job_outcome$html), collapse = "")
+    expect_match(h, "Failed [0-9: -]+: Report: exp_v1"); expect_match(h, "ERROR: Refusing to remove directory"); expect_match(h, "runs/jobs/[^/]+/log\\.txt") })
 })

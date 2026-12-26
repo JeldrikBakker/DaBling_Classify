@@ -20,6 +20,8 @@ setup_fix_rows <- function(cfg, h) {
   rows
 }
 
+# the locked state next to the tab's own label, on both tabs of the screen (Next locks Setup and leaves it, F11)
+.setup_mark <- function(c, l) list(setup = if (isTRUE(c$setup$locked)) shiny::span(class = "wb-pill wb-lock", i18n("setup.locked_mark", lang = l)))
 setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang = function() "en",
                          next_trigger = function() NULL, goto = function(screen) invisible()) {
   shiny::moduleServer(id, function(input, output, session) {
@@ -51,9 +53,9 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         lapply(rows, function(r) { pr <- lapply(r$params, .health_fmt)
           tx <- function(k) suppressWarnings(do.call(i18n, c(list(k), pr, list(lang = l))))
           extra <- switch(r$fix,
-            eval_sample = shiny::div(class = "wb-inline",
-              shiny::numericInput(ns("es_min"), i18n("setup.min_per_class", lang = l), es$min_per_class %||% 200L, min = 1, width = "90px"),
-              shiny::numericInput(ns("es_target"), i18n("setup.sample_size", lang = l), es$target, min = 100, width = "110px")),
+            eval_sample = shiny::div(class = "wb-fields",
+              shiny::numericInput(ns("es_min"), i18n("setup.min_per_class", lang = l), es$min_per_class %||% 200L, min = 1),
+              shiny::numericInput(ns("es_target"), i18n("setup.sample_size", lang = l), es$target, min = 100)),
             temporal = shiny::textInput(ns("cutoff"), i18n("setup.cutoff", lang = l), value = keep("cutoff", "", c$.path), placeholder = i18n("setup.cutoff_ph", lang = l), width = "160px"),
             NULL)
           shiny::tags$tr(shiny::tags$td(i18n(paste0("setup.finding_", r$fix), lang = l)), shiny::tags$td(tx(paste0("setup.proposal_", r$fix)), extra),
@@ -63,6 +65,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
                 onchange = sprintf("Shiny.setInputValue('%s', {i: '%s', v: this.checked, n: Math.random()}, {priority: 'event'})", ns("fix"), r$fix)),
                 " ", i18n("setup.apply", lang = l)))) }))
     })
+    output$job_outcome <- wb_job_outcome(job, "setup", root, cfg, L)
     output$apply_btn <- shiny::renderUI(shiny::tags$button(id = ns("apply"), class = "btn btn-default action-button primary",
       disabled = if (isTRUE(cfg()$setup$locked) || !length(st$sel)) NA else NULL, i18n("setup.apply_fixes", lang = L())))
     output$diff_line <- shiny::renderUI({ last <- st$last; if (!is.null(last)) shiny::p(class = "wb-panel small", id = ns("diff"), i18n("setup.diff", last$version,
@@ -77,11 +80,11 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
     output$page <- shiny::renderUI({
       base(); c <- shiny::isolate(cfg()); l <- L()
       head <- shiny::tagList(shiny::h1(i18n("title.data", lang = l)), shiny::p(class = "lead", i18n("data.lead", lang = l)),
-                             wb_subtabs_ui("data", "setup", l))
+                             wb_subtabs_ui("data", "setup", l, .setup_mark(c, l)))
       if (is.null(c)) return(shiny::tagList(head, shiny::div(class = "wb-placeholder", i18n("data.no_project", lang = l))))
       locked <- isTRUE(c$setup$locked)
       dis <- if (locked) NA else NULL
-      lock_line <- if (locked) shiny::p(class = "wb-panel small", i18n("setup.locked", c$setup$locked_at %||% "", c$setup$splits_version %||% "v1", lang = l), " ",
+      lock_line <- if (locked) shiny::p(class = "wb-panel wb-locked", id = ns("locked"), i18n("setup.locked", c$setup$locked_at %||% "", c$setup$splits_version %||% "v1", lang = l), " ",
                                         shiny::actionLink(ns("unlock"), i18n("setup.unlock", lang = l)))
       vs <- tryCatch(setup_versions(c, root), error = function(e) NULL)
       ver_sel <- if (!is.null(vs) && nrow(vs)) shiny::selectInput(ns("version"), i18n("setup.version", lang = l),
@@ -115,6 +118,7 @@ setup_server <- function(id, root = getwd(), job = NULL, active_cfg = NULL, lang
         shiny::h2(i18n("setup.fix_title", lang = l)), shiny::uiOutput(ns("fixes")),
         shiny::div(class = "action", shiny::uiOutput(ns("apply_btn"), inline = TRUE),
           shiny::span(class = "note", i18n("setup.apply_note", lang = l))),
+        shiny::uiOutput(ns("job_outcome")),
         shiny::uiOutput(ns("diff_line")), ver_sel,
         shiny::h2(i18n("setup.rules_title", lang = l)),
         shiny::tags$fieldset(disabled = dis, style = "border:0;padding:0;margin:0", shiny::div(class = "wb-two", left, right)))
