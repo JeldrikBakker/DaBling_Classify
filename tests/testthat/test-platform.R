@@ -74,3 +74,15 @@ test_that("17_suite.R started outside UTF-8 says so and runs the tests in UTF-8 
   expect_true(any(grepl("the locale 'C' is not UTF-8; the tests run in .*UTF-?8", r$out, ignore.case = TRUE)), info = paste(r$out, collapse = "\n")); expect_identical(r$status, 0L)
   expect_true(any(grepl("^SUITE: 1 files, .* 0 failed, 0 errors", r$out)))
 })
+
+test_that("on Windows a lock that renv leaves behind does not stop a background job: .Rprofile turns the sandbox off there", {
+  run <- function(os, env = "") { e <- new.env(); e$.Platform <- list(OS.type = os); e$source <- function(...) NULL; o <- NULL; e$options <- function(...) { o <<- c(o, list(...)); invisible(NULL) }
+    e$Sys.getenv <- function(x, ...) if (identical(x, "RENV_CONFIG_SANDBOX_ENABLED")) env else Sys.getenv(x, ...)
+    for (x in parse(file.path(root, ".Rprofile"))) eval(x, e); o }
+  expect_false(run("windows")$renv.config.sandbox.enabled); expect_null(run("windows", "TRUE")$renv.config.sandbox.enabled); expect_null(run("unix")$renv.config.sandbox.enabled)
+  # the real thing: the lock of a process that lives on (this one). With the sandbox on, renv waits without end
+  sb <- tempfile("sb"); withr::local_envvar(RENV_PATHS_SANDBOX = sb, RENV_CONFIG_AUTOLOADER_ENABLED = NA, RENV_CONFIG_SANDBOX_ENABLED = if (.Platform$OS.type == "windows") NA else "FALSE")
+  lock <- paste0(getFromNamespace("renv_paths_sandbox", "renv")(), ".lock"); dir.create(lock, recursive = TRUE); on.exit(unlink(lock, recursive = TRUE), add = TRUE)
+  writeLines(c(sprintf("Host: %s", Sys.info()[["nodename"]]), sprintf("Pid: %i", Sys.getpid())), file.path(lock, "owner"))
+  p <- withr::with_dir(root, callr::r_bg(function() "renv" %in% loadedNamespaces())); p$wait(60000); expect_false(p$is_alive()); if (p$is_alive()) p$kill() else expect_true(p$get_result())   # renv did start
+})
