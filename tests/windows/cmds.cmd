@@ -1,6 +1,5 @@
 echo == README
 cd
-Rscript -e "renv::status()" 
 Rscript -e "cat(R.version.string, l10n_info()$`UTF-8`, '\n')"
 echo == loop
 cmd /c "for %%m in (M0a_majority M1_stem_maxcode) do @echo method %%m"
@@ -24,7 +23,7 @@ git pull --ff-only origin task17-partEG
 if exist %M% echo STILL THERE
 copy "%USERPROFILE%\norway_prep_manifest.json" data\processed\norway_nace\prep\manifest.json
 git status --short
-find /c "changed" %M%
+type %M% | %SystemRoot%\System32\find.exe "changed"
 echo == trial folder
 mkdir runs\class_enrich\20261226_000000_norway_nace_trial
 echo x> runs\class_enrich\20261226_000000_norway_nace_trial\a.txt
