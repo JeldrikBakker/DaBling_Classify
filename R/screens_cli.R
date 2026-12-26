@@ -87,7 +87,8 @@ screens_copy_project <- function(cfg_file, root, to = tempfile("e2e")) {
   list(root = to, cfg_path = p, files = ins)
 }
 screens_e2e <- function(cfg_file, root, through = 5L, sample_n = 10000L, keep = FALSE, log = function(...) invisible(), population = FALSE) {
-  cp <- screens_copy_project(cfg_file, root); r <- cp$root; if (!keep) on.exit(unlink(r, recursive = TRUE), add = TRUE)
+  cp <- screens_copy_project(cfg_file, root); r <- cp$root
+  if (!keep) on.exit(unlink(r, recursive = TRUE, force = TRUE), add = TRUE)      # force: a saved design is read-only, and Windows does not delete such a file without it
   out <- list(root = r, files = cp$files, stopped = NULL); log("copy: %s (%d input files)", r, length(cp$files))
   step <- function(n, expr) { if (!is.null(out$stopped) || n > through) return(invisible(NULL))
     v <- tryCatch(expr, error = function(e) { out$stopped <<- list(screen = n, reason = conditionMessage(e)); NULL }); v }

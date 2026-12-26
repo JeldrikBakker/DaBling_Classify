@@ -12,7 +12,7 @@ root <- normalizePath(file.path(getwd(), "..", ".."), mustWork = FALSE)
 if (!file.exists(file.path(root, "renv.lock"))) root <- getwd()
 source(file.path(root, "R", "load_engine.R")); suppressWarnings(load_engine(root))
 
-wait_for <- function(cond, secs = 120) { t0 <- Sys.time(); while (!isTRUE(cond()) && difftime(Sys.time(), t0, units = "secs") < secs) Sys.sleep(0.3); isTRUE(cond()) }
+wait_for <- function(cond, secs = 120) { t0 <- Sys.time(); repeat { if (isTRUE(cond())) return(TRUE); if (difftime(Sys.time(), t0, units = "secs") >= secs) return(FALSE); Sys.sleep(0.3) } }
 job_dirs <- function(r) { d <- list.dirs(file.path(r, "runs", "jobs"), recursive = FALSE); d[file.exists(file.path(d, "spec.rds"))] }
 done_state <- function(d) { f <- file.path(d, "done.json"); if (file.exists(f)) jsonlite::read_json(f)$state else NA_character_ }
 held <- function(d) any(grepl("test hold point: design_row_mid:3", readLines(file.path(d, "log.txt"), warn = FALSE), fixed = TRUE))

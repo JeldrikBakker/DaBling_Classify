@@ -9,12 +9,13 @@ new_root <- function() { r <- tempfile("jobroot"); dir.create(file.path(r, "runs
 wait_done <- function(job, root, secs = 40) { t0 <- Sys.time()
   while (job_busy(job) && as.numeric(difftime(Sys.time(), t0, units = "secs")) < secs) Sys.sleep(0.2)
   job_poll(job, root); invisible(job$state) }
-wait_for <- function(cond, secs = 20) { t0 <- Sys.time(); while (!isTRUE(cond()) && as.numeric(difftime(Sys.time(), t0, units = "secs")) < secs) Sys.sleep(0.2); isTRUE(cond()) }
+# evaluated until it holds, and not once more afterwards: a second look at a short job finds it already ended
+wait_for <- function(cond, secs = 20) { t0 <- Sys.time(); repeat { if (isTRUE(cond())) return(TRUE); if (as.numeric(difftime(Sys.time(), t0, units = "secs")) >= secs) return(FALSE); Sys.sleep(0.2) } }
 code_root <- root0     # the child sources the job code from the real project
 
 test_that("a job runs in the background, logs output, returns its result and clears the pid file", {
   root <- new_root(); job <- job_new()
-  job_run(job, root, "demo", function(code_root, x) { source(file.path(code_root, "R", "jobs.R")); cat("hello\n"); x * 2 },
+  job_run(job, root, "demo", function(code_root, x) { source(file.path(code_root, "R", "jobs.R")); cat("hello\n"); Sys.sleep(2); x * 2 },
           args = list(code_root = code_root, x = 21))
   expect_true(job_busy(job)); expect_true(file.exists(file.path(root, "runs", "gui_job.pid")))
   expect_identical(wait_done(job, root), "finished")
@@ -42,12 +43,23 @@ test_that("only ONE job at a time: a second start waits in the queue (wb_job_que
 test_that("stage, progress, elapsed and ETA are reported by the child through the status file", {
   root <- new_root(); job <- job_new()
   job_run(job, root, "progress demo", function(code_root) { source(file.path(code_root, "R", "jobs.R"))
-            job_progress(stage = "fitting", progress = 0.5); Sys.sleep(30) }, args = list(code_root = code_root))
+            job_progress(stage = "fitting", progress = 0.5); Sys.sleep(120) }, args = list(code_root = code_root))
   expect_true(wait_for(function() identical(job_status(job)$stage, "fitting")))
   s <- job_status(job)
   expect_true(s$busy); expect_equal(s$progress, 0.5); expect_true(s$elapsed_s > 0)
-  expect_equal(s$eta_s, s$elapsed_s, tolerance = 1e-6)          # at 50 % the remaining time equals the elapsed time
+  expect_true(is.na(s$eta_s))                                    # a share done says nothing about the time of the rest: no estimate
   job_cancel(job, root)
+})
+
+test_that("the remaining time is shown only where it has a basis: alike units measured so far, or measured seconds given by the job", {
+  expect_true(is.na(.job_eta(list(progress = 0.5), 100)))
+  expect_true(is.na(.job_eta(list(progress = 0.1, even = list(p0 = 0.1, t0 = 0, p = 0.1, t = 0)), 5)))            # one unit seen: no speed yet
+  expect_equal(.job_eta(list(even = list(p0 = 0.1, t0 = 0, p = 0.5, t = 40)), 45), 45)                           # 0.4 in 40 s, 0.5 to go, 5 s passed since
+  expect_equal(.job_eta(list(eta = list(s = 60, t = 100)), 110), 50); expect_true(is.na(.job_eta(list(eta = list(s = 60, t = 100)), 200)))   # used up
+  f <- tempfile(); .status_write(f, list(action = "x"))
+  withr::with_envvar(c(WB_JOB_STATUS = f), { job_progress("a", 0.2, even = TRUE); Sys.sleep(0.3); job_progress("b", 0.6, even = TRUE); job_progress(eta_s = NA, item = list(n = 3L, estimate_s = NA)) })
+  s <- .status_read(f); expect_equal(s$even$p0, 0.2); expect_equal(s$even$p, 0.6); expect_null(s$eta); expect_identical(s$item$n, 3L); expect_null(s$item$estimate_s)
+  expect_true(.job_eta(s) < 5)
 })
 
 test_that("cancel kills the process and leaves a clean ABORTED marker in the run folder", {
@@ -113,10 +125,13 @@ cleanup_root <- function(root) withr::defer({
 test_that("DETACHED: a job keeps running when the process that started it ends; a new session re-attaches to it", {
   root <- new_root(); cleanup_root(root)
   # the "app": a separate R process that starts the job and exits at once
-  callr::r(function(code_root, root) { source(file.path(code_root, "R", "proc_guard.R")); source(file.path(code_root, "R", "jobs.R"))
+  # its output goes to a file: on Windows the supervisor inherits the handles of the process that starts it, and callr::r()
+  # reads the output pipe until every holder has closed it -- it then returned only when the JOB was done
+  starter <- callr::r_bg(function(code_root, root) { source(file.path(code_root, "R", "proc_guard.R")); source(file.path(code_root, "R", "jobs.R"))
     j <- job_new(); job_run(j, root, "survives the app", function(code_root) { source(file.path(code_root, "R", "jobs.R"))
-      for (i in 1:6) { job_progress(stage = sprintf("step %d", i), progress = i / 6); cat("step", i, "\n"); Sys.sleep(1) }; "done after the app" },
-      args = list(code_root = code_root)); invisible(TRUE) }, args = list(code_root = code_root, root = root))
+      for (i in 1:6) { job_progress(stage = sprintf("step %d", i), progress = i / 6); cat("step", i, "\n"); Sys.sleep(1.5) }; "done after the app" },
+      args = list(code_root = code_root)); invisible(TRUE) }, args = list(code_root = code_root, root = root), stdout = tempfile(), stderr = "2>&1")
+  starter$wait(60000); expect_false(starter$is_alive()); expect_identical(starter$get_exit_status(), 0L)
   expect_true(job_supervisor_alive(root))                                         # the starter is gone, the supervisor is not
   job <- job_new(); expect_true(wait_for(function() { job_poll(job, root); identical(job$action, "survives the app") }, 20))   # re-attached
   expect_true(job_busy(job)); s <- job_status(job, root); expect_true(nzchar(s$since))
@@ -190,4 +205,47 @@ test_that("back-to-back jobs (the next started the moment the last ends) start a
     expect_no_error(job_run(job, root, sprintf("quick %d", k), function(k) k, args = list(k = k)))
     expect_identical(wait_done(job, root), "finished"); expect_identical(job_result(job), k)
   }
+})
+
+# ==== task 17 part E+G: the causes of the varying failures on Windows ==========================================================
+test_that("the kill switch of the tests really ends the process (on Windows SIGKILL is NA and does nothing)", {
+  p <- callr::r_bg(function(code_root) { source(file.path(code_root, "R", "jobs.R")); Sys.setenv(WB_TEST_KILL_AT = "here"); job_test_kill_point("here"); "still alive" },
+                   args = list(code_root = code_root), stdout = tempfile(), stderr = "2>&1")
+  t0 <- Sys.time(); p$wait(30000); expect_false(p$is_alive()); expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 15)
+  expect_error(p$get_result())                                                   # killed: it never got past the kill point
+})
+
+test_that("a queued job that ends between two polls is still shown with its end and its result", {
+  root <- new_root(); cleanup_root(root); job <- job_new()
+  job_run(job, root, "long", function() { Sys.sleep(2); 1 })
+  for (k in 1:2) expect_error(job_run(job, root, paste("short", k), function(k) k * 10, args = list(k = k)), class = "wb_job_queued")
+  expect_true(wait_for(function() nrow(job_queue(root)) == 0L && !job_supervisor_alive(root), 40))   # everything is over before the app looks again
+  seen <- list(); for (i in 1:12) { job_poll(job, root); if (identical(job$state, "finished")) seen[[job$action]] <- job_result(job) }
+  expect_identical(seen, list(long = 1, `short 1` = 10, `short 2` = 20)); expect_length(job$waiting, 0L)
+})
+
+test_that("a job whose supervisor is gone before it noted the pid is shown as interrupted, not lost", {
+  root <- new_root(); cleanup_root(root)
+  id <- job_enqueue(root, "lost", function() 1, queue = FALSE); jd <- file.path(root, "runs", "jobs", id)
+  expect_length(job_interrupted(root), 0L)                                        # not started yet: nothing to show
+  s <- .status_read(file.path(jd, "status.json")); s$started <- .job_now(); .status_write(file.path(jd, "status.json"), s)
+  it <- job_interrupted(root); expect_length(it, 1L); expect_identical(it[[1]]$action, "lost")
+  job <- job_new(); job_resume(job, root, id); expect_identical(wait_done(job, root), "finished"); expect_length(job_interrupted(root), 0L)
+})
+
+test_that("the lock names the job before it starts; a job that cannot start is reported as failed and the queue goes on", {
+  root <- new_root(); cur <- file.path(.sup_lock(root), "current"); seen <- character()
+  a <- job_enqueue(root, "broken", function() 1); Sys.sleep(1.1); b <- job_enqueue(root, "next", function() 2)
+  testthat::local_mocked_bindings(r_bg = function(...) { seen <<- c(seen, readLines(cur)); stop("supervisor did not start") }, .package = "callr")
+  capture.output(job_supervisor_main(root)); expect_identical(seen, c(a, b))
+  d <- .job_done_read(file.path(root, "runs", "jobs", a)); expect_identical(d$state, "failed"); expect_match(d$message, "could not start: supervisor did not start")
+  expect_identical(.job_done_read(file.path(root, "runs", "jobs", b))$state, "failed"); expect_false(job_supervisor_alive(root))
+})
+
+test_that("when the supervisor is killed its job ends with it and is shown as interrupted", {
+  root <- new_root(); cleanup_root(root); job <- job_new(); job_run(job, root, "orphan", function() Sys.sleep(120))
+  expect_true(wait_for(function() !is.na(.job_pid_read(job$job_dir)$pid))); pp <- .job_pid_read(job$job_dir)
+  ps::ps_kill(ps::ps_handle(as.integer(readLines(file.path(root, "runs", "jobs", "supervisor.lock", "pid"))[1])))
+  expect_true(wait_for(function() !.proc_alive(pp$pid, pp$ctime), 30)); expect_identical(wait_done(job, root), "interrupted")
+  expect_length(job_interrupted(root), 1L)
 })

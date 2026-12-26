@@ -98,7 +98,7 @@ population_score <- function(cfg, root, run_dir, by = "user", resume_dir = NULL,
     rr <- starts[j]:min(n, starts[j] + as.integer(chunk) - 1L)
     pj <- as.data.table(production_predict(B, texts[rr], if (is.null(cov)) NULL else cov[rr, , drop = FALSE], top_k = 10L, ids = ids[rr]))
     arrow::write_parquet(pj, paste0(f, ".tmp")); file.rename(paste0(f, ".tmp"), f)
-    job_progress(stage = sprintf("scoring the population: chunk %d of %d", j, length(starts)), progress = j / length(starts))
+    job_progress(stage = sprintf("scoring the population: chunk %d of %d", j, length(starts)), progress = j / length(starts), even = TRUE)
     job_test_kill_point(sprintf("population_chunk:%d", j)) }                                    # test hook: killed between chunks
   pred <- rbindlist(lapply(seq_along(starts), function(j) as.data.table(pq_read(file.path(cdir, sprintf("chunk_%04d.parquet", j))))))
   arrow::write_parquet(pred, file.path(out, "population_predictions.parquet")); unlink(cdir, recursive = TRUE)

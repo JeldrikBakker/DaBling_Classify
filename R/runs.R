@@ -18,6 +18,10 @@ suppressMessages({library(jsonlite); library(data.table)})
 .env_cache <- new.env()
 .sys1 <- function(cmd, args = character()) { o <- tryCatch(suppressWarnings(system2(cmd, args, stdout = TRUE, stderr = TRUE)), error = function(e) character())
   o <- trimws(o[nzchar(trimws(o))]); if (length(o)) o[1] else NA_character_ }
+# the file R takes BLAS / LAPACK from. On Windows sessionInfo() leaves it empty; R uses the DLL in its own bin folder there
+.la_file <- function(x, dll, win = identical(.Platform$OS.type, "windows"), bin = R.home("bin")) {
+  if (length(x) == 1L && !is.na(x) && nzchar(x)) return(x)
+  f <- file.path(bin, paste0(dll, ".dll")); if (win && file.exists(f)) f else NA_character_ }
 environment_fingerprint <- function() {
   if (!is.null(.env_cache$fp)) return(.env_cache$fp)
   si <- utils::sessionInfo(); win <- identical(.Platform$OS.type, "windows")
@@ -29,7 +33,7 @@ environment_fingerprint <- function() {
              compiler = list(cc = cc, cc_version = if (is.na(cc)) NA_character_ else .sys1(strsplit(cc, " ")[[1]][1], "--version"),
                              cxx = cxx, cflags = .sys1(rcmd, c("CMD", "config", "CFLAGS")), cxxflags = .sys1(rcmd, c("CMD", "config", "CXXFLAGS"))),
              libc = if (win) NA_character_ else .sys1("getconf", "GNU_LIBC_VERSION"),
-             blas = si$BLAS %||% NA_character_, lapack = si$LAPACK %||% NA_character_,
+             blas = .la_file(si$BLAS, "Rblas"), lapack = .la_file(si$LAPACK, "Rlapack"),
              lapack_version = tryCatch(La_version(), error = function(e) NA_character_),
              locale = Sys.getlocale("LC_COLLATE"))
   .env_cache$fp <- fp; fp

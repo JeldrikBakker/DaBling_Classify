@@ -71,14 +71,11 @@ jobs:
           key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock', '.Rprofile') }}
       - name: Probe
         if: ${{ !cancelled() && inputs.probe }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
-          foreach ($w in "detach", "queue", "copy") { Rscript tests/windows/probe.R $w 2>&1 | Tee-Object "logs/probe_$w.log" }
-          foreach ($sh in "cmd", "pwsh") {
-            $r = "$env:RUNNER_TEMP\job_$sh"; New-Item -ItemType Directory -Force "$r\runs" | Out-Null
-            if ($sh -eq "cmd") { cmd /c "Rscript tests\windows\starter.R $PWD $r" 2>&1 | Tee-Object logs/probe_$sh.log } else { Rscript tests/windows/starter.R $PWD $r 2>&1 | Tee-Object logs/probe_$sh.log }
-            Rscript tests/windows/probe.R look $r 2>&1 | Tee-Object logs/probe_$sh.log -Append
-          }
+          New-Item -ItemType Directory -Force logs | Out-Null
+          pwsh -File tests/windows/console.ps1 $PWD "$PWD\logs\probe_cmd.log"
+          foreach ($t in "jobs", "reference-env", "resume", "screens-e2e") { Rscript scripts/17_suite.R --jobs 1 --timeout 14 --only $t --out "logs/suite_$t" 2>&1 | Out-File "logs/probe_$t.log"; Get-Content "logs/suite_$t/test-$t.R.log" -ErrorAction SilentlyContinue | Select-String "Failure|Error|expected|actual|^x\[|^y\[" | Select-Object -First 45 | Out-File "logs/probe_$t.log" -Append }
           exit 0
       - name: The machine as the workbench sees it
         run: |
@@ -128,7 +125,7 @@ jobs:
           Note "restore: built from source or failed" (Lines logs/restore.log | Select-String "from source|failed|cannot|Traceback" | ForEach-Object { ($_.Line -replace "\s+", " ") } | Select-Object -Unique)
           if (Test-Path logs/restore.log) { Note "restore: last lines" (Lines logs/restore.log | Select-Object -Last 45) }
           Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
-          foreach ($w in "detach", "queue", "copy", "cmd", "pwsh") { $l = Lines "logs/probe_$w.log"; for ($i = 0; $i -lt $l.Count; $i += 45) { Note "probe $w $i" $l[$i..([Math]::Min($i + 44, $l.Count - 1))] } }
+          foreach ($w in "cmd", "jobs", "reference-env", "resume", "screens-e2e") { $l = Lines "logs/probe_$w.log"; for ($i = 0; $i -lt $l.Count; $i += 45) { Note "probe $w $i" $l[$i..([Math]::Min($i + 44, $l.Count - 1))] } }
           Note "design" (Lines logs/design.log | Select-Object -Last 14)
           foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
           Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|app-still|app-projects|app-enrich|class-enrich-app|llm-rater-job|test-layers|test-projects|test-live|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })

@@ -110,6 +110,9 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
   wst()
   # the imputation reference for failed rows: the majority row on the same records
   maj <- .eval_row(design_exec_row(design_parse_row("majority"), ctx), ctx)
+  # the measured seconds of each row in earlier dev runs of this project (NA: not measured); the only basis of the remaining
+  # time and of the filling of a running row (task 17 part E: the mean of the rows done said 14 s for a row of 31 minutes)
+  est <- design_measured_seconds(cfg, root, lapply(d$rows[idx], function(x) design_parse_row(x$text, d$policy)), nrow(ctx$docs))
   res <- list(); t_all <- proc.time()[["elapsed"]]
   for (k in seq_len(n)) { i <- idx[k]; r <- design_parse_row(d$rows[[i]]$text, d$policy); el <- proc.time()[["elapsed"]] - t_all
     # resume: a row that finished in the interrupted run is taken over from its checkpoint (done) or its FAILED record
@@ -120,8 +123,8 @@ design_run <- function(cfg, root, design, sample_n = 10000L, seed = cfg$run$seed
         st[k, `:=`(state = "failed", seconds = pr$seconds[1], error = pr$error[1], type = pr$type[1])]
         res[[sprintf("row%02d", i)]] <- c(maj$metrics, list(row = i, text = r$text, imputed = TRUE)); wst(); next }
       if (dir.exists(rd0)) unlink(setdiff(list.files(rd0, full.names = TRUE), list.files(rd0, pattern = "^previous_step_s[0-9]+\\.parquet$", full.names = TRUE)), recursive = TRUE) }
-    done <- st[state %in% c("done", "failed")]; eta <- if (nrow(done)) mean(done$seconds) * (n - k + 1L) else NA_real_
-    progress(sprintf("row %d/%d: %s", k, n, r$text), (k - 1L) / n, el, eta); job_progress(stage = sprintf("row %d/%d: %s (elapsed %.0fs, ETA %s)", k, n, r$text, el, if (is.na(eta)) "-" else sprintf("%.0fs", eta)), progress = (k - 1L) / n)
+    eta <- sum(est[k:n])                                                                       # NA as soon as one of the rows to come was never measured
+    progress(sprintf("row %d/%d: %s", k, n, r$text), (k - 1L) / n, el, eta); job_progress(stage = sprintf("row %d/%d: %s", k, n, r$text), progress = (k - 1L) / n, eta_s = eta, item = list(n = i, estimate_s = est[k]))
     st[k, state := "running"]; wst()
     rd <- file.path(dir, sprintf("row%02d", i)); dir.create(rd, showWarnings = FALSE); ctx$row_dir <- rd; t0 <- proc.time()[["elapsed"]]
     # task 14 part A: an ensemble_select row gets its members' out-of-fold predictions on the train core (as 13b does;
@@ -184,6 +187,9 @@ design_time_index <- function(cfg, root) {
                                   docs = numeric(), fit_s = numeric(), predict_s = numeric(), run = character()))
   x[order(run)]
 }
+# seconds per parsed row as an earlier dev run of this project measured the same row; NA when none did (nothing is estimated)
+design_measured_seconds <- function(cfg, root, rows, n) tryCatch({ k <- design_cost(rows, n, design_time_index(cfg, root), cfg)
+  x <- k$seconds[match(seq_along(rows), k$row)]; x[!k$source[match(seq_along(rows), k$row)] %in% "row"] <- NA_real_; x }, error = function(e) rep(NA_real_, length(rows)))
 # seconds of one measured stage for n records: fit (on the train core, independent of the dev sample) + predict scaled to n
 .stage_seconds <- function(e, n) sum(e$fit_s, na.rm = TRUE) + sum(e$predict_s * n / pmax(e$docs, 1), na.rm = TRUE)
 # per parsed row: the seconds on n dev records and the LLM calls (reviewer 2026-11-12: strictly measured is the rule).

@@ -16,6 +16,12 @@ test_that("the environment record names CPU, OS, R, compiler, libc and BLAS / LA
   expect_identical(environment_fingerprint(), fp)                                     # computed once per session
 })
 
+test_that("where sessionInfo() names no BLAS / LAPACK file (Windows), the DLL in R's own bin folder is recorded", {
+  b <- withr::local_tempdir(); file.create(file.path(b, "Rblas.dll"))
+  expect_identical(.la_file("", "Rblas", win = TRUE, bin = b), file.path(b, "Rblas.dll")); expect_identical(.la_file(NULL, "Rblas", win = TRUE, bin = b), file.path(b, "Rblas.dll"))
+  expect_identical(.la_file("", "Rlapack", win = TRUE, bin = b), NA_character_); expect_identical(.la_file("/x/libblas.so", "Rblas"), "/x/libblas.so")
+})
+
 test_that("every run folder gets environment.json", {
   p <- fixture_project()
   s <- suppressWarnings(suppressMessages(run_benchmark(p$cfg, method_id = "M0a_majority", mode = "sample", sample_n = 300L, root = p$root)))

@@ -45,6 +45,7 @@ job_new <- function() {
   e$job_dir <- NULL; e$status_file <- NULL; e$root <- NULL; e$log_n <- 0L
   e$state <- "idle"            # idle | running | finished | failed | cancelled | interrupted
   e$logs <- list()             # output lines per owner (a module shows its own log)
+  e$waiting <- character()     # the ids this session queued behind its own job
   e$message <- NULL            # why the job failed (done.json), for the screen that started it
   e$result <- NULL; e$exit_status <- NA_integer_; e$tick <- 0L; e$project <- NULL; e$config <- NULL   # the project it was started for
   e$polls <- 0L; e$ended_poll <- NA_integer_; e$signal <- NULL      # polls counted; tick is raised only when something changed
@@ -83,22 +84,32 @@ job_new <- function() {
 }
 
 # CHILD side: report stage and/or progress (0..1, NA = unknown). No-op when not running inside a job.
-job_progress <- function(stage = NULL, progress = NULL, note = NULL) {
+# The remaining time is shown only where it has a basis (task 17 part E): `even = TRUE` says that the units counted by
+# `progress` are alike (calls, chunks), so their measured speed since the first one holds for the rest; `eta_s` is a number of
+# seconds the job got from measured times (NA: none). A job that says neither shows its progress and no remaining time.
+# `item`: what runs now, list(n, estimate_s) with the measured seconds of an earlier run or NA (the design rows).
+job_progress <- function(stage = NULL, progress = NULL, note = NULL, even = FALSE, eta_s = NULL, item = NULL) {
   f <- Sys.getenv("WB_JOB_STATUS", "")
   if (!nzchar(f)) return(invisible(FALSE))
   s <- .status_read(f)
   if (!is.null(stage)) s$stage <- stage
   if (!is.null(progress)) s$progress <- progress
   if (!is.null(note)) s$note <- note
+  now <- as.numeric(Sys.time())
+  if (isTRUE(even) && !is.null(progress)) { if (is.null(s$even)) s$even <- list(p0 = progress, t0 = now); s$even$p <- progress; s$even$t <- now }
+  if (!is.null(eta_s)) s$eta <- if (is.finite(eta_s)) list(s = eta_s, t = now)
+  if (!is.null(item)) s$item <- c(item, list(t0 = now))
   s$updated <- .job_now()
   .status_write(f, s); invisible(TRUE)
 }
 
+# on Windows tools::SIGKILL is NA and pskill() then does nothing; any other signal ends the process at once there (TerminateProcess)
+.job_kill_self <- function() tools::pskill(Sys.getpid(), if (is.na(tools::SIGKILL)) tools::SIGTERM else tools::SIGKILL)
 # TEST HOOK (task 16 part B): the process kills itself at a named checkpoint when WB_TEST_KILL_AT names it -- how the
 # resume tests interrupt a job at an exact place ("killed halfway"). A no-op unless that variable is set; never set by the app.
 job_test_kill_point <- function(label) {
   k <- Sys.getenv("WB_TEST_KILL_AT", "")
-  if (nzchar(k) && identical(k, label)) { cat("*** test kill point:", label, "\n"); flush(stdout()); tools::pskill(Sys.getpid(), tools::SIGKILL); Sys.sleep(5) }
+  if (nzchar(k) && identical(k, label)) { cat("*** test kill point:", label, "\n"); flush(stdout()); .job_kill_self(); Sys.sleep(5) }
   invisible(FALSE)
 }
 
@@ -218,12 +229,17 @@ job_supervisor_main <- function(root, single = NULL) {
     jd <- file.path(.jobs_dir(root), id)
     if (!file.exists(file.path(jd, "spec.rds")) || file.exists(file.path(jd, "done.json"))) next          # cancelled or removed before it started
     s <- .status_read(file.path(jd, "status.json")); s$stage <- "starting"; s$started <- .job_now(); .status_write(file.path(jd, "status.json"), s)
-    p <- callr::r_bg(.job_child, args = list(jd = jd, root = root), supervise = TRUE, package = FALSE,
-                     stdout = file.path(jd, "log.txt"), stderr = "2>&1", env = c(callr::rcmd_safe_env()))
+    # which job this is, noted BEFORE it starts (task 17 part E): a short job is over before the lines below have run
+    writeLines(id, file.path(.sup_lock(root), "current"))
+    # supervise (the child ends with its supervisor): on Windows processx's job object does that already, and its extra helper
+    # process only delays the return of r_bg() there, by up to seconds under load (and it fails after 5)
+    p <- tryCatch(callr::r_bg(.job_child, args = list(jd = jd, root = root), supervise = .Platform$OS.type != "windows", package = FALSE,
+                              stdout = file.path(jd, "log.txt"), stderr = "2>&1", env = c(callr::rcmd_safe_env())), error = function(e) e)
+    if (inherits(p, "error")) { cat("job", id, "could not start:", conditionMessage(p), "\n")
+      .job_done_write(jd, "failed", paste("the job could not start:", conditionMessage(p))); unlink(file.path(.sup_lock(root), "current")); next }
     pid <- p$get_pid(); ct <- .proc_create_time(pid) %||% ""
     tmp <- file.path(jd, paste0("pid.", Sys.getpid(), ".tmp")); writeLines(c(as.character(pid), ct), tmp); file.rename(tmp, file.path(jd, "pid"))   # atomic
     tryCatch(write_job_pid(root, pid, s$action %||% "job", jd), error = function(e) NULL)
-    writeLines(id, file.path(.sup_lock(root), "current"))
     p$wait()
     if (!file.exists(file.path(jd, "done.json"))) {                   # killed or crashed: interrupted
       st <- .status_read(file.path(jd, "status.json"))
@@ -266,6 +282,7 @@ job_run <- function(job, root, action, fn, args = list(), owner = action, env = 
   }
   mine_busy <- job_busy(job); busy <- mine_busy || .job_any_running(root)
   id <- job_enqueue(root, action, fn, args, owner)
+  if (mine_busy) job$waiting <- c(job$waiting, id)                             # followed when its turn comes, however short it is
   if (!busy && !job_queue_paused(root)) { .job_bind(job, root, id); .job_ensure_supervisor(root); .job_wait_started(job); return(invisible(id)) }
   # this session's job object is free: it follows the new job while it waits (another session's job or a paused queue);
   # only when the session's own job runs is the new one reported as queued
@@ -358,14 +375,26 @@ job_poll <- function(job, root = NULL) {
   .job_cleanup(job, root); job$ended_poll <- job$polls %||% 0L
   invisible(job)
 }
-# attach the job object to the job the supervisor runs now (after a restart, or the next job of the queue)
+# attach the job object to the job the supervisor runs now (after a restart, or the next job of the queue). A job that this
+# session queued and that ended between two polls is attached too, so that its end is shown and its result reaches the screen
+# that asked for it (task 17 part E)
 job_attach <- function(job, root) {
+  while (length(job$waiting)) { w <- job$waiting[1]; d <- .job_done_read(file.path(.jobs_dir(root), w))$state
+    if (is.null(d)) break
+    job$waiting <- job$waiting[-1]
+    if (!identical(w, job$id) && d %in% c("finished", "failed")) { .job_bind(job, root, w); job$tick <- (job$tick %||% 0L) + 1L; return(invisible(TRUE)) } }
   f <- file.path(.sup_lock(root), "current"); if (!file.exists(f) || !job_supervisor_alive(root)) return(invisible(FALSE))
   id <- .read_lines(f)[1]; if (is.na(id) || identical(id, job$id)) return(invisible(FALSE))
   jd <- file.path(.jobs_dir(root), id); if (file.exists(file.path(jd, "done.json"))) return(invisible(FALSE))
   .job_bind(job, root, id); job$tick <- (job$tick %||% 0L) + 1L; invisible(TRUE)
 }
 
+# seconds left, only where the job gave a basis (see job_progress); NA otherwise
+.job_eta <- function(s, now = as.numeric(Sys.time())) {
+  if (is.list(s$eta) && is.numeric(s$eta$s)) { left <- s$eta$s - (now - s$eta$t); return(if (left > 0) left else NA_real_) }   # used up: no basis any more
+  e <- s$even; if (!is.list(e) || !is.numeric(e$p) || e$p <= e$p0 || e$p >= 1) return(NA_real_)
+  max(0, (e$t - e$t0) / (e$p - e$p0) * (1 - e$p) - (now - e$t))
+}
 # Everything the UI shows in the status bar.
 job_status <- function(job, root = NULL) {
   root <- root %||% job$root
@@ -373,10 +402,10 @@ job_status <- function(job, root = NULL) {
   busy <- job_busy(job)
   elapsed <- if (!is.null(job$since)) as.numeric(difftime(Sys.time(), job$since, units = "secs")) else NA_real_
   prog <- suppressWarnings(as.numeric(s$progress %||% NA)); if (length(prog) != 1L) prog <- NA_real_
-  eta <- if (busy && !is.na(prog) && prog > 0.02 && prog < 1) elapsed * (1 - prog) / prog else NA_real_
+  eta <- if (busy) .job_eta(s) else NA_real_
   q <- if (!is.null(root)) job_queue(root) else data.frame(id = character(), action = character(), owner = character(), queued = character(), project = character(), config = character())
   list(state = job$state, busy = busy, action = job$action, owner = job$owner, project = job$project, config = job$config, stage = s$stage %||% "",
-       progress = prog, elapsed_s = elapsed, eta_s = eta, note = s$note %||% "", since = if (!is.null(job$since)) format(job$since, "%Y-%m-%d %H:%M") else "",
+       progress = prog, elapsed_s = elapsed, eta_s = eta, item = if (busy) s$item, note = s$note %||% "", since = if (!is.null(job$since)) format(job$since, "%Y-%m-%d %H:%M") else "",
        run_dir = s$run_dir %||% character(), log = job$logs[[job$owner %||% ""]] %||% character(),
        queue = q[, c("id", "action", "owner", "queued", "project", "config")], paused = !is.null(root) && job_queue_paused(root),
        interrupted = if (!is.null(root)) job_interrupted(root) else list())
@@ -427,15 +456,18 @@ job_cancel <- function(job, root = NULL) {
 }
 
 # ---- interrupted jobs: shown at once, resumed only on request (reviewer, task 16) ------------------------------------
-# A job that started (has a pid) and has no done.json, and whose process is gone. list of list(id, action, owner,
+# A job that started and has no done.json, and whose process is gone; also a job whose supervisor was gone before it had
+# noted the pid (task 17 part E: such a job was in no list). list of list(id, action, owner,
 # started, stage, progress, note, run_dir).
 job_interrupted <- function(root) {
   jd <- list.dirs(.jobs_dir(root), recursive = FALSE); jd <- jd[grepl("/[0-9]{8}_[0-9]{6}_[0-9a-f]{6}$", jd)]
   out <- list()
   for (d in jd) {
-    if (file.exists(file.path(d, "done.json")) || !file.exists(file.path(d, "pid")) || !file.exists(file.path(d, "spec.rds"))) next
+    if (file.exists(file.path(d, "done.json")) || !file.exists(file.path(d, "spec.rds"))) next
     pp <- .job_pid_read(d); if (!is.na(pp$pid) && .proc_alive(pp$pid, pp$ctime)) next
     s <- .status_read(file.path(d, "status.json"))
+    if (is.na(pp$pid) && (is.null(s$started) || job_supervisor_alive(root))) next                # waiting, or being started
+    if (file.exists(file.path(d, "done.json"))) next                                             # it ended meanwhile
     out[[length(out) + 1L]] <- list(id = basename(d), action = s$action %||% "job", owner = s$owner %||% "", project = s$project %||% "", config = s$config %||% "", started = s$started %||% "",
                                     stage = s$stage %||% "", progress = suppressWarnings(as.numeric(s$progress %||% NA)), note = s$note %||% "",
                                     run_dir = as.character(s$run_dir %||% character()))
