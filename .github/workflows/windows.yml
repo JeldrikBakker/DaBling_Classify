@@ -17,10 +17,6 @@ on:
         description: "Run the offline suite"
         type: boolean
         default: true
-      probe:
-        description: "Only the probe of part E+G"
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -69,27 +65,18 @@ jobs:
         with:
           path: renv/library
           key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock', '.Rprofile') }}
-      - name: Probe
-        if: ${{ !cancelled() && inputs.probe }}
-        timeout-minutes: 45
-        shell: cmd
-        run: |
-          git fetch -q --unshallow
-          git fetch -q origin main
-          call tests\windows\cmds.cmd
-          exit /b 0
       - name: The machine as the workbench sees it
         run: |
           Rscript -e "source('R/load_engine.R'); load_engine('.'); str(environment_fingerprint()); str(design_hardware()); print(.plugin_python_path('.')); print(Sys.which(c('python3', 'python', 'quarto'))); print(tempdir()); print(c(getwd(), normalizePath('.'))); d <- jsonlite::read_json('renv.lock')[['Packages']]; w <- vapply(names(d), function(p) tryCatch(as.character(packageVersion(p)), error = function(e) 'missing'), ''); l <- vapply(d, function(x) as.character(package_version(x[['Version']])), ''); print(data.frame(lock = l, installed = w)[l != w, ])" 2>&1 | Tee-Object logs/machine.log
           exit $LASTEXITCODE
       - name: ESCO units and a design run (0 LLM calls)
-        if: ${{ !cancelled() && !inputs.probe && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
         run: |
           Rscript scripts/01b_units.R --config config/esco_isco.yml 2>&1 | Tee-Object logs/units.log
           Rscript scripts/13c_design_run.R --config config/esco_isco.yml --design experiments/esco_isco/multi_check_v1.yml 2>&1 | Tee-Object logs/design.log
           exit $LASTEXITCODE
       - name: The report in three formats, one by one
-        if: ${{ !cancelled() && !inputs.probe && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
         run: |
           $bad = 0
           foreach ($f in "html", "pdf", "docx") {
@@ -99,14 +86,14 @@ jobs:
           Get-ChildItem reports/out -ErrorAction SilentlyContinue
           exit $bad
       - name: Playwright for the browser test
-        if: ${{ !cancelled() && !inputs.probe && inputs.suite }}
+        if: ${{ !cancelled() && inputs.suite }}
         run: |
           npm install -g playwright
           npx --yes playwright install chromium
           "NODE_PATH=$(npm root -g)" | Out-File $env:GITHUB_ENV -Append
       - name: Offline suite
         timeout-minutes: 45   # a process left behind by a test can keep the step open; the steps after it still run
-        if: ${{ !cancelled() && !inputs.probe && inputs.suite && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
+        if: ${{ !cancelled() && inputs.suite && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
         run: |
           Rscript scripts/17_suite.R --jobs 3 --timeout 15 --out logs/suite 2>&1 | Tee-Object logs/suite.log
           exit $LASTEXITCODE
@@ -126,7 +113,6 @@ jobs:
           Note "restore: built from source or failed" (Lines logs/restore.log | Select-String "from source|failed|cannot|Traceback" | ForEach-Object { ($_.Line -replace "\s+", " ") } | Select-Object -Unique)
           if (Test-Path logs/restore.log) { Note "restore: last lines" (Lines logs/restore.log | Select-Object -Last 45) }
           Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
-          foreach ($w in "cmd", "jobs", "reference-env", "resume", "screens-e2e") { $l = Lines "logs/probe_$w.log"; for ($i = 0; $i -lt $l.Count; $i += 45) { Note "probe $w $i" $l[$i..([Math]::Min($i + 44, $l.Count - 1))] } }
           Note "design" (Lines logs/design.log | Select-Object -Last 14)
           foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
           Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|app-still|app-projects|app-enrich|class-enrich-app|llm-rater-job|test-layers|test-projects|test-live|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })
