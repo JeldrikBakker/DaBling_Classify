@@ -72,11 +72,12 @@ jobs:
       - name: Probe
         if: ${{ !cancelled() && inputs.probe }}
         timeout-minutes: 45
+        shell: cmd
         run: |
-          New-Item -ItemType Directory -Force logs | Out-Null
-          git fetch -q --unshallow; git fetch -q origin main
-          cmd /c "tests\windows\cmds.cmd > logs\probe_cmd.log 2>&1"
-          exit 0
+          git fetch -q --unshallow
+          git fetch -q origin main
+          call tests\windows\cmds.cmd
+          exit /b 0
       - name: The machine as the workbench sees it
         run: |
           Rscript -e "source('R/load_engine.R'); load_engine('.'); str(environment_fingerprint()); str(design_hardware()); print(.plugin_python_path('.')); print(Sys.which(c('python3', 'python', 'quarto'))); print(tempdir()); print(c(getwd(), normalizePath('.'))); d <- jsonlite::read_json('renv.lock')[['Packages']]; w <- vapply(names(d), function(p) tryCatch(as.character(packageVersion(p)), error = function(e) 'missing'), ''); l <- vapply(d, function(x) as.character(package_version(x[['Version']])), ''); print(data.frame(lock = l, installed = w)[l != w, ])" 2>&1 | Tee-Object logs/machine.log
