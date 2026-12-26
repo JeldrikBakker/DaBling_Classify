@@ -74,8 +74,7 @@ jobs:
         timeout-minutes: 45
         run: |
           New-Item -ItemType Directory -Force logs | Out-Null
-          pwsh -File tests/windows/console.ps1 $PWD "$PWD\logs\probe_cmd.log"
-          foreach ($t in "jobs", "reference-env", "resume", "screens-e2e") { Rscript scripts/17_suite.R --jobs 1 --timeout 14 --only $t --out "logs/suite_$t" 2>&1 | Out-File "logs/probe_$t.log"; Get-Content "logs/suite_$t/test-$t.R.log" -ErrorAction SilentlyContinue | Select-String "Failure|Error|expected|actual|^x\[|^y\[" | Select-Object -First 45 | Out-File "logs/probe_$t.log" -Append }
+          pwsh -File tests/windows/console.ps1 $PWD "$PWD\logs\probe_cmd.log" 2>&1 | Out-File logs/probe_jobs.log
           exit 0
       - name: The machine as the workbench sees it
         run: |

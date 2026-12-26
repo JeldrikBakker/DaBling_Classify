@@ -17,7 +17,8 @@ $lib = "$env:R_LIBS"
 foreach ($how in "ends normally", "Ctrl+C", "window closed") {
   $r = "$env:RUNNER_TEMP\con_$($how -replace '\W','')"; New-Item -ItemType Directory -Force "$r\runs" | Out-Null
   $wait = if ($how -eq "ends normally") { "" } else { "wait" }
-  $p = Start-Process cmd -ArgumentList "/c Rscript tests\windows\starter.R $code $r $wait > $r\starter.log 2>&1" -WorkingDirectory $code -PassThru
+  "@echo off`r`ncd /d $code`r`nRscript tests\windows\starter.R $($code -replace '\\','/') $($r -replace '\\','/') $wait > $r\starter.log 2>&1" | Set-Content -Encoding ascii "$r\go.cmd"
+  try { $p = Start-Process -FilePath $env:ComSpec -ArgumentList "/c", "$r\go.cmd" -PassThru -ErrorAction Stop } catch { Say "START FAILED: $_"; continue }
   Say "== $how, cmd pid $($p.Id)"
   for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; if ((Test-Path "$r\starter.log") -and (Get-Content "$r\starter.log" | Select-String "waiting|just before")) { break } }
   $starter = Get-Content "$r\starter.log"; Say ($starter -join " | ")
