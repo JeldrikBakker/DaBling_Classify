@@ -85,12 +85,6 @@ jobs:
           }
           Get-ChildItem reports/out -ErrorAction SilentlyContinue
           exit $bad
-      - name: Lock (temporary)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 20
-        run: |
-          Rscript tests/windows/lock.R
-          exit 0
       - name: Playwright for the browser test
         if: ${{ !cancelled() && inputs.suite }}
         run: |

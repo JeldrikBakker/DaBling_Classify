@@ -63,7 +63,7 @@ file of the old one (DECISIONS, "Environment rebuilt"). The rebuild is now a scr
 
 - One R process per test file, several at a time, with a summary per file (task 17):
   `Rscript scripts/17_suite.R --jobs 3`.
-- **Windows, December 2026:** see the results below for the last run on GitHub's Windows runner.
+- **Windows, December 2026:** green on GitHub's Windows runner since task 17 part E+G (results below).
 
 ## 3. The quick gate and the full gate (R 4.5.3 on Windows against references made on two platforms)
 
@@ -310,6 +310,6 @@ identical to an uninterrupted run). Not yet checked on Windows._
 - **The same runner after part F** (run `51838338400`): the project list, working copies and switching pass in the real
   app (38 / 0, not skipped); the suite has 26 failures and 5 errors in 4 of 63 files. **On the reference machine:** still
   to do, item 6.1 with the existing `config/config.yml`.
-- **The same runner after part E+G** (run `51902797783`): @@WIN@@ A background job survives the end of the app, Ctrl+C and a closed
+- **The same runner after part E+G** (run `51909986343`): the suite is green for the first time, 67 files, 6,349 expectations, 0 failed. A background job survives the end of the app, Ctrl+C and a closed
   cmd window (runs `51899791108`, `51900565240`). **On the reference machine:** nothing of parts C, D, E and F has been seen yet;
   the full list is in `docs/tasks/task_17_part_EG_report.md`.
