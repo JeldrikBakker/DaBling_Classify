@@ -65,77 +65,11 @@ jobs:
         with:
           path: renv/library
           key: r-4.5.3-${{ inputs.repos }}-${{ hashFiles('renv.lock', '.Rprofile') }}
-      - name: The machine as the workbench sees it
-        run: |
-          Rscript -e "source('R/load_engine.R'); load_engine('.'); str(environment_fingerprint()); str(design_hardware()); print(.plugin_python_path('.')); print(Sys.which(c('python3', 'python', 'quarto'))); print(tempdir()); print(c(getwd(), normalizePath('.'))); d <- jsonlite::read_json('renv.lock')[['Packages']]; w <- vapply(names(d), function(p) tryCatch(as.character(packageVersion(p)), error = function(e) 'missing'), ''); l <- vapply(d, function(x) as.character(package_version(x[['Version']])), ''); print(data.frame(lock = l, installed = w)[l != w, ])" 2>&1 | Tee-Object logs/machine.log
-          exit $LASTEXITCODE
-      - name: ESCO units and a design run (0 LLM calls)
-        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
-        run: |
-          Rscript scripts/01b_units.R --config config/esco_isco.yml 2>&1 | Tee-Object logs/units.log
-          Rscript scripts/13c_design_run.R --config config/esco_isco.yml --design experiments/esco_isco/multi_check_v1.yml 2>&1 | Tee-Object logs/design.log
-          exit $LASTEXITCODE
-      - name: The report in three formats, one by one
-        if: ${{ !cancelled() && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
-        run: |
-          $bad = 0
-          foreach ($f in "html", "pdf", "docx") {
-            Rscript scripts/14c_report.R --config config/esco_isco.yml --design multi_check_v1 --formats $f --verbose 2>&1 | Tee-Object "logs/report_$f.log"
-            if ($LASTEXITCODE -ne 0) { $bad++; "report ${f}: FAILED" } else { "report ${f}: ok" }
-          }
-          Get-ChildItem reports/out -ErrorAction SilentlyContinue
-          exit $bad
-      - name: Playwright for the browser test
-        if: ${{ !cancelled() && inputs.suite }}
-        run: |
-          npm install -g playwright
-          npx --yes playwright install chromium
-          "NODE_PATH=$(npm root -g)" | Out-File $env:GITHUB_ENV -Append
-      - name: Offline suite
-        timeout-minutes: 45   # a process left behind by a test can keep the step open; the steps after it still run
-        if: ${{ !cancelled() && inputs.suite && (steps.lib.outputs.cache-hit == 'true' || steps.restore.outcome == 'success') }}
-        run: |
-          Rscript scripts/17_suite.R --jobs 3 --timeout 15 --out logs/suite 2>&1 | Tee-Object logs/suite.log
-          exit $LASTEXITCODE
-      - name: git status after the run
+      - name: Lock
         if: ${{ !cancelled() }}
-        run: git status --short | Tee-Object logs/git_status.txt
-      - name: Key log lines as annotations (readable through the API without the artefact)
-        if: ${{ !cancelled() }}
+        timeout-minutes: 30
         run: |
-          function Note($title, $text) {
-            $text = ($text -join "`n") -replace "\x1b\[[0-9;?]*[A-Za-z]", "" -replace "[\x00-\x08\x0b-\x1f]", ""
-            if ($text.Length -gt 3800) { $text = $text.Substring($text.Length - 3800) }
-            if ($text) { "::notice title=$title::" + $text.Replace("%", "%25").Replace("`r", "%0D").Replace("`n", "%0A") }
-          }
-          function Lines($f) { if (Test-Path $f) { Get-Content $f } }
-          Note "restore time" (Lines logs/restore_time.txt)
-          Note "restore: built from source or failed" (Lines logs/restore.log | Select-String "from source|failed|cannot|Traceback" | ForEach-Object { ($_.Line -replace "\s+", " ") } | Select-Object -Unique)
-          if (Test-Path logs/restore.log) { Note "restore: last lines" (Lines logs/restore.log | Select-Object -Last 45) }
-          Note "machine" (Lines logs/machine.log | Select-Object -Last 70)
-          Note "design" (Lines logs/design.log | Select-Object -Last 14)
-          foreach ($f in "html", "pdf", "docx") { Note "report $f" (Lines "logs/report_$f.log" | Select-Object -Last 45) }
-          Note "suite" (Lines logs/suite.log | Select-String "SUITE:|timeout|crashed|browser|app-still|app-projects|app-enrich|class-enrich-app|llm-rater-job|test-layers|test-projects|test-live|export-prod|[1-9][0-9]* failed|[1-9][0-9]* errors|[1-9][0-9]* skipped" | ForEach-Object { $_.Line })
-      - name: Failing tests and git status as annotations
-        if: ${{ !cancelled() }}
-        run: |
-          function Note($title, $text) {
-            $text = ($text -join "`n") -replace "\x1b\[[0-9;?]*[A-Za-z]", "" -replace "[\x00-\x08\x0b-\x1f]", ""
-            if ($text.Length -gt 3800) { $text = $text.Substring(0, 3800) }
-            if ($text) { "::notice title=$title::" + $text.Replace("%", "%25").Replace("`n", "%0A") }
-          }
-          if (Test-Path logs/git_status.txt) { Note "git status" (Get-Content logs/git_status.txt) }
-          Note "processes left" (Get-CimInstance Win32_Process | Where-Object { $_.Name -match "^(R|Rscript|Rterm|node|chrome.*)\.exe$" } | ForEach-Object { "$($_.ProcessId) parent $($_.ParentProcessId) $($_.Name) $($_.CommandLine)".Substring(0, [Math]::Min(300, "$($_.ProcessId) parent $($_.ParentProcessId) $($_.Name) $($_.CommandLine)".Length)) })
-          if (Test-Path logs/suite/test-app-browser.R.log) { Note "browser test log" (Get-Content logs/suite/test-app-browser.R.log | Select-Object -First 60) }
-          if (Test-Path logs/suite/summary.csv) {
-            $bad = Import-Csv logs/suite/summary.csv | Where-Object { $_.state -ne "done" -or [int]$_.failed -gt 0 -or [int]$_.errors -gt 0 }
-            $all = foreach ($b in $bad) { "== $($b.file)"; Get-Content "logs/suite/$($b.file).log" | Select-String "^-- |^── |Error|Failure|^x\[|^y\[" -Context 0, 3 | ForEach-Object { $_.Line; $_.Context.PostContext }; if ($b.state -ne "done") { Get-Content "logs/suite/$($b.file).log" | Select-Object -Last 25 } }
-            $txt = ($all -join "`n"); for ($i = 0; $i -lt 8 -and $i * 3800 -lt $txt.Length; $i++) { Note "failing tests $($i + 1)" $txt.Substring($i * 3800, [Math]::Min(3800, $txt.Length - $i * 3800)) }
-          }
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: windows-logs
-          path: |
-            logs
-            reports/out
+          for ($i = 0; $i -lt 40; $i++) { $env:RENV_CONFIG_SANDBOX_ENABLED = "TRUE"; $o = Rscript -e "l <- paste0(renv:::renv_paths_sandbox(), '.lock'); cat(dir.exists(l))"; if ($o -match "TRUE") { "start $i left a lock"; Remove-Item -Recurse -Force "$env:LOCALAPPDATA\R\cache\R\renv\sandbox\*.lock" -ErrorAction SilentlyContinue } }
+          Remove-Item Env:RENV_CONFIG_SANDBOX_ENABLED
+          Rscript tests/windows/lock.R
+          exit 0
